@@ -1,0 +1,22 @@
+.notice {
+  position: fixed;
+  z-index: 200;
+  left: 50%;
+  bottom: calc(var(--site-footer-height) + var(--space-4));
+  transform: translateX(-50%);
+  width: min(560px, calc(100% - 32px));
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid rgba(28, 36, 32, 0.12);
+  border-left: 3px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+.notice p {
+  margin: 0;
+  flex: 1;
+  font-size: var(--text-sm);
+}

@@ -1,0 +1,108 @@
+.map {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #dfe6e3;
+  outline: none;
+}
+.map:focus-visible {
+  box-shadow: inset 0 0 0 3px var(--color-focus);
+}
+.map canvas {
+  display: block;
+  cursor: grab;
+}
+.map canvas:active {
+  cursor: grabbing;
+}
+.markers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.marker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 32px;
+  min-height: 28px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(28, 36, 32, 0.28);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 0.8125rem;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  will-change: transform;
+}
+.marker[data-offscreen='true'] {
+  opacity: 0;
+  pointer-events: none;
+}
+.marker:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  z-index: 3;
+}
+.completed {
+  background: var(--color-surface);
+}
+.current {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border-color: var(--color-primary-hover);
+  font-size: 0.9375rem;
+  min-height: 34px;
+  z-index: 2;
+}
+.locked {
+  background: var(--color-surface-alt);
+  color: var(--color-locked);
+  border-color: rgba(28, 36, 32, 0.2);
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+.stars {
+  color: var(--color-star);
+  font-size: 0.6875rem;
+  letter-spacing: 0;
+}
+.starsOff {
+  color: var(--color-star-empty);
+}
+.lock {
+  display: block;
+}
+.pulse {
+  position: absolute;
+  inset: -5px;
+  border-radius: 999px;
+  border: 2px solid var(--color-accent);
+  /* Two cycles, under five seconds, then still (WCAG 2.2.2). */
+  animation: pulse 2.4s var(--motion-ease-in-out) 2;
+  pointer-events: none;
+}
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulse {
+    animation: none;
+    opacity: 1;
+  }
+}

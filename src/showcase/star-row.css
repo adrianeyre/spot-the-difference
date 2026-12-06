@@ -1,0 +1,20 @@
+.sd-look .sd-stars {
+  display: inline-flex;
+  gap: 6px;
+}
+.sd-look .sd-stars__star {
+  display: block;
+  fill: transparent;
+  stroke: var(--color-star-empty);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  transition:
+    fill 220ms ease-out,
+    stroke 220ms ease-out,
+    transform 420ms cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+.sd-look .sd-stars__star[data-on='true'] {
+  fill: var(--color-star);
+  stroke: var(--color-star);
+  transform: scale(1.06);
+}

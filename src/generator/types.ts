@@ -1,0 +1,90 @@
+export type ThemeId = 'park' | 'beach' | 'city' | 'farm' | 'underwater';
+export type TierId = 'easy' | 'medium' | 'hard' | 'extreme';
+
+/** Ordered from blatant to subtle (PRD L6). */
+export const DIFFERENCE_TYPES = [
+  'removed-added',
+  'swapped',
+  'colour-large',
+  'size',
+  'position',
+  'rotation',
+  'colour-small',
+  'detail',
+] as const;
+export type DifferenceType = (typeof DIFFERENCE_TYPES)[number];
+
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/**
+ * One object in a scene. Drawn in a 100×100 box centred on (x, y), scaled to `size` (the box
+ * side in viewBox units). Ground objects stand with their base on the box's bottom edge.
+ */
+export interface SceneObject {
+  id: number;
+  kind: string;
+  x: number;
+  y: number;
+  size: number;
+  rotation: number;
+  /** Main colour (clothing top, body, paintwork…): colour differences change it. */
+  color: string;
+  /** Secondary colour (trousers, trim…). */
+  accent: string;
+  /** Fine-detail toggle: a 'detail' difference flips it. */
+  detail: 0 | 1;
+  /** Kind-specific look (pose, breed, skin/hair, model…); never changed by differences. */
+  variant: number;
+  flip: boolean;
+}
+
+export interface Scene {
+  theme: ThemeId;
+  /** Seeded background variant, interpreted by the theme renderer. */
+  backdrop: number;
+  objects: SceneObject[];
+}
+
+export interface Difference {
+  id: number;
+  type: DifferenceType;
+  /** Object affected in the Original image (or the added object's id in the Altered image). */
+  objectId: number;
+  /** Bounds of everything that changed, in viewBox units. */
+  bounds: Rect;
+  /** Bounds plus the hit margin, in viewBox units (PRD B9, ADR-0001). */
+  hitArea: Rect;
+}
+
+export interface LevelParams {
+  level: number;
+  tier: TierId;
+  theme: ThemeId;
+  differences: number;
+  objects: number;
+  /** Smallest difference size as a fraction of image width. */
+  minDifferenceFraction: number;
+  /** Overall scene scale (1 = close-up). */
+  zoom: number;
+  /** Relative weight of each difference type (0 = not allowed yet). */
+  typeWeights: Record<DifferenceType, number>;
+  parTimeSeconds: number;
+}
+
+export interface Level {
+  level: number;
+  tier: TierId;
+  theme: ThemeId;
+  parTimeSeconds: number;
+  original: Scene;
+  altered: Scene;
+  differences: Difference[];
+  generatorVersion: number;
+  /** Hash of the scene data; best scores are tied to it (ADR-0003). */
+  fingerprint: string;
+}

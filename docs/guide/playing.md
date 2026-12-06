@@ -1,0 +1,110 @@
+# Playing the game
+
+Spot the Difference is free, needs no account, shows no adverts and runs entirely in your browser. Play it at **https://adrianeyre.github.io/spot-the-difference/**.
+
+![A level in play: one difference ringed and a hint showing](../images/level.png)
+
+## The basics
+
+Each level shows two near-identical pictures: the **original** on the left (on top on a phone) and the **altered** copy on the right (below on a phone). Tap or click a difference on **either** picture and a ring appears on the altered one. Find every difference to complete the level.
+
+- A click that misses every difference is a **miss** and costs points.
+- Clicking a difference you've already found does nothing.
+- The first time you play, a short **How to play** introduction explains all this. You can reopen it at any time from Settings.
+
+## Levels, tiers and worlds
+
+There are **200 levels**, generated in code from their level number, so every player sees the same level 57. They come in four tiers of 50:
+
+| Tier | Levels | Par time | Differences |
+| --- | --- | --- | --- |
+| Easy | 1–50 | 1:00 | from 3 |
+| Medium | 51–100 | 1:30 | rising |
+| Hard | 101–150 | 2:00 | rising |
+| Extremely Hard | 151–200 | 3:00 | up to 10 |
+
+Scenes rotate through five worlds: **park, city, beach, farm and underwater**. Early levels are calm, close-up and blatant enough for children to play along. Later ones become dense, realistic crowds where only the slightest thing differs.
+
+Completing a level unlocks the next one. You can replay any unlocked level to beat your best score.
+
+## Scoring and stars
+
+| | Points |
+| --- | --- |
+| Each difference found | +100 |
+| Each miss | −50 |
+| Time bonus | up to +1,000, falling to 0 at the tier's par time |
+
+A level's score is `finds × 100 + time bonus − misses × 50`, and never goes below zero. **Stars** compare your score with the best possible (`differences × 100 + 1,000`):
+
+- ★★★ at 85% or more
+- ★★ at 60% or more
+- ★ for any completion
+
+Your **total score** is the sum of your best scores across all levels.
+
+![Level Complete: score breakdown, three stars and a new badge](../images/level-complete.png)
+
+## Hints
+
+You have **10 hints for the whole game**, not per level. A hint rings the next difference you haven't found yet with a pulsing amber halo. Press **H** or the Hint button. The badge on the button shows how many hints you have left.
+
+## Controls
+
+| Action | Mouse / touch | Keyboard |
+| --- | --- | --- |
+| Check a spot | Tap or click either picture | Tab to a picture, move the crosshair with the **arrow keys** (hold **Shift** for bigger steps), then press **Enter** or **Space** |
+| Centre the crosshair | | **Home** |
+| Use a hint | Hint button | **H** |
+| Pause | Pause button | **Esc** or **P** |
+
+On the journey map, the arrow keys pan, **+** and **−** zoom, and **Page Up** and **Page Down** tilt. Tab reaches the stops, and the arrow keys then move between them.
+
+## Journey map and Level list
+
+![The journey map with the current stop highlighted](../images/map.png)
+
+Levels are chosen from a **3D journey map**: a winding path through four regions, one per tier (Sunny Meadows, Whispering Woods, Craggy Peaks and the Fire & Frost Wastes), where every level is a stop with its own named landmark. Your avatar walks to each new stop as you progress. Select a stop to see its stars and best score, and play it.
+
+The **Level list** (the **List** button on the map) offers exactly the same choices without 3D. It is grouped by tier and is fully keyboard and screen reader friendly.
+
+## Your hero
+
+Before your first level, you **choose a hero** from 12 themes (Wizard, Knight, Pirate, Explorer, Ninja, Astronaut, Viking, Royal, Ranger, Scientist, Samurai and Detective). Everything else is picked to match.
+
+The **avatar editor** lets you change it all later, across 12 categories: theme, hair style and colour, skin tone, eye colour, expression, facial hair, headwear, accessory, outfit colours, body shape and a companion pet. Some options are **earned** by reaching level or badge milestones.
+
+| Choose your hero | Avatar editor |
+| --- | --- |
+| ![Choose your hero](../images/hero.png) | ![Avatar editor](../images/avatar-editor.png) |
+
+## Badges and progress
+
+Badges are permanent awards in four metals (Bronze, Silver, Gold, Platinum), in five groups:
+
+| Group | Earned for |
+| --- | --- |
+| Tier completion | Completing every level in a tier |
+| Tier mastery | Three stars on every level in a tier |
+| Milestones | 1, 10, 25, 50, 100 and 200 levels completed |
+| Skill | No misses, fast finishes and clean streaks (Sharp Eye, Eagle Eye, Quicksilver, Flawless, Constellation, Steady Hand) |
+| Score | A total score of 10,000, 50,000, 150,000 and 300,000 |
+
+The **Progress** page shows your lifetime stats (total score, levels, stars, accuracy and play time) and every badge. Earned badges are in full colour with the date. Locked ones show what's needed and how close you are. Open a badge to turn the 3D medallion.
+
+![Progress: stats and badges](../images/progress.png)
+
+## Saving and privacy
+
+Progress is saved automatically in your browser's local storage, under the key `spot-the-difference/save`. Nothing is sent to a server, so there is no account. It also means progress doesn't move between browsers or devices. **Settings → Reset progress** clears it.
+
+## Accessibility
+
+The site aims to meet **WCAG 2.2 Level AA**:
+
+- Every level is playable by keyboard.
+- The moving Home scene and the demos can be paused, and all motion stops when your system asks for reduced motion.
+- The Level list replaces the 3D map for screen readers.
+- Sound effects can be switched off in Settings.
+
+The full statement is under **Accessibility** in the site footer. See also [SEO, icons and accessibility](seo-icons-accessibility.md).

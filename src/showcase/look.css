@@ -1,0 +1,32 @@
+/*
+ * The game's own look for every Stageshow stage on the site (stageshow references/looks.md):
+ * the design tokens in src/design/tokens.ts mapped onto the kit's --ss-* tokens, so the faux
+ * screens read as Spot the Difference rather than a generic mock. The kit's CSS lives in
+ * @layer stageshow, so these unlayered rules win.
+ */
+.sd-look .ss-stage {
+  --ss-font: var(--font-body);
+  --ss-accent: var(--color-primary);
+  --ss-accent-2: var(--color-primary);
+  --ss-accent-soft: var(--color-secondary);
+  --ss-accent-text: var(--color-on-secondary);
+  --ss-canvas: var(--color-bg-deep);
+  --ss-surface: var(--color-surface);
+  --ss-chrome: var(--color-surface);
+  --ss-well: var(--color-bg);
+  --ss-raised: var(--color-surface);
+  --ss-text-strong: var(--color-text);
+  --ss-text: var(--color-text-muted);
+  --ss-text-faint: #6f6a60;
+  --ss-icon: var(--color-text-muted);
+  --ss-line: rgba(28, 36, 32, 0.1);
+  --ss-line-faint: rgba(28, 36, 32, 0.06);
+  --ss-success: var(--color-success);
+  --ss-danger: var(--color-danger);
+  --ss-radius-sm: 6px;
+  --ss-radius-md: 10px;
+  --ss-radius-lg: 14px;
+  --ss-shadow-hero: 0 1px 3px rgba(28, 36, 32, 0.08), 0 18px 48px rgba(28, 36, 32, 0.16);
+  --ss-shadow-satellite: 0 1px 2px rgba(28, 36, 32, 0.1), 0 10px 28px rgba(28, 36, 32, 0.18);
+  color: var(--ss-text-strong);
+}

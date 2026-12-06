@@ -1,0 +1,15 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": ["index.html"],
+        "createdAt": "2026-12-06T17:13:50.189Z",
+        "reason": "Claude triage: #f5f1e8 is the warm paper colors.bg design token (inline critical background), contrast-tested in tokens.test.ts"
+      }
+    ]
+  }
+}

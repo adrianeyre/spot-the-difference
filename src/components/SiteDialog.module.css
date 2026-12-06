@@ -1,0 +1,147 @@
+.dialog {
+  margin: auto;
+  padding: 0;
+  width: min(44rem, calc(100vw - 2 * var(--space-4)));
+  max-height: min(86dvh, 56rem);
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid rgba(28, 36, 32, 0.1);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+.dialog[open] {
+  display: flex;
+  animation: rise var(--motion-slow) var(--motion-ease-out);
+}
+.dialog::backdrop {
+  background: rgba(28, 36, 32, 0.45);
+  backdrop-filter: blur(3px);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5);
+  border-bottom: 1px solid rgba(28, 36, 32, 0.1);
+}
+.title {
+  margin: 0 auto 0 0;
+  font-size: var(--text-xl);
+}
+.close {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--motion-ease-out);
+}
+.close:hover {
+  background: rgba(28, 36, 32, 0.06);
+  border-color: var(--color-border);
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  font-size: var(--text-md);
+  line-height: 1.6;
+}
+/* The scrolling region takes focus for keyboard scrolling; show it inset so it isn't clipped. */
+.body:focus-visible {
+  outline-offset: -3px;
+}
+.body > :first-child {
+  margin-top: 0;
+}
+.body h3 {
+  margin-top: var(--space-5);
+  font-size: var(--text-lg);
+}
+.body h4 {
+  margin: var(--space-4) 0 var(--space-2);
+  font-family: var(--font-body);
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+.body h5,
+.body h6 {
+  margin: var(--space-3) 0 var(--space-2);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+.body ul,
+.body ol {
+  margin: 0 0 var(--space-3);
+  padding-left: 1.4em;
+}
+.body li + li {
+  margin-top: var(--space-2);
+}
+.body code {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.875em;
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: var(--color-surface-alt);
+  overflow-wrap: anywhere;
+}
+.body table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+.body caption {
+  text-align: left;
+  font-weight: 600;
+  padding-bottom: var(--space-2);
+}
+.body th,
+.body td {
+  text-align: left;
+  vertical-align: top;
+  padding: var(--space-2);
+  border-bottom: 1px solid rgba(28, 36, 32, 0.12);
+}
+.body thead th {
+  border-bottom-color: var(--color-border);
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid rgba(28, 36, 32, 0.1);
+  background: var(--color-surface-alt);
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dialog[open] {
+    animation: none;
+  }
+}
+/* Windows High Contrast / forced colours: keep the dialog's edge visible. */
+@media (forced-colors: active) {
+  .dialog {
+    border: 2px solid CanvasText;
+  }
+}

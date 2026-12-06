@@ -1,0 +1,12 @@
+dist
+coverage
+pnpm-lock.yaml
+playwright-report
+test-results
+public/assets
+**/__snapshots__
+docs
+GLOSSARY.md
+src/stageshow
+blob-report
+all-blob-reports

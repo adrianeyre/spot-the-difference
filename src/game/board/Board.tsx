@@ -1,0 +1,262 @@
+import {
+  useCallback,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+} from 'react';
+import { VIEW_HEIGHT, VIEW_WIDTH } from '../../generator/constants';
+import type { Difference, Level } from '../../generator/types';
+import { SceneContent, VIEW_BOX } from '../../scene/SceneSvg';
+import { SceneDefs } from '../../scene/SceneDefs';
+import { hitTest, toViewBox, type HitOutcome } from '../hitTest';
+import styles from './Board.module.css';
+import { fitPanels } from './layout';
+import type { Feedback, Panel } from './feedback';
+
+export type { Feedback, Panel } from './feedback';
+
+/**
+ * The game board: Original and Altered images, side by side on landscape viewports and stacked
+ * on portrait ones (B1, B2). Finds are circled on the Altered image only (B5); misses show a
+ * transient ✗ on whichever image was clicked (B7).
+ *
+ * Either image can also be played from the keyboard (WCAG 2.1.1): it takes focus, the arrow keys
+ * move a crosshair (Shift for bigger steps, Home to re-centre) and Enter or Space checks the spot
+ * under it, exactly as a click there would. The crosshair keeps its place across both images.
+ */
+const STEP = 20;
+const BIG_STEP = 80;
+const CENTRE = { x: VIEW_WIDTH / 2, y: VIEW_HEIGHT / 2 };
+const clamp = (v: number, max: number) => Math.min(max, Math.max(0, v));
+
+export function Board({
+  level,
+  found,
+  feedback,
+  hidden,
+  hint = null,
+  onClick,
+}: {
+  level: Level;
+  found: ReadonlySet<number>;
+  feedback: readonly Feedback[];
+  /** Blurs and hides both images while paused (T3). */
+  hidden: boolean;
+  /** A difference revealed by a hint, ringed on both images until it's found. */
+  hint?: Difference | null;
+  onClick: (outcome: HitOutcome, panel: Panel, point: { x: number; y: number }) => void;
+}) {
+  const wrap = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState({ width: 0, height: 0 });
+  const landscape = box.width >= box.height;
+
+  useLayoutEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    const measure = () => setBox({ width: el.clientWidth, height: el.clientHeight });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const size = fitPanels(box.width, box.height, landscape);
+  const [cursor, setCursor] = useState(CENTRE);
+  const helpId = useId();
+
+  const handle = useCallback(
+    (panel: Panel) => (e: PointerEvent<SVGSVGElement>) => {
+      if (hidden || e.button !== 0) return;
+      const rect = e.currentTarget.getBoundingClientRect();
+      const point = toViewBox(e.clientX, e.clientY, rect);
+      onClick(hitTest(level.differences, found, point, rect.width), panel, point);
+    },
+    [hidden, level.differences, found, onClick],
+  );
+
+  const keyDown = useCallback(
+    (panel: Panel) => (e: KeyboardEvent<SVGSVGElement>) => {
+      if (hidden || e.altKey || e.ctrlKey || e.metaKey) return;
+      const step = e.shiftKey ? BIG_STEP : STEP;
+      let { x, y } = cursor;
+      switch (e.key) {
+        case 'ArrowLeft':
+          x -= step;
+          break;
+        case 'ArrowRight':
+          x += step;
+          break;
+        case 'ArrowUp':
+          y -= step;
+          break;
+        case 'ArrowDown':
+          y += step;
+          break;
+        case 'Home':
+          ({ x, y } = CENTRE);
+          break;
+        case 'Enter':
+        case ' ': {
+          e.preventDefault();
+          const rect = e.currentTarget.getBoundingClientRect();
+          onClick(hitTest(level.differences, found, cursor, rect.width), panel, cursor);
+          return;
+        }
+        default:
+          return;
+      }
+      e.preventDefault();
+      setCursor({ x: clamp(x, VIEW_WIDTH), y: clamp(y, VIEW_HEIGHT) });
+    },
+    [hidden, cursor, level.differences, found, onClick],
+  );
+
+  const panelProps = (panel: Panel) => ({
+    viewBox: VIEW_BOX,
+    width: size.w,
+    height: size.h,
+    className: styles.image,
+    // An application region: screen readers pass the arrow keys through to it.
+    role: 'application' as const,
+    'aria-roledescription': 'picture',
+    'aria-label': panel === 'original' ? 'Original image' : 'Altered image',
+    'aria-describedby': helpId,
+    tabIndex: hidden ? -1 : 0,
+    'data-panel': panel,
+    onPointerDown: handle(panel),
+    onKeyDown: keyDown(panel),
+    preserveAspectRatio: 'xMidYMid meet',
+  });
+
+  return (
+    <div ref={wrap} className={styles.wrap}>
+      <div
+        className={[
+          styles.board,
+          landscape ? styles.landscape : styles.portrait,
+          hidden ? styles.hidden : '',
+        ].join(' ')}
+        data-testid="board"
+        data-orientation={landscape ? 'landscape' : 'portrait'}
+        aria-hidden={hidden || undefined}
+      >
+        <SceneDefs />
+        <div className={styles.panel} style={{ width: size.w, height: size.h }}>
+          <svg {...panelProps('original')}>
+            <SceneContent scene={level.original} />
+            <HintRing hint={hint} />
+            <Marks feedback={feedback} panel="original" />
+            <Crosshair at={cursor} />
+          </svg>
+          <Floaters feedback={feedback} panel="original" />
+        </div>
+        <div className={styles.panel} style={{ width: size.w, height: size.h }}>
+          <svg {...panelProps('altered')}>
+            <SceneContent scene={level.altered} />
+            <g data-testid="circles">
+              {level.differences
+                .filter((d) => found.has(d.id))
+                .map((d) => (
+                  <ellipse
+                    key={d.id}
+                    data-difference={d.id}
+                    className={styles.circle}
+                    cx={d.bounds.x + d.bounds.w / 2}
+                    cy={d.bounds.y + d.bounds.h / 2}
+                    rx={d.bounds.w / 2 + 10}
+                    ry={d.bounds.h / 2 + 10}
+                    pathLength={1}
+                  />
+                ))}
+            </g>
+            <HintRing hint={hint} />
+            <Marks feedback={feedback} panel="altered" />
+            <Crosshair at={cursor} />
+          </svg>
+          <Floaters feedback={feedback} panel="altered" />
+        </div>
+      </div>
+      <p id={helpId} className="visually-hidden">
+        Use the arrow keys to move the crosshair, with Shift for bigger steps, and Enter or Space to
+        check that spot.
+      </p>
+      {hidden && (
+        <div className={styles.pausedCover} aria-hidden="true">
+          Paused
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The ring a hint draws around an unfound difference. */
+function HintRing({ hint }: { hint: Difference | null }) {
+  if (!hint) return null;
+  const { x, y, w, h } = hint.bounds;
+  return (
+    <ellipse
+      className={styles.hint}
+      cx={x + w / 2}
+      cy={y + h / 2}
+      rx={w / 2 + 16}
+      ry={h / 2 + 16}
+      data-hint={hint.id}
+      aria-hidden="true"
+    />
+  );
+}
+
+/** The keyboard crosshair; CSS shows it only while its image has keyboard focus. */
+function Crosshair({ at }: { at: { x: number; y: number } }) {
+  return (
+    <g className={styles.crosshair} transform={`translate(${at.x} ${at.y})`} aria-hidden="true">
+      {[styles.under, styles.over].map((layer) => (
+        <g key={layer} className={layer}>
+          <circle r="22" />
+          <path d="M-34 0H-12M12 0H34M0 -34V-12M0 12V34" />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+function Marks({ feedback, panel }: { feedback: readonly Feedback[]; panel: Panel }) {
+  return (
+    <g data-testid={`marks-${panel}`}>
+      {feedback
+        .filter((f) => f.kind === 'miss' && f.panel === panel)
+        .map((f) => (
+          <g
+            key={f.key}
+            className={styles.miss}
+            transform={`translate(${f.x} ${f.y})`}
+            data-miss="true"
+          >
+            <path d="M-16 -16 L16 16 M16 -16 L-16 16" />
+          </g>
+        ))}
+    </g>
+  );
+}
+
+function Floaters({ feedback, panel }: { feedback: readonly Feedback[]; panel: Panel }) {
+  return (
+    <>
+      {feedback
+        .filter((f) => f.panel === panel)
+        .map((f) => (
+          <span
+            key={f.key}
+            className={[styles.floater, f.kind === 'find' ? styles.plus : styles.minus].join(' ')}
+            style={{ left: `${(f.x / 800) * 100}%`, top: `${(f.y / 600) * 100}%` }}
+            aria-hidden="true"
+          >
+            {f.label}
+          </span>
+        ))}
+    </>
+  );
+}

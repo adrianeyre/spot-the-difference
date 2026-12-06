@@ -1,0 +1,23 @@
+.scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.clouds {
+  animation: drift 90s linear infinite alternate;
+}
+@keyframes drift {
+  to {
+    transform: translateX(40px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .clouds {
+    animation: none;
+  }
+}

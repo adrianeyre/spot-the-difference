@@ -1,0 +1,115 @@
+.button {
+  --btn-bg: var(--color-surface);
+  --btn-fg: var(--color-text);
+  --btn-border: rgba(28, 36, 32, 0.16);
+  --btn-shadow: var(--shadow-sm);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: var(--space-2) var(--space-5);
+  border: 1px solid var(--btn-border);
+  border-radius: var(--radius-sm);
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: var(--text-md);
+  letter-spacing: 0.005em;
+  line-height: 1.1;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: var(--btn-shadow);
+  transform: translateY(0);
+  transition:
+    transform var(--motion-fast) var(--motion-ease-out),
+    box-shadow var(--motion-fast) var(--motion-ease-out),
+    background-color var(--motion-base) var(--motion-ease-out),
+    border-color var(--motion-base) var(--motion-ease-out),
+    filter var(--motion-fast) linear;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+.button svg {
+  flex: none;
+}
+.button:hover:not(:disabled) {
+  --btn-border: rgba(28, 36, 32, 0.28);
+  --btn-shadow: var(--shadow-md);
+}
+/* Press micro-interaction (H6, issue #6): settles 1px and darkens slightly. */
+.button:active:not(:disabled) {
+  transform: translateY(1px);
+  filter: brightness(0.94);
+  --btn-shadow: 0 0 0 rgba(28, 36, 32, 0);
+}
+.button:disabled,
+.button[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.5;
+  box-shadow: none;
+}
+
+.primary {
+  --btn-bg: var(--color-primary);
+  --btn-fg: var(--color-on-primary);
+  --btn-border: var(--color-primary);
+}
+.primary:hover:not(:disabled) {
+  --btn-bg: var(--color-primary-hover);
+  --btn-border: var(--color-primary-hover);
+}
+.secondary {
+  --btn-bg: var(--color-secondary);
+  --btn-fg: var(--color-on-secondary);
+  --btn-border: rgba(31, 90, 71, 0.18);
+}
+.secondary:hover:not(:disabled) {
+  --btn-border: rgba(31, 90, 71, 0.36);
+}
+.accent {
+  --btn-bg: var(--color-accent);
+  --btn-fg: var(--color-on-accent);
+  --btn-border: var(--color-star);
+}
+.danger {
+  --btn-bg: var(--color-danger);
+  --btn-fg: var(--color-on-danger);
+  --btn-border: var(--color-danger);
+}
+.ghost {
+  --btn-bg: transparent;
+  --btn-border: var(--color-border);
+  --btn-shadow: none;
+}
+.ghost:hover:not(:disabled) {
+  --btn-bg: rgba(28, 36, 32, 0.05);
+  --btn-border: var(--color-text-muted);
+  --btn-shadow: none;
+}
+
+.lg {
+  min-height: 56px;
+  padding: var(--space-3) var(--space-6);
+  font-size: var(--text-lg);
+}
+.sm {
+  min-height: 44px;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-sm);
+}
+.icon {
+  min-width: 44px;
+  padding: var(--space-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  .button:hover:not(:disabled),
+  .button:active:not(:disabled) {
+    transform: none;
+    transition: none;
+  }
+}
