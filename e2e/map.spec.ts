@@ -40,6 +40,8 @@ test.describe('journey map', () => {
   test('pans and zooms with the keyboard and re-centres on the current stop (JM6, JM7)', async ({
     page,
   }) => {
+    // A map load plus camera moves, animated over many slow frames on CI's software WebGL.
+    test.slow();
     await page.goto('./#/map');
     await expect(page.locator('body[data-map-ready="true"]')).toBeAttached({ timeout: 45_000 });
     const map = page.getByTestId('journey-map');
@@ -53,10 +55,13 @@ test.describe('journey map', () => {
     // The marker either moved on screen or panned out of view (and was hidden).
     expect(await transform()).not.toBe(before);
     await page.getByRole('button', { name: 'Jump to current level' }).click();
-    await page.waitForTimeout(1000);
-    const back = (await marker.boundingBox())!;
+    // Wait for the camera to arrive rather than a fixed time: frames are slow without a GPU.
     const vp = page.viewportSize()!;
-    expect(Math.abs(back.x - vp.width / 2)).toBeLessThan(vp.width * 0.25);
+    await expect
+      .poll(async () => Math.abs((await marker.boundingBox())!.x - vp.width / 2), {
+        timeout: 30_000,
+      })
+      .toBeLessThan(vp.width * 0.25);
   });
 
   test('toggles to the Level list with the same rules (JM10)', async ({ page }) => {

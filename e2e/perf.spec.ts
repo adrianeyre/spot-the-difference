@@ -5,7 +5,9 @@ import { seedSave, SEEN_HOW_TO } from './helpers';
  * Performance budgets (N4). A 4× CPU slowdown approximates a mid-range phone; numbers are
  * logged so they can be recorded in PRs. Chromium only (uses the DevTools protocol).
  */
-test.describe('performance @desktop-only', () => {
+// Tagged @perf: CI runs these in their own job with one worker, so nothing else competes for the
+// CPU while they measure (see .github/workflows/ci.yml).
+test.describe('performance @desktop-only @perf', () => {
   test('level generation + first render < 200 ms with 4× CPU throttling', async ({ browser }) => {
     // Best of several rounds: CI runs another (often WebGL-heavy) test beside this one, and its
     // load only ever adds time. Each round is a fresh browser context, so it starts as cold as

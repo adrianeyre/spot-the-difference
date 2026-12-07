@@ -85,7 +85,8 @@ jobs:
       - uses: ./.github/actions/setup
       # Each shard builds for itself (a few seconds) rather than waiting on a shared build job.
       - run: pnpm build
-      - run: pnpm e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+      # Performance budgets run in their own job (below), away from other tests' load.
+      - run: pnpm e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }} --grep-invert @perf
       - name: Upload blob report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
@@ -94,10 +95,30 @@ jobs:
           path: blob-report
           retention-days: 7
 
+  # Performance budgets (N4) measure time, so they run alone: one worker, no other tests beside them.
+  perf:
+    name: Performance budgets
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: pnpm build
+      - run: pnpm e2e --project=desktop --grep @perf --workers=1
+      - name: Upload blob report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: blob-report-perf
+          path: blob-report
+          retention-days: 7
+
   # Only when something failed: merge the shards' reports into one HTML report to download.
   e2e-report:
     name: End-to-end report
-    needs: e2e
+    needs: [e2e, perf]
     if: ${{ failure() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
