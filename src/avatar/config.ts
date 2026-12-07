@@ -91,14 +91,62 @@ export function randomConfig(
   return out;
 }
 
-/** Hero selection: the chosen theme plus every other category randomised from free options. */
+/**
+ * What each theme's hero may wear (AV4): the free options that read as that theme. Categories
+ * listed here are picked only from their list; the outfit always uses the theme's own colours.
+ * Without this a hero could be given another theme's hat, so a Wizard turned up in a pith helmet.
+ * Signature items that must be earned (knight's helm, space helmet, crowns) stay earned.
+ */
+export const HERO_LOOKS: Readonly<Record<string, Partial<Record<CategoryId, readonly string[]>>>> =
+  {
+    'theme-wizard': { headwear: ['hat-wizard'], accessory: ['acc-book', 'acc-cape', 'acc-none'] },
+    'theme-knight': { headwear: ['hat-none'], accessory: ['acc-cape', 'acc-none'] },
+    'theme-pirate': {
+      headwear: ['hat-tricorn', 'hat-bandana'],
+      accessory: ['acc-eyepatch', 'acc-map', 'acc-none'],
+    },
+    'theme-explorer': {
+      headwear: ['hat-pith'],
+      accessory: ['acc-map', 'acc-backpack', 'acc-satchel', 'acc-camera'],
+    },
+    'theme-ninja': { headwear: ['hat-hood', 'hat-headband'], accessory: ['acc-none'] },
+    'theme-astronaut': { headwear: ['hat-none'], accessory: ['acc-backpack', 'acc-none'] },
+    'theme-viking': {
+      headwear: ['hat-none'],
+      accessory: ['acc-cape', 'acc-none'],
+      facialHair: ['beard-short', 'beard-full', 'beard-long', 'beard-none'],
+    },
+    'theme-royal': { headwear: ['hat-none'], accessory: ['acc-cape', 'acc-necklace'] },
+    'theme-ranger': { headwear: ['hat-hood'], accessory: ['acc-satchel', 'acc-cape', 'acc-none'] },
+    'theme-scientist': {
+      headwear: ['hat-none'],
+      accessory: ['acc-glasses', 'acc-squareglasses', 'acc-none'],
+    },
+    'theme-samurai': { headwear: ['hat-headband', 'hat-none'], accessory: ['acc-none'] },
+    'theme-detective': {
+      headwear: ['hat-fedora', 'hat-bowler'],
+      accessory: ['acc-magnifier', 'acc-monocle'],
+    },
+  };
+
+/**
+ * Hero selection: the chosen theme, dressed for it (HERO_LOOKS) in the theme's colours, with
+ * everything else (hair, skin, eyes, face, build, companion) randomised from free options.
+ */
 export function heroConfig(theme: string, random: () => number = Math.random): AvatarConfig {
+  const look = HERO_LOOKS[theme] ?? {};
   const out = {} as Record<CategoryId, string>;
   for (const c of CATEGORIES) {
-    const pool = optionsIn(c.id).filter((o) => !o.unlock);
-    out[c.id] = pool[Math.floor(random() * pool.length)]?.id ?? DEFAULTS[c.id];
+    const ids = look[c.id];
+    const pool =
+      ids ??
+      optionsIn(c.id)
+        .filter((o) => !o.unlock)
+        .map((o) => o.id);
+    out[c.id] = pool[Math.floor(random() * pool.length)] ?? DEFAULTS[c.id];
   }
   out.theme = theme;
+  out.palette = 'palette-theme';
   return out;
 }
 

@@ -3,10 +3,18 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { emptySave, type SaveData } from '../persistence/schema';
 import { BADGES_BY_ID } from '../badges/badges';
-import { CATEGORIES, DEFAULTS, OPTIONS, OPTIONS_BY_ID, optionsIn } from './catalogue';
+import {
+  CATEGORIES,
+  DEFAULTS,
+  OPTIONS,
+  OPTIONS_BY_ID,
+  optionsIn,
+  type CategoryId,
+} from './catalogue';
 import {
   AVATAR_VERSION,
   EARNED_COUNT,
+  HERO_LOOKS,
   heroConfig,
   isUnlocked,
   normaliseConfig,
@@ -180,6 +188,38 @@ describe('earned options (AV3, AV5)', () => {
       expect(cfg.theme).toBe('theme-ninja');
       for (const id of Object.values(cfg))
         expect(OPTIONS_BY_ID.get(id)!.unlock, id).toBeUndefined();
+    }
+  });
+
+  it('dresses each hero for its theme: theme colours and only that theme’s hats and accessories', () => {
+    for (const theme of optionsIn('theme')) {
+      const look = HERO_LOOKS[theme.id];
+      expect(look, theme.id).toBeDefined();
+      for (let i = 0; i < 50; i++) {
+        const cfg = heroConfig(theme.id);
+        expect(cfg.palette, theme.id).toBe('palette-theme');
+        for (const [category, pool] of Object.entries(look!))
+          expect(pool, `${theme.id} ${category}`).toContain(cfg[category as CategoryId]);
+      }
+    }
+  });
+
+  it('lists only real, free options in the right category for every hero look', () => {
+    for (const [theme, look] of Object.entries(HERO_LOOKS))
+      for (const [category, pool] of Object.entries(look))
+        for (const id of pool!) {
+          const opt = OPTIONS_BY_ID.get(id);
+          expect(opt?.category, `${theme} ${id}`).toBe(category);
+          expect(opt?.unlock, `${theme} ${id}`).toBeUndefined();
+        }
+  });
+
+  it('never gives the wizard an explorer’s pith helmet, or anyone else the wizard hat', () => {
+    for (let i = 0; i < 100; i++) {
+      expect(heroConfig('theme-wizard').headwear).toBe('hat-wizard');
+      for (const theme of optionsIn('theme'))
+        if (theme.id !== 'theme-wizard')
+          expect(heroConfig(theme.id).headwear, theme.id).not.toBe('hat-wizard');
     }
   });
 
