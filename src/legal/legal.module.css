@@ -1,0 +1,27 @@
+.updated {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+.status {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  margin: var(--space-3) 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid rgba(31, 90, 71, 0.22);
+  border-left: 3px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+  background: var(--color-secondary);
+  color: var(--color-on-secondary);
+}
+.status p {
+  margin: 0;
+}
+.status svg {
+  flex: none;
+  margin-top: 2px;
+}
+.tableScroll {
+  overflow-x: auto;
+  margin-bottom: var(--space-3);
+}

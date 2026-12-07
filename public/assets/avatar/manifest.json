@@ -1,0 +1,1960 @@
+{
+  "rig": {
+    "bytes": 11168,
+    "bones": {
+      "root": [
+        0,
+        0,
+        0
+      ],
+      "leg-left": [
+        0.0836,
+        0.1762,
+        -0.0288
+      ],
+      "leg-right": [
+        -0.0836,
+        0.1762,
+        -0.0288
+      ],
+      "torso": [
+        0,
+        0.1762,
+        -0.0288
+      ],
+      "arm-left": [
+        0.0999,
+        0.2878,
+        -0.0173
+      ],
+      "arm-right": [
+        -0.0999,
+        0.2878,
+        -0.0173
+      ],
+      "head": [
+        0,
+        0.3432,
+        -0.0024
+      ]
+    }
+  },
+  "parts": {
+    "head": {
+      "bytes": 5300,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "skin"
+      ],
+      "tris": 124,
+      "source": "Kenney Mini Characters: character-male-b head (skin block)"
+    },
+    "outfit-wizard": {
+      "bytes": 35588,
+      "bones": [
+        "arm-left",
+        "arm-right",
+        "leg-left",
+        "leg-right",
+        "root",
+        "torso"
+      ],
+      "slots": [
+        "accent",
+        "primary",
+        "shoes",
+        "skin"
+      ],
+      "tris": 643,
+      "source": "Kenney Mini Characters: character-female-d body (recoloured) + code-modelled wizard garments"
+    },
+    "outfit-knight": {
+      "bytes": 38256,
+      "bones": [
+        "arm-left",
+        "arm-right",
+        "leg-left",
+        "leg-right",
+        "torso"
+      ],
+      "slots": [
+        "accent",
+        "gold",
+        "leather",
+        "metal",
+        "secondary"
+      ],
+      "tris": 706,
+      "source": "Kenney Mini Characters: character-knight body (recoloured) + code-modelled knight garments"
+    },
+    "outfit-pirate": {
+      "bytes": 42260,
+      "bones": [
+        "arm-left",
+        "arm-right",
+        "leg-left",
+        "leg-right",
+        "root",
+        "torso"
+      ],
+      "slots": [
+        "accent",
+        "gold",
+        "leather",
+        "primary",
+        "secondary",
+        "skin",
+        "white"
+      ],
+      "tris": 736,
+      "source": "Kenney Mini Characters: character-raider body (recoloured) + code-modelled pirate garments"
+    },
+    "outfit-explorer": {
+      "bytes": 39500,
+      "bones": [
+        "arm-left",
+        "arm-right",
+        "leg-left",
+        "leg-right",
+        "torso"
+      ],
+      "slots": [
+        "accent",
+        "dark",
+        "leather",
+        "metal",
+        "primary",
+        "secondary",
+        "shoes",
+        "skin"
+      ],
+      "tris": 694,
+      "source": "Kenney Mini Characters: character-worker body (recoloured) + code-modelled explorer garments"
+    },
+    "outfit-ninja": {
+      "bytes": 35712,
+      "bones": [
+        "arm-left",
+        "arm-right",
+        "leg-left",
+        "leg-right",
+        "torso"
+      ],
+      "slots": [
+        "accent",
+        "primary",
+        "secondary",
+        "skin"
+      ],
+      "tris": 846,
+      "source": "Kenney Mini Characters: character-male-d body (recoloured) + code-modelled ninja garments"
+    },
+    "outfit-astronaut": {
+      "bytes": 36236,
+      "bones": [
+        "arm-left",
+        "arm-right",
+        "leg-left",
+        "leg-right",
+        "torso"
+      ],
+      "slots": [
+        "#3f8ed0",
+        "#d34a3a",
+        "#e8c547",
+        "accent",
+        "primary",
+        "secondary"
+      ],
+      "tris": 718,
+      "source": "Kenney Mini Characters: character-robot body (recoloured) + code-modelled astronaut garments"
+    },
+    "outfit-viking": {
+      "bytes": 41324,
+      "bones": [
+        "arm-left",
+        "arm-right",
+        "leg-left",
+        "leg-right",
+        "torso"
+      ],
+      "slots": [
+        "#8a6d4c",
+        "dark",
+        "leather",
+        "metal",
+        "primary",
+        "secondary",
+        "shoes",
+        "skin"
+      ],
+      "tris": 668,
+      "source": "Kenney Mini Characters: character-male-f body (recoloured) + code-modelled viking garments"
+    },
+    "outfit-royal": {
+      "bytes": 40772,
+      "bones": [
+        "arm-left",
+        "arm-right",
+        "leg-left",
+        "leg-right",
+        "torso"
+      ],
+      "slots": [
+        "accent",
+        "dark",
+        "primary",
+        "secondary",
+        "shoes",
+        "skin",
+        "white"
+      ],
+      "tris": 680,
+      "source": "Kenney Mini Characters: character-female-c body (recoloured) + code-modelled royal garments"
+    },
+    "outfit-ranger": {
+      "bytes": 39868,
+      "bones": [
+        "arm-left",
+        "arm-right",
+        "leg-left",
+        "leg-right",
+        "torso"
+      ],
+      "slots": [
+        "accent",
+        "dark",
+        "leather",
+        "primary",
+        "secondary",
+        "shoes",
+        "skin"
+      ],
+      "tris": 706,
+      "source": "Kenney Mini Characters: character-soldier body (recoloured) + code-modelled ranger garments"
+    },
+    "outfit-scientist": {
+      "bytes": 36096,
+      "bones": [
+        "arm-left",
+        "arm-right",
+        "leg-left",
+        "leg-right",
+        "root",
+        "torso"
+      ],
+      "slots": [
+        "#3a64b0",
+        "#c2443a",
+        "accent",
+        "primary",
+        "secondary",
+        "shoes"
+      ],
+      "tris": 658,
+      "source": "Kenney Mini Characters: character-female-e body (recoloured) + code-modelled scientist garments"
+    },
+    "outfit-samurai": {
+      "bytes": 63796,
+      "bones": [
+        "arm-left",
+        "arm-right",
+        "leg-left",
+        "leg-right",
+        "root",
+        "torso"
+      ],
+      "slots": [
+        "accent",
+        "dark",
+        "gold",
+        "leather",
+        "primary",
+        "secondary",
+        "shoes",
+        "skin"
+      ],
+      "tris": 1774,
+      "source": "Kenney Mini Characters: character-male-c body (recoloured) + code-modelled samurai garments"
+    },
+    "outfit-detective": {
+      "bytes": 49696,
+      "bones": [
+        "arm-left",
+        "arm-right",
+        "leg-left",
+        "leg-right",
+        "root",
+        "torso"
+      ],
+      "slots": [
+        "accent",
+        "dark",
+        "leather",
+        "metal",
+        "primary",
+        "secondary",
+        "shoes",
+        "white"
+      ],
+      "tris": 1218,
+      "source": "Kenney Mini Characters: character-male-e body (recoloured) + code-modelled detective garments"
+    },
+    "hair-buzz": {
+      "bytes": 6148,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 220,
+      "source": "code-modelled hair (scripts/avatar/parts.mjs)"
+    },
+    "hair-crew": {
+      "bytes": 6224,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 220,
+      "source": "code-modelled hair (scripts/avatar/parts.mjs)"
+    },
+    "hair-sidepart": {
+      "bytes": 7216,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 264,
+      "source": "code-modelled hair (scripts/avatar/parts.mjs)"
+    },
+    "hair-quiff": {
+      "bytes": 7248,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 264,
+      "source": "code-modelled hair (scripts/avatar/parts.mjs)"
+    },
+    "hair-swept": {
+      "bytes": 6408,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 220,
+      "source": "code-modelled hair (scripts/avatar/parts.mjs)"
+    },
+    "hair-curtains": {
+      "bytes": 7296,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 264,
+      "source": "code-modelled hair (scripts/avatar/parts.mjs)"
+    },
+    "hair-messy": {
+      "bytes": 13040,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 528,
+      "source": "code-modelled hair (scripts/avatar/parts.mjs)"
+    },
+    "hair-spiky": {
+      "bytes": 7812,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 292,
+      "source": "code-modelled hair (scripts/avatar/parts.mjs)"
+    },
+    "hair-fauxhawk": {
+      "bytes": 9456,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 396,
+      "source": "code-modelled hair (scripts/avatar/parts.mjs)"
+    },
+    "hair-mohawk": {
+      "bytes": 6776,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 220,
+      "source": "code-modelled hair (scripts/avatar/parts.mjs)"
+    },
+    "hair-afro": {
+      "bytes": 5636,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 174,
+      "source": "code-modelled hair (scripts/avatar/parts.mjs)"
+    },
+    "hair-curls": {
+      "bytes": 18688,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 796,
+      "source": "code-modelled hair (scripts/avatar/parts.mjs)"
+    },
+    "hair-bob": {
+      "bytes": 8016,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 308,
+      "source": "code-modelled hair (scripts/avatar/parts.mjs)"
+    },
+    "hair-long": {
+      "bytes": 8816,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 352,
+      "source": "code-modelled hair (scripts/avatar/parts.mjs)"
+    },
+    "hair-wavy": {
+      "bytes": 13872,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 616,
+      "source": "code-modelled hair (scripts/avatar/parts.mjs)"
+    },
+    "hair-ponytail": {
+      "bytes": 7980,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 300,
+      "source": "code-modelled hair (scripts/avatar/parts.mjs)"
+    },
+    "hair-highpony": {
+      "bytes": 7988,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 300,
+      "source": "code-modelled hair (scripts/avatar/parts.mjs)"
+    },
+    "hair-twintails": {
+      "bytes": 9552,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 380,
+      "source": "code-modelled hair (scripts/avatar/parts.mjs)"
+    },
+    "hair-topbun": {
+      "bytes": 7760,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 300,
+      "source": "code-modelled hair (scripts/avatar/parts.mjs)"
+    },
+    "hair-buns": {
+      "bytes": 9284,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 380,
+      "source": "code-modelled hair (scripts/avatar/parts.mjs)"
+    },
+    "hair-braid": {
+      "bytes": 10736,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 436,
+      "source": "code-modelled hair (scripts/avatar/parts.mjs)"
+    },
+    "hair-pixie": {
+      "bytes": 6376,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 220,
+      "source": "code-modelled hair (scripts/avatar/parts.mjs)"
+    },
+    "hair-undercut": {
+      "bytes": 6308,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 220,
+      "source": "code-modelled hair (scripts/avatar/parts.mjs)"
+    },
+    "hair-shoulder": {
+      "bytes": 8844,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 352,
+      "source": "code-modelled hair (scripts/avatar/parts.mjs)"
+    },
+    "hair-fringe": {
+      "bytes": 8016,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 308,
+      "source": "code-modelled hair (scripts/avatar/parts.mjs)"
+    },
+    "hair-mullet": {
+      "bytes": 7104,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 264,
+      "source": "code-modelled hair (scripts/avatar/parts.mjs)"
+    },
+    "hair-locs": {
+      "bytes": 11128,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 500,
+      "source": "code-modelled hair (scripts/avatar/parts.mjs)"
+    },
+    "hair-sidebraid": {
+      "bytes": 9836,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 400,
+      "source": "code-modelled hair (scripts/avatar/parts.mjs)"
+    },
+    "hair-flowing": {
+      "bytes": 13392,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 572,
+      "source": "code-modelled hair (scripts/avatar/parts.mjs)"
+    },
+    "face-smile": {
+      "bytes": 10704,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair",
+        "iris",
+        "mouth",
+        "white"
+      ],
+      "tris": 396,
+      "source": "code-modelled face (scripts/avatar/parts.mjs)"
+    },
+    "face-grin": {
+      "bytes": 11196,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair",
+        "iris",
+        "mouth",
+        "white"
+      ],
+      "tris": 352,
+      "source": "code-modelled face (scripts/avatar/parts.mjs)"
+    },
+    "face-calm": {
+      "bytes": 9020,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair",
+        "iris",
+        "mouth",
+        "white"
+      ],
+      "tris": 308,
+      "source": "code-modelled face (scripts/avatar/parts.mjs)"
+    },
+    "face-content": {
+      "bytes": 9108,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "#2b2523",
+        "hair",
+        "mouth"
+      ],
+      "tris": 308,
+      "source": "code-modelled face (scripts/avatar/parts.mjs)"
+    },
+    "face-curious": {
+      "bytes": 10200,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair",
+        "iris",
+        "mouth",
+        "white"
+      ],
+      "tris": 308,
+      "source": "code-modelled face (scripts/avatar/parts.mjs)"
+    },
+    "face-determined": {
+      "bytes": 10192,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair",
+        "iris",
+        "mouth",
+        "white"
+      ],
+      "tris": 308,
+      "source": "code-modelled face (scripts/avatar/parts.mjs)"
+    },
+    "face-wink": {
+      "bytes": 11912,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "#2b2523",
+        "hair",
+        "iris",
+        "mouth",
+        "white"
+      ],
+      "tris": 352,
+      "source": "code-modelled face (scripts/avatar/parts.mjs)"
+    },
+    "face-surprised": {
+      "bytes": 9020,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair",
+        "iris",
+        "mouth",
+        "white"
+      ],
+      "tris": 308,
+      "source": "code-modelled face (scripts/avatar/parts.mjs)"
+    },
+    "face-thoughtful": {
+      "bytes": 10236,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair",
+        "iris",
+        "mouth",
+        "white"
+      ],
+      "tris": 308,
+      "source": "code-modelled face (scripts/avatar/parts.mjs)"
+    },
+    "face-smirk": {
+      "bytes": 10204,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair",
+        "iris",
+        "mouth",
+        "white"
+      ],
+      "tris": 308,
+      "source": "code-modelled face (scripts/avatar/parts.mjs)"
+    },
+    "face-cheeky": {
+      "bytes": 10644,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "#2b2523",
+        "#c2595a",
+        "hair",
+        "iris",
+        "mouth",
+        "white"
+      ],
+      "tris": 352,
+      "source": "code-modelled face (scripts/avatar/parts.mjs)"
+    },
+    "face-serene": {
+      "bytes": 10552,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "#2b2523",
+        "#e08f86",
+        "hair",
+        "mouth"
+      ],
+      "tris": 396,
+      "source": "code-modelled face (scripts/avatar/parts.mjs)"
+    },
+    "beard-stubble": {
+      "bytes": 4648,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "stubble"
+      ],
+      "tris": 132,
+      "source": "code-modelled facial hair (scripts/avatar/parts.mjs)"
+    },
+    "beard-moustache": {
+      "bytes": 4088,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 88,
+      "source": "code-modelled facial hair (scripts/avatar/parts.mjs)"
+    },
+    "beard-handlebar": {
+      "bytes": 5788,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 176,
+      "source": "code-modelled facial hair (scripts/avatar/parts.mjs)"
+    },
+    "beard-goatee": {
+      "bytes": 4948,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 132,
+      "source": "code-modelled facial hair (scripts/avatar/parts.mjs)"
+    },
+    "beard-chinstrap": {
+      "bytes": 4676,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 132,
+      "source": "code-modelled facial hair (scripts/avatar/parts.mjs)"
+    },
+    "beard-short": {
+      "bytes": 6336,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 220,
+      "source": "code-modelled facial hair (scripts/avatar/parts.mjs)"
+    },
+    "beard-full": {
+      "bytes": 6460,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 220,
+      "source": "code-modelled facial hair (scripts/avatar/parts.mjs)"
+    },
+    "beard-long": {
+      "bytes": 6452,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 220,
+      "source": "code-modelled facial hair (scripts/avatar/parts.mjs)"
+    },
+    "beard-sideburns": {
+      "bytes": 3828,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 88,
+      "source": "code-modelled facial hair (scripts/avatar/parts.mjs)"
+    },
+    "beard-soulpatch": {
+      "bytes": 3104,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 44,
+      "source": "code-modelled facial hair (scripts/avatar/parts.mjs)"
+    },
+    "beard-musketeer": {
+      "bytes": 6664,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 220,
+      "source": "code-modelled facial hair (scripts/avatar/parts.mjs)"
+    },
+    "beard-braided": {
+      "bytes": 10624,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "gold",
+        "hair"
+      ],
+      "tris": 364,
+      "source": "code-modelled facial hair (scripts/avatar/parts.mjs)"
+    },
+    "beard-wizard": {
+      "bytes": 8156,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 308,
+      "source": "code-modelled facial hair (scripts/avatar/parts.mjs)"
+    },
+    "beard-mutton": {
+      "bytes": 3940,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "hair"
+      ],
+      "tris": 88,
+      "source": "code-modelled facial hair (scripts/avatar/parts.mjs)"
+    },
+    "hat-cap": {
+      "bytes": 4412,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "accent"
+      ],
+      "tris": 128,
+      "source": "code-modelled headwear (scripts/avatar/parts.mjs)"
+    },
+    "hat-beanie": {
+      "bytes": 6544,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "accent",
+        "white"
+      ],
+      "tris": 144,
+      "source": "code-modelled headwear (scripts/avatar/parts.mjs)"
+    },
+    "hat-bucket": {
+      "bytes": 3688,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "accent"
+      ],
+      "tris": 104,
+      "source": "code-modelled headwear (scripts/avatar/parts.mjs)"
+    },
+    "hat-flatcap": {
+      "bytes": 3988,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "secondary"
+      ],
+      "tris": 88,
+      "source": "code-modelled headwear (scripts/avatar/parts.mjs)"
+    },
+    "hat-beret": {
+      "bytes": 4020,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "accent"
+      ],
+      "tris": 96,
+      "source": "code-modelled headwear (scripts/avatar/parts.mjs)"
+    },
+    "hat-fedora": {
+      "bytes": 6532,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "dark",
+        "secondary"
+      ],
+      "tris": 204,
+      "source": "code-modelled headwear (scripts/avatar/parts.mjs)"
+    },
+    "hat-bowler": {
+      "bytes": 7420,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "accent",
+        "dark"
+      ],
+      "tris": 236,
+      "source": "code-modelled headwear (scripts/avatar/parts.mjs)"
+    },
+    "hat-straw": {
+      "bytes": 5732,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "#d8bc7a",
+        "accent"
+      ],
+      "tris": 168,
+      "source": "code-modelled headwear (scripts/avatar/parts.mjs)"
+    },
+    "hat-headband": {
+      "bytes": 3092,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "accent"
+      ],
+      "tris": 44,
+      "source": "code-modelled headwear (scripts/avatar/parts.mjs)"
+    },
+    "hat-bandana": {
+      "bytes": 5628,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "accent"
+      ],
+      "tris": 176,
+      "source": "code-modelled headwear (scripts/avatar/parts.mjs)"
+    },
+    "hat-wizard": {
+      "bytes": 7488,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "accent",
+        "gold",
+        "primary"
+      ],
+      "tris": 172,
+      "source": "code-modelled headwear (scripts/avatar/parts.mjs)"
+    },
+    "hat-tricorn": {
+      "bytes": 9256,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "dark",
+        "gold"
+      ],
+      "tris": 312,
+      "source": "code-modelled headwear (scripts/avatar/parts.mjs)"
+    },
+    "hat-pith": {
+      "bytes": 8004,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "#d9c9a0",
+        "leather"
+      ],
+      "tris": 280,
+      "source": "code-modelled headwear (scripts/avatar/parts.mjs)"
+    },
+    "hat-hood": {
+      "bytes": 8440,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "primary",
+        "secondary"
+      ],
+      "tris": 256,
+      "source": "code-modelled headwear (scripts/avatar/parts.mjs)"
+    },
+    "hat-tophat": {
+      "bytes": 5772,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "accent",
+        "dark"
+      ],
+      "tris": 168,
+      "source": "code-modelled headwear (scripts/avatar/parts.mjs)"
+    },
+    "hat-horned": {
+      "bytes": 9576,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "#efe6cf",
+        "leather",
+        "metal"
+      ],
+      "tris": 252,
+      "source": "code-modelled headwear (scripts/avatar/parts.mjs)"
+    },
+    "hat-knight": {
+      "bytes": 8816,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "accent",
+        "dark",
+        "metal"
+      ],
+      "tris": 220,
+      "source": "code-modelled headwear (scripts/avatar/parts.mjs)"
+    },
+    "hat-spacehelmet": {
+      "bytes": 13604,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "accent",
+        "glass",
+        "white"
+      ],
+      "tris": 488,
+      "source": "code-modelled headwear (scripts/avatar/parts.mjs)"
+    },
+    "hat-laurel": {
+      "bytes": 9108,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "#6f8f4a"
+      ],
+      "tris": 280,
+      "source": "code-modelled headwear (scripts/avatar/parts.mjs)"
+    },
+    "hat-tiara": {
+      "bytes": 5940,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "gem",
+        "silver"
+      ],
+      "tris": 120,
+      "source": "code-modelled headwear (scripts/avatar/parts.mjs)"
+    },
+    "hat-feathered": {
+      "bytes": 7636,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "#c94d3d",
+        "accent",
+        "gold"
+      ],
+      "tris": 132,
+      "source": "code-modelled headwear (scripts/avatar/parts.mjs)"
+    },
+    "hat-goldcrown": {
+      "bytes": 8296,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "gem",
+        "gold"
+      ],
+      "tris": 256,
+      "source": "code-modelled headwear (scripts/avatar/parts.mjs)"
+    },
+    "hat-halo": {
+      "bytes": 6552,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "halo"
+      ],
+      "tris": 264,
+      "source": "code-modelled headwear (scripts/avatar/parts.mjs)"
+    },
+    "hat-platinumcrown": {
+      "bytes": 8324,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "#8fc6e8",
+        "platinum"
+      ],
+      "tris": 256,
+      "source": "code-modelled headwear (scripts/avatar/parts.mjs)"
+    },
+    "acc-glasses": {
+      "bytes": 8300,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "dark"
+      ],
+      "tris": 356,
+      "source": "code-modelled accessory (scripts/avatar/parts.mjs)"
+    },
+    "acc-squareglasses": {
+      "bytes": 10520,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "dark"
+      ],
+      "tris": 484,
+      "source": "code-modelled accessory (scripts/avatar/parts.mjs)"
+    },
+    "acc-sunglasses": {
+      "bytes": 7440,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "#1d2530",
+        "dark"
+      ],
+      "tris": 220,
+      "source": "code-modelled accessory (scripts/avatar/parts.mjs)"
+    },
+    "acc-monocle": {
+      "bytes": 5104,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "gold"
+      ],
+      "tris": 156,
+      "source": "code-modelled accessory (scripts/avatar/parts.mjs)"
+    },
+    "acc-eyepatch": {
+      "bytes": 6056,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "dark"
+      ],
+      "tris": 220,
+      "source": "code-modelled accessory (scripts/avatar/parts.mjs)"
+    },
+    "acc-scarf": {
+      "bytes": 3812,
+      "bones": [
+        "torso"
+      ],
+      "slots": [
+        "accent"
+      ],
+      "tris": 88,
+      "source": "code-modelled accessory (scripts/avatar/parts.mjs)"
+    },
+    "acc-bowtie": {
+      "bytes": 3368,
+      "bones": [
+        "torso"
+      ],
+      "slots": [
+        "accent"
+      ],
+      "tris": 60,
+      "source": "code-modelled accessory (scripts/avatar/parts.mjs)"
+    },
+    "acc-necklace": {
+      "bytes": 5240,
+      "bones": [
+        "torso"
+      ],
+      "slots": [
+        "gold"
+      ],
+      "tris": 164,
+      "source": "code-modelled accessory (scripts/avatar/parts.mjs)"
+    },
+    "acc-backpack": {
+      "bytes": 7664,
+      "bones": [
+        "torso"
+      ],
+      "slots": [
+        "#5a3e27",
+        "leather"
+      ],
+      "tris": 220,
+      "source": "code-modelled accessory (scripts/avatar/parts.mjs)"
+    },
+    "acc-satchel": {
+      "bytes": 6148,
+      "bones": [
+        "torso"
+      ],
+      "slots": [
+        "#5a3e27",
+        "leather"
+      ],
+      "tris": 132,
+      "source": "code-modelled accessory (scripts/avatar/parts.mjs)"
+    },
+    "acc-cape": {
+      "bytes": 3928,
+      "bones": [
+        "torso"
+      ],
+      "slots": [
+        "accent"
+      ],
+      "tris": 88,
+      "source": "code-modelled accessory (scripts/avatar/parts.mjs)"
+    },
+    "acc-book": {
+      "bytes": 4100,
+      "bones": [
+        "arm-right"
+      ],
+      "slots": [
+        "#7a2f2a",
+        "#efe6cf"
+      ],
+      "tris": 88,
+      "source": "code-modelled accessory (scripts/avatar/parts.mjs)"
+    },
+    "acc-lantern": {
+      "bytes": 6984,
+      "bones": [
+        "arm-right"
+      ],
+      "slots": [
+        "#ffd27a",
+        "dark"
+      ],
+      "tris": 176,
+      "source": "code-modelled accessory (scripts/avatar/parts.mjs)"
+    },
+    "acc-map": {
+      "bytes": 5704,
+      "bones": [
+        "arm-right"
+      ],
+      "slots": [
+        "#9a2f2a",
+        "#e8d9b0"
+      ],
+      "tris": 112,
+      "source": "code-modelled accessory (scripts/avatar/parts.mjs)"
+    },
+    "acc-staff": {
+      "bytes": 3448,
+      "bones": [
+        "arm-right"
+      ],
+      "slots": [
+        "wood"
+      ],
+      "tris": 64,
+      "source": "code-modelled accessory (scripts/avatar/parts.mjs)"
+    },
+    "acc-sword": {
+      "bytes": 6336,
+      "bones": [
+        "arm-right"
+      ],
+      "slots": [
+        "gold",
+        "leather",
+        "metal"
+      ],
+      "tris": 132,
+      "source": "code-modelled accessory (scripts/avatar/parts.mjs)"
+    },
+    "acc-shield": {
+      "bytes": 7692,
+      "bones": [
+        "arm-left"
+      ],
+      "slots": [
+        "metal",
+        "wood"
+      ],
+      "tris": 204,
+      "source": "code-modelled accessory (scripts/avatar/parts.mjs)"
+    },
+    "acc-bow": {
+      "bytes": 8752,
+      "bones": [
+        "arm-left"
+      ],
+      "slots": [
+        "#e8e2d0",
+        "wood"
+      ],
+      "tris": 308,
+      "source": "code-modelled accessory (scripts/avatar/parts.mjs)"
+    },
+    "acc-wand": {
+      "bytes": 4524,
+      "bones": [
+        "arm-right"
+      ],
+      "slots": [
+        "dark",
+        "gold"
+      ],
+      "tris": 60,
+      "source": "code-modelled accessory (scripts/avatar/parts.mjs)"
+    },
+    "acc-telescope": {
+      "bytes": 5516,
+      "bones": [
+        "arm-right"
+      ],
+      "slots": [
+        "gold",
+        "leather"
+      ],
+      "tris": 96,
+      "source": "code-modelled accessory (scripts/avatar/parts.mjs)"
+    },
+    "acc-wings": {
+      "bytes": 7772,
+      "bones": [
+        "torso"
+      ],
+      "slots": [
+        "white"
+      ],
+      "tris": 264,
+      "source": "code-modelled accessory (scripts/avatar/parts.mjs)"
+    },
+    "acc-medal": {
+      "bytes": 5948,
+      "bones": [
+        "torso"
+      ],
+      "slots": [
+        "#2d4f8a",
+        "gold"
+      ],
+      "tris": 136,
+      "source": "code-modelled accessory (scripts/avatar/parts.mjs)"
+    },
+    "acc-goldcape": {
+      "bytes": 5312,
+      "bones": [
+        "torso"
+      ],
+      "slots": [
+        "#7a1f2a",
+        "gold"
+      ],
+      "tris": 88,
+      "source": "code-modelled accessory (scripts/avatar/parts.mjs)"
+    },
+    "acc-orb": {
+      "bytes": 6700,
+      "bones": [
+        "arm-right"
+      ],
+      "slots": [
+        "gold",
+        "orb"
+      ],
+      "tris": 172,
+      "source": "code-modelled accessory (scripts/avatar/parts.mjs)"
+    },
+    "acc-magnifier": {
+      "bytes": 15620,
+      "bones": [
+        "arm-right"
+      ],
+      "slots": [
+        "#5b3a24",
+        "glass",
+        "gold"
+      ],
+      "tris": 696,
+      "source": "code-modelled accessory (scripts/avatar/parts.mjs)"
+    },
+    "acc-headphones": {
+      "bytes": 40352,
+      "bones": [
+        "head"
+      ],
+      "slots": [
+        "accent",
+        "dark",
+        "metal"
+      ],
+      "tris": 2084,
+      "source": "code-modelled accessory (scripts/avatar/parts.mjs)"
+    },
+    "acc-camera": {
+      "bytes": 22752,
+      "bones": [
+        "torso"
+      ],
+      "slots": [
+        "#5e4632",
+        "#c2443a",
+        "#cfe6f2",
+        "dark",
+        "glass",
+        "leather",
+        "metal"
+      ],
+      "tris": 876,
+      "source": "code-modelled accessory (scripts/avatar/parts.mjs)"
+    },
+    "acc-umbrella": {
+      "bytes": 16956,
+      "bones": [
+        "arm-right"
+      ],
+      "slots": [
+        "accent",
+        "metal",
+        "white",
+        "wood"
+      ],
+      "tris": 616,
+      "source": "code-modelled accessory (scripts/avatar/parts.mjs)"
+    },
+    "acc-guitar": {
+      "bytes": 21708,
+      "bones": [
+        "torso"
+      ],
+      "slots": [
+        "#2a1d17",
+        "#3d2616",
+        "#4a2c17",
+        "#5b3a24",
+        "#6b3e1f",
+        "#c07b3d",
+        "leather",
+        "metal"
+      ],
+      "tris": 860,
+      "source": "code-modelled accessory (scripts/avatar/parts.mjs)"
+    },
+    "pet-cat": {
+      "bytes": 14868,
+      "bones": [
+        "pet"
+      ],
+      "slots": [
+        "#1b1714",
+        "#a3622e",
+        "#c46a6a",
+        "#d08a4a"
+      ],
+      "tris": 456,
+      "source": "code-modelled companion (scripts/avatar/parts.mjs)"
+    },
+    "pet-dog": {
+      "bytes": 16872,
+      "bones": [
+        "pet"
+      ],
+      "slots": [
+        "#1b1714",
+        "#7a5434",
+        "#c79a62",
+        "#ead2ad"
+      ],
+      "tris": 572,
+      "source": "code-modelled companion (scripts/avatar/parts.mjs)"
+    },
+    "pet-rabbit": {
+      "bytes": 14348,
+      "bones": [
+        "pet"
+      ],
+      "slots": [
+        "#1b1714",
+        "#c46a6a",
+        "#e7b2b0",
+        "#e9e4dc",
+        "#ffffff"
+      ],
+      "tris": 432,
+      "source": "code-modelled companion (scripts/avatar/parts.mjs)"
+    },
+    "pet-fox": {
+      "bytes": 16612,
+      "bones": [
+        "pet"
+      ],
+      "slots": [
+        "#1b1714",
+        "#2c2420",
+        "#d4692c",
+        "#f3ead8"
+      ],
+      "tris": 544,
+      "source": "code-modelled companion (scripts/avatar/parts.mjs)"
+    },
+    "pet-owl": {
+      "bytes": 15300,
+      "bones": [
+        "pet"
+      ],
+      "slots": [
+        "#1b1714",
+        "#6b4f36",
+        "#8a6a4a",
+        "#d9a441",
+        "#d9c4a0",
+        "#f2e6c8"
+      ],
+      "tris": 464,
+      "source": "code-modelled companion (scripts/avatar/parts.mjs)"
+    },
+    "pet-hedgehog": {
+      "bytes": 13152,
+      "bones": [
+        "pet"
+      ],
+      "slots": [
+        "#1b1714",
+        "#4b3b2c",
+        "#6a5440",
+        "#e3cda6"
+      ],
+      "tris": 352,
+      "source": "code-modelled companion (scripts/avatar/parts.mjs)"
+    },
+    "pet-frog": {
+      "bytes": 12564,
+      "bones": [
+        "pet"
+      ],
+      "slots": [
+        "#1b1714",
+        "#3b6a2e",
+        "#4f8a3a",
+        "#5f9a4a",
+        "#c9d98a"
+      ],
+      "tris": 380,
+      "source": "code-modelled companion (scripts/avatar/parts.mjs)"
+    },
+    "pet-chick": {
+      "bytes": 11452,
+      "bones": [
+        "pet"
+      ],
+      "slots": [
+        "#1b1714",
+        "#e08a2e",
+        "#e8c040",
+        "#f2d055"
+      ],
+      "tris": 352,
+      "source": "code-modelled companion (scripts/avatar/parts.mjs)"
+    },
+    "pet-penguin": {
+      "bytes": 14704,
+      "bones": [
+        "pet"
+      ],
+      "slots": [
+        "#0e0f12",
+        "#26292f",
+        "#e08a2e",
+        "#f4f1ea",
+        "#ffffff"
+      ],
+      "tris": 448,
+      "source": "code-modelled companion (scripts/avatar/parts.mjs)"
+    },
+    "pet-turtle": {
+      "bytes": 13908,
+      "bones": [
+        "pet"
+      ],
+      "slots": [
+        "#1b1714",
+        "#6a7a3a",
+        "#8a7a4a",
+        "#a3a46a"
+      ],
+      "tris": 412,
+      "source": "code-modelled companion (scripts/avatar/parts.mjs)"
+    },
+    "pet-raccoon": {
+      "bytes": 21188,
+      "bones": [
+        "pet"
+      ],
+      "slots": [
+        "#1b1714",
+        "#2a2725",
+        "#3a3633",
+        "#5a5550",
+        "#8d8a86",
+        "#e9e4dc"
+      ],
+      "tris": 676,
+      "source": "code-modelled companion (scripts/avatar/parts.mjs)"
+    },
+    "pet-panda": {
+      "bytes": 19832,
+      "bones": [
+        "pet"
+      ],
+      "slots": [
+        "#1b1714",
+        "#2a2522",
+        "#7a2e1b",
+        "#b5482a",
+        "#f1e6d6"
+      ],
+      "tris": 676,
+      "source": "code-modelled companion (scripts/avatar/parts.mjs)"
+    },
+    "pet-dragon": {
+      "bytes": 17204,
+      "bones": [
+        "pet"
+      ],
+      "slots": [
+        "#1b1714",
+        "#3f7d5c",
+        "#c9d98a",
+        "#d38b3a",
+        "#e8e0c8"
+      ],
+      "tris": 508,
+      "source": "code-modelled companion (scripts/avatar/parts.mjs)"
+    },
+    "pet-unicorn": {
+      "bytes": 18840,
+      "bones": [
+        "pet"
+      ],
+      "slots": [
+        "#1b1714",
+        "#8ab8d9",
+        "#b8d98a",
+        "#d98ab8",
+        "#e8c547",
+        "#f2eee8"
+      ],
+      "tris": 584,
+      "source": "code-modelled companion (scripts/avatar/parts.mjs)"
+    },
+    "pet-parrot": {
+      "bytes": 23232,
+      "bones": [
+        "pet"
+      ],
+      "slots": [
+        "#1b1714",
+        "#3a6fc4",
+        "#3f9a4f",
+        "#4bb35c",
+        "#6b4428",
+        "#8a5a35",
+        "#9a8a7a",
+        "#d8453a",
+        "#e8c547",
+        "#f4f1ea"
+      ],
+      "tris": 748,
+      "source": "code-modelled companion (scripts/avatar/parts.mjs)"
+    },
+    "pet-hamster": {
+      "bytes": 18980,
+      "bones": [
+        "pet"
+      ],
+      "slots": [
+        "#1b1714",
+        "#c46a6a",
+        "#d9a35e",
+        "#e7b2b0",
+        "#f0c8b8",
+        "#f3e6cf"
+      ],
+      "tris": 584,
+      "source": "code-modelled companion (scripts/avatar/parts.mjs)"
+    },
+    "pet-lamb": {
+      "bytes": 25640,
+      "bones": [
+        "pet"
+      ],
+      "slots": [
+        "#0e0f12",
+        "#3a3230",
+        "#f1ece2",
+        "#f4f1ea"
+      ],
+      "tris": 1108,
+      "source": "code-modelled companion (scripts/avatar/parts.mjs)"
+    },
+    "pet-piglet": {
+      "bytes": 15248,
+      "bones": [
+        "pet"
+      ],
+      "slots": [
+        "#1b1714",
+        "#8f4c4c",
+        "#df9a98",
+        "#e3a3a0",
+        "#eab4b0"
+      ],
+      "tris": 564,
+      "source": "code-modelled companion (scripts/avatar/parts.mjs)"
+    },
+    "pet-bear": {
+      "bytes": 18356,
+      "bones": [
+        "pet"
+      ],
+      "slots": [
+        "#1b1714",
+        "#6b4a32",
+        "#7a5538",
+        "#c9a27a"
+      ],
+      "tris": 628,
+      "source": "code-modelled companion (scripts/avatar/parts.mjs)"
+    },
+    "pet-koala": {
+      "bytes": 84452,
+      "bones": [
+        "pet"
+      ],
+      "slots": [
+        "#1b1714",
+        "#2b2a2d",
+        "#6b5a3c",
+        "#6c9378",
+        "#7d8085",
+        "#7fa38a",
+        "#868a8f",
+        "#8e9196",
+        "#999ca1",
+        "#ece6db",
+        "#f3eee6",
+        "#ffffff"
+      ],
+      "tris": 3824,
+      "source": "code-modelled companion (scripts/avatar/parts.mjs)"
+    },
+    "pet-duck": {
+      "bytes": 68188,
+      "bones": [
+        "pet"
+      ],
+      "slots": [
+        "#1b1714",
+        "#2c2c2f",
+        "#2f6b45",
+        "#2f7048",
+        "#3a2f22",
+        "#3b5fb5",
+        "#7a4630",
+        "#8d9196",
+        "#bfc2c6",
+        "#e08a2e",
+        "#e2b13c",
+        "#f4f1ea",
+        "#ffffff"
+      ],
+      "tris": 2836,
+      "source": "code-modelled companion (scripts/avatar/parts.mjs)"
+    },
+    "pet-squirrel": {
+      "bytes": 100780,
+      "bones": [
+        "pet"
+      ],
+      "slots": [
+        "#1b1714",
+        "#2a1d17",
+        "#5a3d22",
+        "#7a3e1b",
+        "#9c5524",
+        "#a3713c",
+        "#a95a27",
+        "#ad6029",
+        "#b8682f",
+        "#c0702f",
+        "#c27536",
+        "#e9d6b4",
+        "#f1e3c8",
+        "#ffffff"
+      ],
+      "tris": 4684,
+      "source": "code-modelled companion (scripts/avatar/parts.mjs)"
+    },
+    "pet-tiger": {
+      "bytes": 72300,
+      "bones": [
+        "pet"
+      ],
+      "slots": [
+        "#2a2220",
+        "#3c4a1f",
+        "#c9706b",
+        "#d9792b",
+        "#f3ead8",
+        "#ffffff"
+      ],
+      "tris": 3672,
+      "source": "code-modelled companion (scripts/avatar/parts.mjs)"
+    }
+  }
+}

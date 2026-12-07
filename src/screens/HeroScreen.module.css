@@ -1,0 +1,90 @@
+.intro {
+  text-align: center;
+  color: var(--color-text-muted);
+  max-width: 34rem;
+  margin: calc(-1 * var(--space-4)) auto var(--space-6);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--space-4);
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: var(--space-2) var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid rgba(28, 36, 32, 0.1);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  font: inherit;
+  color: var(--color-text);
+  cursor: pointer;
+  transition:
+    box-shadow var(--motion-base) var(--motion-ease-out),
+    border-color var(--motion-base) var(--motion-ease-out);
+}
+.card:hover {
+  box-shadow: var(--shadow-md);
+}
+.card:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.selected {
+  border-color: var(--color-primary);
+  box-shadow:
+    0 0 0 2px var(--color-primary),
+    var(--shadow-md);
+}
+.preview {
+  display: block;
+  aspect-ratio: 4 / 5;
+  border-radius: var(--radius-md);
+  background: radial-gradient(circle at 50% 70%, var(--color-surface-alt), var(--color-bg-deep));
+  touch-action: pan-y;
+}
+.portrait {
+  width: 100%;
+  height: 100%;
+  padding: var(--space-3);
+}
+.name {
+  margin-top: var(--space-2);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  text-align: center;
+}
+.selected .name::after {
+  content: ' ✓';
+  color: var(--color-primary);
+}
+.hint {
+  text-align: center;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  margin: var(--space-4) 0;
+}
+.actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-3) 0 var(--space-4);
+  background: linear-gradient(to top, var(--color-bg) 70%, transparent);
+}
+.status {
+  margin: 0 auto 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
+}

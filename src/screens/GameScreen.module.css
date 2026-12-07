@@ -1,0 +1,58 @@
+.game {
+  height: var(--app-height);
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg-deep);
+  overflow: hidden;
+}
+.main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  padding: var(--space-3);
+}
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.locked {
+  text-align: center;
+}
+.done {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid rgba(28, 36, 32, 0.1);
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: var(--text-xl);
+  padding: var(--space-4) var(--space-6);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  animation: settle var(--motion-slow) var(--motion-ease-out);
+}
+.done::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+@keyframes settle {
+  from {
+    transform: translate(-50%, calc(-50% + 6px));
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .done {
+    animation: none;
+  }
+}

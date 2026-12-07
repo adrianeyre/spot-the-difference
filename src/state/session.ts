@@ -1,0 +1,41 @@
+import type { LevelResult } from '../game/scoring';
+
+/** The last completed attempt, kept in memory for the Level Complete screen. */
+export interface CompletedAttempt {
+  level: number;
+  result: LevelResult;
+  newBest: boolean;
+  previousBest: number | null;
+  unlocked: number | null;
+  /** Badges earned by this completion, revealed on Level Complete (BG9). */
+  newBadges: string[];
+}
+
+let last: CompletedAttempt | null = null;
+
+export function setLastAttempt(a: CompletedAttempt): void {
+  last = a;
+}
+
+export function getLastAttempt(level: number): CompletedAttempt | null {
+  return last && last.level === level ? last : null;
+}
+
+/**
+ * A pending walk on the journey map (AV8): set when a completion unlocks a new stop, played the
+ * next time the map is shown, and cleared once the avatar arrives.
+ */
+let walk: { from: number; to: number } | null = null;
+
+export function setPendingWalk(from: number, to: number): void {
+  walk = { from, to };
+}
+
+/** The stop the avatar should walk from to reach `current`, if a walk is pending. */
+export function pendingWalkFrom(current: number): number | null {
+  return walk && walk.to === current && walk.from < current ? walk.from : null;
+}
+
+export function clearPendingWalk(): void {
+  walk = null;
+}

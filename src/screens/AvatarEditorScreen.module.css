@@ -1,0 +1,278 @@
+/*
+ * Wide screens: preview on the left, options on the right, the whole editor sized to the
+ * viewport (less header, title and site footer) so nothing needs the page to scroll; the option
+ * grid scrolls inside its panel instead.
+ */
+.layout {
+  --editor-chrome: 148px;
+  display: grid;
+  grid-template-columns: minmax(320px, 0.5fr) 1fr;
+  gap: clamp(var(--space-4), 2.2vw, var(--space-6));
+  height: max(540px, calc(var(--app-height) - var(--editor-chrome)));
+}
+.previewCol {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.optionsCol {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.preview {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  border-radius: var(--radius-lg);
+  background: radial-gradient(circle at 50% 72%, var(--color-surface), var(--color-bg-deep) 75%);
+  box-shadow: inset 0 0 0 1px rgba(28, 36, 32, 0.08);
+  overflow: hidden;
+}
+.preview [role='img']:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+  border-radius: var(--radius-lg);
+}
+.portrait {
+  width: 100%;
+  height: 100%;
+  padding: var(--space-6);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.status {
+  text-align: center;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  min-height: 1.5em;
+  margin: var(--space-2) 0 0;
+}
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-bottom: var(--space-3);
+}
+.tab {
+  padding: 6px 12px;
+  border: 1px solid rgba(28, 36, 32, 0.14);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.tab[aria-selected='true'] {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+.tab:focus-visible,
+.option:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.panel {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  background: var(--color-surface);
+  border: 1px solid rgba(28, 36, 32, 0.08);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-4);
+}
+.count {
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+.options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: var(--space-2);
+}
+.swatches {
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+}
+/* With 3D thumbnails: larger tiles, the render filling the top of each one. */
+.rich {
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: var(--space-3);
+}
+.rich .option {
+  justify-content: flex-start;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-2) var(--space-3);
+}
+.art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: calc(var(--radius-md) - 3px);
+  background: radial-gradient(
+    circle at 50% 62%,
+    #fffdf8 0%,
+    var(--color-surface-alt) 58%,
+    var(--color-bg-deep) 100%
+  );
+  overflow: hidden;
+}
+.chosen .art {
+  background: radial-gradient(circle at 50% 62%, #ffffff 0%, var(--color-secondary) 70%);
+}
+.thumb3d {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  animation: thumbIn var(--motion-base) var(--motion-ease-out);
+}
+@keyframes thumbIn {
+  from {
+    opacity: 0;
+  }
+}
+.artLoading {
+  display: grid;
+  place-items: center;
+  opacity: 0.6;
+}
+.chip {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px var(--color-surface),
+    0 1px 3px rgba(0, 0, 0, 0.25);
+}
+.none {
+  width: 42%;
+  color: var(--color-text-muted);
+  opacity: 0.55;
+}
+.locked .thumb3d,
+.locked .chip {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+.option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 56px;
+  padding: var(--space-2);
+  border: 1px solid rgba(28, 36, 32, 0.14);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: center;
+  cursor: pointer;
+}
+.option:hover {
+  border-color: var(--color-border);
+}
+.chosen {
+  border-color: var(--color-primary);
+  box-shadow: inset 0 0 0 2px var(--color-primary);
+  background: var(--color-secondary);
+}
+/* Not-yet-earned options: greyscale, with how to earn them (AV3). */
+.locked {
+  background: var(--color-surface-alt);
+  cursor: not-allowed;
+}
+.locked .swatch,
+.locked .palette,
+.locked .thumb {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+.locked .optionName {
+  color: var(--color-locked);
+}
+.earn {
+  font-size: var(--text-xs);
+  color: var(--color-locked);
+  line-height: 1.3;
+}
+.optionName {
+  line-height: 1.2;
+}
+.swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.18),
+    0 1px 2px rgba(0, 0, 0, 0.12);
+}
+.palette {
+  display: flex;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+}
+.palette span {
+  width: 18px;
+  height: 24px;
+}
+.thumb {
+  width: 56px;
+  height: 66px;
+}
+.dialogActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+@media (max-width: 1100px) {
+  .rich {
+    grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+  }
+}
+/* Narrow screens: one column that scrolls with the page. */
+@media (max-width: 760px) {
+  .layout {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+  .preview {
+    flex: none;
+    height: 44dvh;
+    max-width: 420px;
+    margin: 0 auto;
+  }
+  .panel {
+    overflow: visible;
+  }
+  .rich {
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: var(--space-2);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .thumb3d {
+    animation: none;
+  }
+}

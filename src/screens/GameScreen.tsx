@@ -1,0 +1,376 @@
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { generateLevel } from '../generator/level';
+import { themeOf, tierName } from '../generator/difficulty';
+import { LEVEL_COUNT } from '../generator/constants';
+import { Board, type Panel } from '../game/board/Board';
+import { useFeedback } from '../game/board/feedback';
+import type { HitOutcome } from '../game/hitTest';
+import { Hud } from '../game/Hud';
+import { GameTimer } from '../game/timer';
+import { runningScore, scoreLevel, SCORING } from '../game/scoring';
+import { play } from '../audio/sfx';
+import { saveStore, useSave } from '../state/save';
+import { isPlayable, recordAbandoned, recordCompletion } from '../progress/progression';
+import { setLastAttempt, setPendingWalk } from '../state/session';
+import { evaluateBadges } from '../badges/badges';
+import { hintsLeft, hintTarget, spendHint } from '../game/hints';
+import { navigate } from '../router/router';
+import { Dialog } from '../components/Dialog';
+import { Button, LinkButton } from '../components/Button';
+import { Icon } from '../components/Icon';
+import { Screen } from '../components/Screen';
+import { HowToPlay } from '../howto/HowToPlay';
+import { Loading } from '../components/Loading';
+import { loadThemeArt, useThemeArt } from '../scene/themes';
+import { useArrivalFocus } from '../components/useArrivalFocus';
+import styles from './GameScreen.module.css';
+
+export default function GameScreen({ level }: { level: number }) {
+  const save = useSave();
+  if (!isPlayable(save, level)) {
+    const valid = Number.isInteger(level) && level >= 1 && level <= LEVEL_COUNT;
+    return (
+      <Screen
+        title={valid ? `Level ${level} is locked` : 'Level not found'}
+        back={{ href: '#/map', label: 'Map' }}
+      >
+        <p className={styles.locked}>
+          {valid
+            ? `Complete level ${level - 1} to unlock it.`
+            : `Levels run from 1 to ${LEVEL_COUNT}.`}
+        </p>
+        <p className={styles.locked}>
+          <LinkButton variant="primary" href="#/levels">
+            Choose a level
+          </LinkButton>
+        </p>
+      </Screen>
+    );
+  }
+  if (!save.avatar) return <ChooseHeroFirst level={level} />;
+  return <ThemedGame key={level} level={level} />;
+}
+
+/** A hero must be chosen before any level starts (AV4): Play → hero selection → How to play. */
+function ChooseHeroFirst({ level }: { level: number }) {
+  useEffect(() => navigate({ name: 'hero', next: level }, { replace: true }), [level]);
+  return <Loading label="Choose your hero first" />;
+}
+
+/** Loads the level's theme art (code-split per theme) before the game, and its timer, start. */
+function ThemedGame({ level }: { level: number }) {
+  const { art, error } = useThemeArt(themeOf(level));
+  useEffect(() => {
+    // Warm the next level's theme so moving on is instant.
+    if (level < LEVEL_COUNT) loadThemeArt(themeOf(level + 1)).catch(() => {});
+  }, [level]);
+  if (error) {
+    return (
+      <Screen title="Couldn't load this level" back={{ href: '#/map', label: 'Map' }}>
+        <p className={styles.locked}>Check your connection, then try again.</p>
+        <p className={styles.locked}>
+          <Button variant="primary" onClick={() => window.location.reload()}>
+            Try again
+          </Button>
+        </p>
+      </Screen>
+    );
+  }
+  if (!art) return <Loading label={`Loading level ${level}`} />;
+  return <Game level={level} />;
+}
+
+function Game({ level }: { level: number }) {
+  const data = useMemo(() => {
+    performance.mark(`level-${level}-generate-start`);
+    const generated = generateLevel(level);
+    performance.mark(`level-${level}-generate-end`);
+    return generated;
+  }, [level]);
+  const save = useSave();
+  const [found, setFound] = useState<ReadonlySet<number>>(() => new Set());
+  const [misses, setMisses] = useState(0);
+  // The difference the last hint revealed, ringed until it's found.
+  const [hinted, setHinted] = useState<number | null>(null);
+  const hintRef = useRef<() => void>(() => {});
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [howTo, setHowTo] = useState(
+    () => level === 1 && !saveStore.getSnapshot().flags.howToPlaySeen,
+  );
+  const [complete, setComplete] = useState(false);
+  // What the HUD's live region says after each find, miss and completion (WCAG 4.1.3).
+  const [announcement, setAnnouncement] = useState('');
+  const [seconds, setSeconds] = useState(0);
+  const [feedback, addFeedback, clearFeedback] = useFeedback();
+  const timer = useRef(new GameTimer());
+  const finished = useRef(false);
+  const main = useRef<HTMLElement>(null);
+  useArrivalFocus(main);
+
+  useEffect(() => {
+    document.title = `Level ${level} · Spot the Difference`;
+    saveStore.revalidateLevel(level);
+  }, [level]);
+
+  // Measure generation + first render (N4); exposed for the performance e2e test.
+  useLayoutEffect(() => {
+    requestAnimationFrame(() => {
+      performance.mark(`level-${level}-rendered`);
+      const m = performance.measure(
+        `level-${level}`,
+        `level-${level}-generate-start`,
+        `level-${level}-rendered`,
+      );
+      (window as unknown as { __levelRenderMs?: number }).__levelRenderMs = m.duration;
+    });
+  }, [level]);
+
+  // Timer starts when the images first become visible (T1) and pauses for overlays/menus (T2, HP2).
+  useEffect(() => {
+    const t = timer.current;
+    if (howTo) t.pause('overlay');
+    else t.resume('overlay');
+  }, [howTo]);
+  useEffect(() => {
+    const t = timer.current;
+    if (menuOpen) t.pause('menu');
+    else t.resume('menu');
+  }, [menuOpen]);
+  useEffect(() => {
+    const t = timer.current;
+    const raf = requestAnimationFrame(() => t.resume('not-started'));
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  useEffect(() => {
+    const t = timer.current;
+    const onVis = () => {
+      if (document.hidden) {
+        t.pause('hidden');
+        if (!finished.current) setMenuOpen(true);
+      } else {
+        t.resume('hidden');
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
+  useEffect(() => {
+    const id = window.setInterval(() => setSeconds(timer.current.elapsedMs() / 1000), 250);
+    return () => window.clearInterval(id);
+  }, []);
+
+  // Count abandoned attempts in lifetime stats when leaving mid-level (PG3).
+  const progress = useRef({ finds: 0, misses: 0 });
+  useEffect(() => {
+    progress.current = { finds: found.size, misses };
+  }, [found, misses]);
+  useEffect(() => {
+    const t = timer.current;
+    return () => {
+      if (!finished.current) {
+        const p = progress.current;
+        saveStore.update((d) => recordAbandoned(d, p.finds, p.misses, t.elapsedMs()));
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (howTo || complete) return;
+      if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
+        e.preventDefault();
+        setMenuOpen((open) => !open);
+      } else if ((e.key === 'h' || e.key === 'H') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        hintRef.current();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [howTo, complete]);
+
+  const finish = useCallback(
+    (allFound: number, missCount: number) => {
+      finished.current = true;
+      const t = timer.current;
+      t.pause('complete');
+      const elapsedMs = t.elapsedMs();
+      const result = scoreLevel({
+        finds: allFound,
+        misses: missCount,
+        elapsedSeconds: Math.round(elapsedMs / 100) / 10,
+        parTimeSeconds: data.parTimeSeconds,
+        differences: data.differences.length,
+      });
+      const outcome = recordCompletion(
+        saveStore.getSnapshot(),
+        level,
+        result,
+        data.fingerprint,
+        elapsedMs,
+      );
+      // Badge criteria are evaluated after every completion (BG7).
+      const badges = evaluateBadges(outcome.save);
+      saveStore.update(() => badges.save);
+      setLastAttempt({
+        level,
+        result,
+        newBest: outcome.newBest,
+        previousBest: outcome.previousBest,
+        unlocked: outcome.unlocked,
+        newBadges: badges.newlyEarned,
+      });
+      if (outcome.unlocked !== null) setPendingWalk(level, outcome.unlocked);
+      setComplete(true);
+      setAnnouncement(`All ${allFound} differences found. Level complete!`);
+      play('complete');
+      window.setTimeout(() => navigate({ name: 'complete', level }), 900);
+    },
+    [data, level],
+  );
+
+  const onClick = useCallback(
+    (outcome: HitOutcome, panel: Panel, point: { x: number; y: number }) => {
+      if (complete || menuOpen || howTo) return;
+      if (outcome.kind === 'already') return; // B8
+      if (outcome.kind === 'find') {
+        const next = new Set(found);
+        next.add(outcome.id);
+        setFound(next);
+        addFeedback({
+          panel,
+          x: point.x,
+          y: point.y,
+          kind: 'find',
+          label: `+${SCORING.findPoints}`,
+        });
+        play('find');
+        setAnnouncement(
+          `Found one. ${next.size} of ${data.differences.length} found. Score ${runningScore(next.size, misses)}.`,
+        );
+        if (next.size === data.differences.length) finish(next.size, misses); // B11
+      } else {
+        setMisses((m) => m + 1);
+        setAnnouncement(
+          `Miss, minus ${SCORING.missPenalty} points. Score ${runningScore(found.size, misses + 1)}.`,
+        );
+        addFeedback({
+          panel,
+          x: point.x,
+          y: point.y,
+          kind: 'miss',
+          label: `−${SCORING.missPenalty}`,
+        });
+        play('miss');
+      }
+    },
+    [complete, menuOpen, howTo, found, data.differences.length, addFeedback, finish, misses],
+  );
+
+  const hintShowing = hinted !== null && !found.has(hinted);
+  const canHint = hintsLeft(save) > 0 && !complete && !hintShowing;
+  const useHintNow = useCallback(() => {
+    if (complete || menuOpen || howTo || hintShowing) return;
+    const target = hintTarget(data.differences, found);
+    if (!target || hintsLeft(saveStore.getSnapshot()) === 0) return;
+    saveStore.update(spendHint);
+    setHinted(target.id);
+    const left = hintsLeft(saveStore.getSnapshot());
+    setAnnouncement(
+      `Hint: one difference is ringed on both images. ${left} ${left === 1 ? 'hint' : 'hints'} left.`,
+    );
+  }, [complete, menuOpen, howTo, hintShowing, data.differences, found]);
+  useEffect(() => {
+    hintRef.current = useHintNow;
+  }, [useHintNow]);
+
+  const restart = () => {
+    const t = timer.current;
+    saveStore.update((d) => recordAbandoned(d, found.size, misses, t.elapsedMs()));
+    t.reset();
+    t.resume('not-started');
+    t.pause('menu');
+    setFound(new Set());
+    setMisses(0);
+    setHinted(null);
+    setSeconds(0);
+    setAnnouncement('Level restarted.');
+    clearFeedback();
+    setMenuOpen(false);
+  };
+
+  const closeHowTo = () => {
+    saveStore.update((d) =>
+      d.flags.howToPlaySeen ? d : { ...d, flags: { ...d.flags, howToPlaySeen: true } },
+    );
+    setHowTo(false);
+  };
+
+  const paused = menuOpen || howTo;
+  return (
+    <div className={styles.game}>
+      <Hud
+        level={level}
+        tierName={tierName(data.tier)}
+        found={found.size}
+        total={data.differences.length}
+        seconds={seconds}
+        score={runningScore(found.size, misses)}
+        onPause={() => setMenuOpen(true)}
+        hintsLeft={hintsLeft(save)}
+        canHint={canHint}
+        onHint={useHintNow}
+        announcement={announcement}
+      />
+      <main id="main" ref={main} tabIndex={-1} className={styles.main}>
+        <h1 className="visually-hidden">Level {level}: find the differences</h1>
+        <Board
+          level={data}
+          found={found}
+          feedback={feedback}
+          hidden={paused}
+          hint={hintShowing ? (data.differences.find((d) => d.id === hinted) ?? null) : null}
+          onClick={onClick}
+        />
+      </main>
+      {complete && (
+        // Announced through the HUD's live region, which is always on the page.
+        <div className={styles.done} aria-hidden="true">
+          All found!
+        </div>
+      )}
+      {menuOpen && (
+        <Dialog title="Paused" onClose={() => setMenuOpen(false)}>
+          <div className={styles.menu}>
+            <Button variant="primary" size="lg" onClick={() => setMenuOpen(false)}>
+              Resume
+            </Button>
+            <Button variant="secondary" onClick={restart}>
+              Restart level
+            </Button>
+            <LinkButton variant="ghost" href="#/map">
+              Quit to map
+            </LinkButton>
+            <Button
+              variant="ghost"
+              size="sm"
+              // A fixed name; the pressed state carries on or off (WCAG 4.1.2).
+              aria-pressed={!save.settings.muted}
+              onClick={() =>
+                saveStore.update((d) => ({
+                  ...d,
+                  settings: { ...d.settings, muted: !d.settings.muted },
+                }))
+              }
+            >
+              <Icon name={save.settings.muted ? 'soundOff' : 'soundOn'} />
+              Sound
+              <span aria-hidden="true">: {save.settings.muted ? 'off' : 'on'}</span>
+            </Button>
+          </div>
+        </Dialog>
+      )}
+      {howTo && <HowToPlay onDone={closeHowTo} />}
+    </div>
+  );
+}

@@ -1,0 +1,60 @@
+.screen {
+  min-height: var(--app-height);
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg);
+}
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  max-width: 1180px;
+  width: 100%;
+  margin: 0 auto;
+}
+.actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.main {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-4) var(--space-8);
+  flex: 1;
+}
+.wide {
+  max-width: 1100px;
+}
+.full {
+  max-width: 1480px;
+  padding-left: clamp(var(--space-4), 3vw, var(--space-7));
+  padding-right: clamp(var(--space-4), 3vw, var(--space-7));
+}
+.headerFull {
+  max-width: 1480px;
+  padding-left: clamp(var(--space-4), 3vw, var(--space-7));
+  padding-right: clamp(var(--space-4), 3vw, var(--space-7));
+}
+.compact {
+  padding-top: 0;
+  padding-bottom: var(--space-4);
+}
+.compact .title {
+  font-size: var(--text-2xl);
+  margin-bottom: var(--space-3);
+}
+.title {
+  text-align: center;
+  font-size: var(--text-3xl);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  margin-bottom: var(--space-6);
+}
+.title:focus {
+  outline: none;
+}

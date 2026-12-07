@@ -1,0 +1,26 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    groups:
+      react:
+        patterns: ['react', 'react-dom', '@types/react', '@types/react-dom']
+      three:
+        patterns: ['three', '@types/three', '@react-three/*']
+      lint:
+        patterns: ['eslint', '@eslint/*', 'typescript-eslint', 'eslint-*', 'globals', 'prettier']
+      test:
+        patterns: ['vitest', '@playwright/test', '@testing-library/*', 'jsdom']
+    ignore:
+      # `typescript` is pinned to 6.x on purpose: it supplies the compiler API that
+      # typescript-eslint needs. Type-checking uses TypeScript 7 via the `typescript-7` alias,
+      # which Dependabot keeps current. Remove this once typescript-eslint supports TS 7.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

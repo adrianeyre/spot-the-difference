@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en-GB" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Spot the Difference: free online puzzle game with 200 levels</title>
+    <meta
+      name="description"
+      content="Play Spot the Difference free in your browser: compare two near-identical pictures and find every change across 200 levels, from easy to extremely hard. No sign-up, no ads."
+    />
+    <link rel="canonical" href="https://adrianeyre.github.io/spot-the-difference/" />
+    <meta
+      name="robots"
+      content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+    />
+    <meta name="author" content="adrianeyre" />
+    <meta name="application-name" content="Spot the Difference" />
+    <meta name="generator" content="Vite" />
+    <meta name="color-scheme" content="light" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+
+    <!-- Browser chrome and installed-app colours (the pine accent; the page itself is paper). -->
+    <meta name="theme-color" content="#1f5a47" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Spot the Diff" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="msapplication-TileColor" content="#1f5a47" />
+    <meta name="msapplication-config" content="./browserconfig.xml" />
+
+    <!-- Icons: built by `pnpm assets:icons` (scripts/build-icons.mjs). -->
+    <link rel="icon" href="./favicon.ico" sizes="48x48" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" sizes="any" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" sizes="180x180" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="sitemap" type="application/xml" href="./sitemap.xml" />
+
+    <!-- Open Graph (Facebook, LinkedIn, Slack, WhatsApp, iMessage, Discord). -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Spot the Difference" />
+    <meta property="og:locale" content="en_GB" />
+    <meta property="og:url" content="https://adrianeyre.github.io/spot-the-difference/" />
+    <meta property="og:title" content="Spot the Difference: free online puzzle game" />
+    <meta
+      property="og:description"
+      content="Compare two near-identical pictures and find every change. 200 levels, from easy to extremely hard. Free in your browser."
+    />
+    <meta
+      property="og:image"
+      content="https://adrianeyre.github.io/spot-the-difference/og-image.png"
+    />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="The Spot the Difference icon, two landscape cards with the missing sun circled, beside the title and the line: 200 levels, from easy to extremely hard."
+    />
+
+    <!-- X / Twitter. -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Spot the Difference: free online puzzle game" />
+    <meta
+      name="twitter:description"
+      content="Compare two near-identical pictures and find every change. 200 levels, from easy to extremely hard."
+    />
+    <meta
+      name="twitter:image"
+      content="https://adrianeyre.github.io/spot-the-difference/og-image.png"
+    />
+    <meta
+      name="twitter:image:alt"
+      content="The Spot the Difference icon, two landscape cards with the missing sun circled, beside the title."
+    />
+
+    <!-- Structured data for search engines (schema.org). -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://adrianeyre.github.io/spot-the-difference/#website",
+            "url": "https://adrianeyre.github.io/spot-the-difference/",
+            "name": "Spot the Difference",
+            "inLanguage": "en-GB"
+          },
+          {
+            "@type": ["VideoGame", "WebApplication"],
+            "@id": "https://adrianeyre.github.io/spot-the-difference/#game",
+            "name": "Spot the Difference",
+            "url": "https://adrianeyre.github.io/spot-the-difference/",
+            "description": "A free browser puzzle game: compare two near-identical pictures and find every difference, across 200 levels from easy to extremely hard, chosen from a 3D journey map.",
+            "image": "https://adrianeyre.github.io/spot-the-difference/og-image.png",
+            "screenshot": "https://adrianeyre.github.io/spot-the-difference/og-image.png",
+            "inLanguage": "en-GB",
+            "genre": ["Puzzle", "Spot the difference", "Casual"],
+            "gamePlatform": "Web browser",
+            "playMode": "SinglePlayer",
+            "numberOfPlayers": { "@type": "QuantitativeValue", "value": 1 },
+            "applicationCategory": "GameApplication",
+            "operatingSystem": "Any",
+            "browserRequirements": "Requires JavaScript. The 3D map needs WebGL; everything else works without it.",
+            "isAccessibleForFree": true,
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "GBP" },
+            "accessibilityFeature": [
+              "highContrastDisplay",
+              "displayTransformability",
+              "reducedMotion",
+              "structuralNavigation"
+            ],
+            "accessibilityControl": ["fullKeyboardControl", "fullMouseControl", "fullTouchControl"],
+            "accessibilityHazard": ["noFlashingHazard", "noMotionSimulationHazard"],
+            "accessMode": ["visual"],
+            "isPartOf": { "@id": "https://adrianeyre.github.io/spot-the-difference/#website" },
+            "author": {
+              "@type": "Person",
+              "name": "adrianeyre",
+              "url": "https://github.com/adrianeyre"
+            }
+          }
+        ]
+      }
+    </script>
+
+    <style>
+      /* Inline critical background so the first paint is never blank (H2, N4). */
+      html,
+      body {
+        margin: 0;
+        background: #f5f1e8;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>
+      <main
+        style="
+          max-width: 40rem;
+          margin: 3rem auto;
+          padding: 0 1rem;
+          font-family: system-ui, sans-serif;
+          color: #1c2420;
+          line-height: 1.55;
+        "
+      >
+        <h1>Spot the Difference</h1>
+        <p>
+          A free browser puzzle game: compare two near-identical pictures and find every difference,
+          across 200 levels from easy to extremely hard.
+        </p>
+        <p>Spot the Difference needs JavaScript to run. Please turn it on and reload the page.</p>
+      </main>
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

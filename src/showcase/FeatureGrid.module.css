@@ -1,0 +1,103 @@
+/* One frame for every tile: radius, gap, padding and copy on top; the variety lives inside. */
+.grid {
+  list-style: none;
+  margin: var(--space-8) 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+.hero {
+  grid-column: span 2;
+}
+.copy {
+  padding: var(--space-5) var(--space-5) var(--space-3);
+}
+.heading {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-lg);
+}
+.body {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+/* Pictures run to the tile's foot; the stage is the shot. */
+.picture {
+  margin-top: auto;
+  display: flex;
+  justify-content: center;
+}
+.picture > * {
+  width: 100%;
+}
+
+/* Big type is a tile. */
+.stat {
+  justify-content: center;
+  padding: var(--space-6) var(--space-5);
+  background: var(--color-secondary);
+}
+.stat .body {
+  color: var(--color-on-secondary);
+  max-width: 18rem;
+}
+.lead {
+  margin: 0;
+  font-weight: 600;
+  color: var(--color-on-secondary);
+}
+.number {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(4rem, 9vw, 5.5rem);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--color-primary);
+  white-space: nowrap;
+}
+.statement {
+  justify-content: flex-end;
+  padding: var(--space-6) var(--space-5);
+  background: var(--color-primary);
+}
+.say {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  line-height: 1.2;
+  color: var(--color-on-primary);
+  text-wrap: balance;
+}
+.say span {
+  color: rgba(251, 248, 241, 0.86);
+}
+
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hero {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 600px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .statement,
+  .stat {
+    min-height: 200px;
+  }
+}

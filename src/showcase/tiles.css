@@ -1,0 +1,189 @@
+/* ---------- Levels ---------- */
+.sd-levels .ss-stage {
+  overflow: hidden;
+}
+/* Five columns of 168 with 16 between, shifted so every edge cuts a card by a third or more. */
+.sd-levels .sd-levels__grid {
+  position: absolute;
+  /* The focus card sits centred, one 16px gutter above the foot; the row below starts at the
+     stage's edge, and the outer columns and the row above are cut by a third or more. */
+  left: -112px;
+  top: -86px;
+  display: grid;
+  grid-template-columns: repeat(5, 168px);
+  grid-auto-rows: 178px;
+  gap: 16px;
+}
+.sd-levels .ss-stage[data-layout='compact'] .sd-levels__grid {
+  left: -273px;
+  top: -106px;
+}
+.sd-levels .sd-levels__tile {
+  display: grid;
+  grid-template-rows: 114px auto auto;
+  align-content: start;
+  gap: 8px;
+  overflow: hidden;
+  padding: 0 0 12px;
+  border-radius: 12px;
+  background: var(--color-surface);
+  box-shadow: var(--ss-shadow-card);
+}
+.sd-levels .sd-levels__tile[data-focus] {
+  position: relative;
+  z-index: 1;
+  box-shadow: var(--ss-shadow-hero);
+}
+.sd-levels .sd-levels__thumb {
+  width: 168px;
+  height: 114px;
+  border-radius: 0;
+  box-shadow: none;
+}
+.sd-levels .sd-levels__thumb--quiet {
+  background: var(--color-surface-alt);
+}
+.sd-levels .sd-levels__thumb--quiet[data-tone='1'],
+.sd-levels .sd-levels__thumb--quiet[data-tone='3'] {
+  background: #e9e3d6;
+}
+.sd-levels .sd-levels__meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 20px;
+  padding: 0 12px;
+}
+.sd-levels .sd-levels__name {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 1.25;
+  color: var(--color-text);
+}
+.sd-levels .sd-levels__tier {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.sd-levels .sd-stars {
+  padding: 0 12px;
+  gap: 3px;
+}
+
+/* ---------- Badge ---------- */
+.sd-badge .sd-badge__card {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  top: 50px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--color-surface);
+  box-shadow: var(--ss-shadow-ground);
+}
+/* Before it is earned the medal sits greyed, as on the Progress screen; earning it lifts it into
+   its metal and the label fades in. */
+.sd-badge .sd-badge__art {
+  flex: none;
+  width: 88px;
+  height: 88px;
+  filter: grayscale(1);
+  opacity: 0.55;
+  transform: scale(0.9);
+  transition:
+    filter 500ms ease-out,
+    opacity 500ms ease-out,
+    transform 700ms cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+.sd-badge .sd-badge__card[data-on='true'] .sd-badge__art {
+  filter: none;
+  opacity: 1;
+  transform: none;
+}
+.sd-badge .sd-badge__label {
+  opacity: 0;
+  transition: opacity 300ms ease-out 250ms;
+}
+.sd-badge .sd-badge__card[data-on='true'] .sd-badge__label {
+  opacity: 1;
+}
+.sd-badge .sd-badge__text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.sd-badge .sd-badge__label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  line-height: 1.3;
+  color: var(--color-primary);
+}
+.sd-badge .sd-badge__name {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 22px;
+  line-height: 1.2;
+  color: var(--color-text);
+}
+.sd-badge .sd-badge__desc {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--color-text-muted);
+}
+
+/* ---------- Hero ---------- */
+.sd-hero .ss-stage {
+  overflow: hidden;
+}
+.sd-hero .sd-hero__stand {
+  position: absolute;
+  left: 50%;
+  top: 14px;
+  width: 132px;
+  height: 154px;
+  transform: translateX(-50%);
+}
+.sd-hero .sd-hero__portrait {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.sd-hero .sd-hero__chips {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 16px;
+  display: flex;
+  gap: 8px;
+}
+.sd-hero .sd-hero__chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px rgba(28, 36, 32, 0.14);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  transition:
+    background-color 200ms ease-out,
+    color 200ms ease-out,
+    box-shadow 200ms ease-out;
+}
+.sd-hero .sd-hero__chip[data-on='true'] {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  box-shadow: none;
+}

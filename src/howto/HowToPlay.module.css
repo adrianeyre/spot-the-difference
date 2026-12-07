@@ -1,0 +1,61 @@
+.dialog {
+  text-align: center;
+}
+.card {
+  min-height: 250px;
+}
+.card p {
+  color: var(--color-text-muted);
+  max-width: 34ch;
+  margin-inline: auto;
+}
+.art {
+  /* Every step's stage fits in this slot, so the dialog never changes height between cards. */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 200px;
+  margin: 0 auto var(--space-4);
+  max-width: 360px;
+}
+.art > * {
+  width: 100%;
+}
+.cardTitle {
+  font-size: var(--text-xl);
+  font-weight: 500;
+}
+.dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: var(--space-3) 0 var(--space-5);
+}
+.dot,
+.dotOn {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-border);
+  opacity: 0.5;
+  transition:
+    width var(--motion-base) var(--motion-ease-in-out),
+    background-color var(--motion-base) linear;
+}
+.dotOn {
+  width: 18px;
+  border-radius: 3px;
+  background: var(--color-primary);
+  opacity: 1;
+}
+.actions {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+@media (prefers-reduced-motion: reduce) {
+  .dot,
+  .dotOn {
+    transition: none;
+  }
+}
