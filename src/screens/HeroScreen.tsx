@@ -24,8 +24,9 @@ const THEMES = optionsIn('theme');
 
 /**
  * "Choose your hero" (AV4): the twelve avatar themes as rotatable, idling 3D previews (2D portraits
- * without WebGL). Choosing a theme randomises everything else from free options; "Customise
- * more" opens the editor. Shown before the first level is played.
+ * without WebGL). Each hero wears its theme's colours, hats and accessories (HERO_LOOKS); the
+ * rest of the look is randomised from free options. "Customise more" opens the editor. Shown
+ * before the first level is played.
  */
 export default function HeroScreen({ next }: { next?: number }) {
   const webgl = useMemo(() => hasWebGL(), []);
