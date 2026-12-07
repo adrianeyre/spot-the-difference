@@ -264,15 +264,17 @@ test.describe('avatar around the game (AV8, AV9, AV10)', () => {
   });
 
   test('walks to the newly unlocked stop on the map, then cheers', async ({ page }) => {
+    // The walk caps each frame's step, so on slow frames (CI's software WebGL) it takes far longer.
+    test.slow();
     await seedSave(page, SEEN_HOW_TO);
     await page.goto('./#/play/1');
     await completeLevel(page, 1);
     await page.getByRole('link', { name: 'Map' }).last().click();
     await expect(page.locator('body[data-map-avatar="walking"]')).toBeAttached({
-      timeout: 20_000,
+      timeout: 45_000,
     });
     await expect(page.locator('body[data-map-avatar="arrived"]')).toBeAttached({
-      timeout: 20_000,
+      timeout: 90_000,
     });
   });
 

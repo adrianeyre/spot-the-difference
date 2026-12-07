@@ -78,6 +78,8 @@ test.describe('journey map', () => {
     browserName,
   }) => {
     test.skip(browserName !== 'chromium', 'Measures memory through a Chromium-only CDP session');
+    // Four full map loads: each takes tens of seconds on CI's software WebGL.
+    test.slow();
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Performance.enable');
     const heapMb = async () => {
@@ -119,6 +121,8 @@ test('Home: returning players see Continue and a stats line (H4, H5)', async ({ 
 });
 
 test('pans and zooms with on-screen buttons, with no dragging (WCAG 2.5.7)', async ({ page }) => {
+  // A map load plus six camera moves, each animated over many slow frames on software WebGL.
+  test.slow();
   await seedSave(page, progressed);
   await page.goto('./#/map');
   await expect(page.locator('body[data-map-ready="true"]')).toBeAttached({ timeout: 45_000 });
