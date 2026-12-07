@@ -1,3 +1,9 @@
+## [1.0.1](https://github.com/adrianeyre/spot-the-difference/compare/v1.0.0...v1.0.1) (2026-12-07)
+
+### Bug Fixes
+
+* **avatar:** dress each hero in its own theme's look ([33b3ae6](https://github.com/adrianeyre/spot-the-difference/commit/33b3ae684dc9821ffb5d9e09aa650b488abe3330))
+
 ## 1.0.0 (2026-12-07)
 
 ### Features
