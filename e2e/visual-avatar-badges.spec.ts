@@ -11,6 +11,7 @@ const BY_MATERIAL = {
   gold: 'milestone-100',
   platinum: 'score-300k',
 } as const;
+const BADGE_RENDER_MS = 45_000;
 
 test.describe('badge materials @visual', () => {
   test.use({ reducedMotion: 'reduce' });
@@ -22,7 +23,8 @@ test.describe('badge materials @visual', () => {
       });
       await page.goto('./#/progress');
       const tile = page.locator(`[data-badge="${id}"]`);
-      await expect(tile.locator('[data-badge-image]')).toBeVisible();
+      // Every badge on the page renders in turn; later ones wait their turn on software WebGL.
+      await expect(tile.locator('[data-badge-image]')).toBeVisible({ timeout: BADGE_RENDER_MS });
       await expect(tile.locator('[data-badge-image]')).toHaveScreenshot(`badge-${material}.png`);
     });
   }
@@ -30,7 +32,7 @@ test.describe('badge materials @visual', () => {
     await seedSave(page, SEEN_HOW_TO);
     await page.goto('./#/progress');
     const tile = page.locator('[data-badge="milestone-200"]');
-    await expect(tile.locator('[data-badge-image]')).toBeVisible();
+    await expect(tile.locator('[data-badge-image]')).toBeVisible({ timeout: BADGE_RENDER_MS });
     await expect(tile.locator('[data-badge-image]')).toHaveScreenshot('badge-locked.png');
   });
 });

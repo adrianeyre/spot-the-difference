@@ -72,14 +72,16 @@ function inView(r: Rect): boolean {
  */
 export function visibleFraction(
   target: SceneObject,
-  objects: readonly SceneObject[],
+  objects: Iterable<SceneObject>,
   body: (o: SceneObject) => Rect,
 ): number {
   const r = body(target);
-  const front = objects
-    .filter((o) => o.id !== target.id && drawOrder(o, target) > 0)
-    .map(body)
-    .filter((b) => rectsOverlap(b, r));
+  const front: Rect[] = [];
+  for (const o of objects) {
+    if (o.id === target.id) continue;
+    const b = body(o);
+    if (rectsOverlap(b, r) && drawOrder(o, target) > 0) front.push(b);
+  }
   if (!front.length) return 1;
   const N = 6;
   let seen = 0;
@@ -108,8 +110,20 @@ export function applyDifferences(
     const z = kindOf(o).zone;
     return z === 'sky' || (z === 'any' && baseOf(o) < horizonY);
   };
-  const body = (o: SceneObject) => bodyOf(o, kindOf(o), isSky(o));
-  const footprint = (o: SceneObject) => footprintFor(o, kindOf(o), horizonY);
+  // Scene objects are never mutated (a change makes a new object), so each object's body and
+  // footprint are computed once: the overlap checks below ask for them many times per attempt.
+  const bodies = new WeakMap<SceneObject, Rect>();
+  const footprints = new WeakMap<SceneObject, Rect>();
+  const body = (o: SceneObject) => {
+    let r = bodies.get(o);
+    if (!r) bodies.set(o, (r = bodyOf(o, kindOf(o), isSky(o))));
+    return r;
+  };
+  const footprint = (o: SceneObject) => {
+    let r = footprints.get(o);
+    if (!r) footprints.set(o, (r = footprintFor(o, kindOf(o), horizonY)));
+    return r;
+  };
 
   const t = progressOf(params.level);
   const minUnits = params.minDifferenceFraction * VIEW_WIDTH;
@@ -135,23 +149,24 @@ export function applyDifferences(
 
   /** Visible enough in the Altered scene with `o` in place (or the Original when o is null). */
   const visibleIn = (o: SceneObject, scene: 'original' | 'altered') => {
-    const list =
-      scene === 'original'
-        ? original.objects
-        : [...altered.values()].filter((x) => x.id !== o.id).concat(o);
+    // visibleFraction skips the target's own id, so the Altered scene needs no copy with `o` swapped in.
+    const list = scene === 'original' ? original.objects : altered.values();
     return visibleFraction(o, list, body) >= MIN_VISIBLE;
   };
 
   // Which Original objects are clear enough to be targets; refreshed when the Altered scene changes.
   let eligible = new Map<number, boolean>();
+  // The Original scene never changes, so this part of eligibility is worked out once per object.
+  const clearInOriginal = new Map<number, boolean>();
   const isEligible = (o: SceneObject) => {
     let ok = eligible.get(o.id);
     if (ok === undefined) {
-      ok =
-        o.size >= minUnits &&
-        inView(objectBounds(o)) &&
-        visibleIn(o, 'original') &&
-        visibleIn(o, 'altered');
+      let clear = clearInOriginal.get(o.id);
+      if (clear === undefined) {
+        clear = o.size >= minUnits && inView(objectBounds(o)) && visibleIn(o, 'original');
+        clearInOriginal.set(o.id, clear);
+      }
+      ok = clear && visibleIn(o, 'altered');
       eligible.set(o.id, ok);
     }
     return ok;

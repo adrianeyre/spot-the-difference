@@ -78,6 +78,9 @@ interface Props {
 
 const SKY = '#bfe6ff';
 const LEVELS = 200;
+/** Time spent building landmarks per frame: this at least, a quarter of a slow frame at most. */
+const BUILD_BUDGET_MS = 10;
+const BUILD_BUDGET_MAX_MS = 100;
 
 function groundAt(x: number, z: number): number {
   return Math.max(0, terrainHeight(x, z)) * 0.85;
@@ -524,9 +527,15 @@ function MapScene({
     let i = 0;
     let handle = 0;
     let cancelled = false;
+    let lastPump = 0;
     const pump = () => {
       const t0 = performance.now();
-      while (i < order.length && performance.now() - t0 < 10) {
+      // A slice takes a fixed share of each frame, so a slow GPU (long frames) builds more per
+      // frame rather than spreading the same work over many more seconds.
+      const frameMs = lastPump ? t0 - lastPump : 0;
+      const budget = Math.min(BUILD_BUDGET_MAX_MS, Math.max(BUILD_BUDGET_MS, frameMs * 0.25));
+      lastPump = t0;
+      while (i < order.length && performance.now() - t0 < budget) {
         const level = order[i++]!;
         const group = buildLandmark(landmarkParams(level));
         const p = stopPosition(level);

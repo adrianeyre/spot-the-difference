@@ -160,6 +160,8 @@ test.describe('avatar editor (AV5, AV3)', () => {
   test('every option button shows its item rendered in 3D, without extra canvases', async ({
     page,
   }) => {
+    // Dozens of off-screen renders: CI's software WebGL takes a couple of seconds for each.
+    test.slow();
     const failed = watchRequests(page);
     await page.goto('./#/avatar');
     for (const tab of ['Theme', 'Headwear', 'Companion']) {
@@ -169,7 +171,7 @@ test.describe('avatar editor (AV5, AV3)', () => {
       // "No companion" has nothing to draw; every other option gets a render.
       const expected = tab === 'Companion' ? count - 1 : count;
       await expect(page.locator('[role="radio"] img[data-thumb="ready"]')).toHaveCount(expected, {
-        timeout: 45_000,
+        timeout: 90_000,
       });
     }
     // Thumbnails come from one off-screen renderer: only the live preview is on the page.
