@@ -20,9 +20,9 @@ The manifest (`manifest.webmanifest`) makes the game installable.
 
 - **Pre-rendering or SSR per route** would allow per-screen SEO, but it needs history routing and a server, which ADR-0002 and ADR-0004 rule out. Every screen apart from Home is gameplay, so there is little to index anyway.
 - **Hand-made or third-party icon generator output.** We couldn't regenerate it, and it would drift from the design tokens.
-- **A `robots.txt`.** Crawlers only read one at the domain root (`adrianeyre.github.io/robots.txt`), not under a project site's path, so we submit the sitemap through Search Console instead.
+- **No `robots.txt`.** While the site lived under `adrianeyre.github.io/spot-the-difference/`, it couldn't have one, because crawlers only read it at the domain root. Since the move to its own domain (December 2026) it is served from the root, so `public/robots.txt` allows everything and points to the sitemap.
 
 ## Consequences
 
-- The absolute URLs (canonical, `og:url`, `og:image`, the sitemap and the JSON-LD) are hard-coded to `https://adrianeyre.github.io/spot-the-difference/`. Update them if the site moves.
+- The absolute URLs (canonical, `og:url`, `og:image`, the sitemap and the JSON-LD) are hard-coded to `https://spot-the-difference.adrianeyre.co.uk/`, as are `siteUrl` in `src/legal/links.ts`, the domain printed on `og-image.png`, and `robots.txt`. Update them all if the site moves.
 - Changing the artwork or the brand colours means editing the script and re-running `pnpm assets:icons`. `e2e/site.spec.ts` checks that every icon, the manifest and the sitemap are served.

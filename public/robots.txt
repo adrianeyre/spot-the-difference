@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://spot-the-difference.adrianeyre.co.uk/sitemap.xml

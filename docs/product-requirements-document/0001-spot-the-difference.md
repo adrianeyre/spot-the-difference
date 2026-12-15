@@ -2,7 +2,7 @@
 
 - **Status:** Approved for build
 - **Repository:** https://github.com/adrianeyre/spot-the-difference
-- **Live URL (target):** https://adrianeyre.github.io/spot-the-difference/
+- **Live URL:** https://spot-the-difference.adrianeyre.co.uk/
 - **Vocabulary:** terms in **bold** are defined in [`GLOSSARY.md`](../../GLOSSARY.md)
 
 ## 1. Summary
@@ -225,7 +225,7 @@ The **journey map** is a 3D world containing one winding **path** that links all
 | N3 | **Browsers**: latest two versions of Chrome, Edge, Firefox, Safari (desktop and iOS), Chrome Android. |
 | N4 | **Performance**: level generation + first render < 200 ms on a mid-range phone; Home page first contentful paint < 1.5 s on a mid-range phone (3D hero loads after); journey map frame rates per JM12. |
 | N5 | **Determinism**: a given level number + generator version always yields byte-identical scene data (verified by snapshot tests). |
-| N6 | **Hosting**: static assets only, served from the `/spot-the-difference/` base path on GitHub Pages. |
+| N6 | **Hosting**: static assets only, served from the root of the custom domain `spot-the-difference.adrianeyre.co.uk` on GitHub Pages (ADR-0004). |
 
 ## 7. Technical constraints
 
@@ -250,7 +250,7 @@ The **journey map** is a 3D world containing one winding **path** that links all
 10. The Home page renders instantly with a fallback scene, then the 3D hero; first-time and returning players see Play vs Continue respectively.
 11. First-time players must choose an avatar theme, then see How to play, before level 1.
 12. The avatar editor offers 200 options across 12 categories; saved choices persist across reloads, and the avatar walks to the next stop after a level is completed.
-13. Merging to `main` publishes the game to https://adrianeyre.github.io/spot-the-difference/ with no manual steps.
+13. Merging to `main` publishes the game to https://spot-the-difference.adrianeyre.co.uk/ with no manual steps.
 
 ## 9. Future considerations (post-v1)
 
@@ -264,6 +264,14 @@ After the first build the owner found the look too childish. The game is now aim
 
 The owner asked for hints in v1. The player has **10 hints for the whole game**, not per level. They're kept in the save and restored by Reset progress. Using one (the Hint button in the HUD, or the H key) rings an unfound difference on both images until the player taps it. The find still has to be made, and it scores normally. Only one hint shows at a time. The button shows how many hints are left and is disabled when none are left.
 
+### Amendment (December 2026): Perspective mode
+
+The game gains a second **mode**, **Perspective mode**, in which the Altered image shows the same scene from a different camera angle. It is specified in [PRD 0002](0002-perspective-mode.md). Everything in this document now describes **Classic mode**, and each level, best score, star and total score belongs to one mode. B4's shared-coordinate rule applies to Classic only. ADR-0003 is amended and ADR-0014 is added.
+
+### Amendment (December 2026): custom domain
+
+The site moves from `https://adrianeyre.github.io/spot-the-difference/` to the root of `https://spot-the-difference.adrianeyre.co.uk/` (N6, ADR-0004, ADR-0011). Because `localStorage` belongs to the browser origin, progress saved at the old address does not carry over (ADR-0002).
+
 ## 10. Architectural decisions
 
 - [ADR-0001](../architectural-decision-record/0001-procedurally-generated-svg-levels.md): procedurally generated SVG levels
@@ -274,3 +282,4 @@ The owner asked for hints in v1. The player has **10 hints for the whole game**,
 - [ADR-0006](../architectural-decision-record/0006-code-modelled-3d-badges-rendered-to-images.md): badges are code-modelled 3D (three.js), rendered once to cached high-resolution images; Game screen never depends on 3D code
 - [ADR-0007](../architectural-decision-record/0007-journey-map-generated-landmarks-cc0-scenery.md): 3D journey map with code-generated landmarks and CC0 glTF scenery
 - [ADR-0008](../architectural-decision-record/0008-modular-rigged-gltf-avatar.md): avatar is a rigged modular glTF character with socketed parts and tinted materials
+- [ADR-0014](../architectural-decision-record/0014-perspective-mode-by-2-5d-reprojection.md): Perspective mode re-projects the 2D SVG scene from a shifted camera (2.5D)

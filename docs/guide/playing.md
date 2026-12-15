@@ -1,6 +1,6 @@
 # Playing the game
 
-Spot the Difference is free, needs no account, shows no adverts and runs entirely in your browser. Play it at **https://adrianeyre.github.io/spot-the-difference/**.
+Spot the Difference is free, needs no account, shows no adverts and runs entirely in your browser. Play it at **https://spot-the-difference.adrianeyre.co.uk/**.
 
 ![A level in play: one difference ringed and a hint showing](../images/level.png)
 

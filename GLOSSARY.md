@@ -2,10 +2,32 @@
 
 A browser game where the player compares two near-identical pictures and finds every place they differ, across 200 levels of rising difficulty.
 
+## Modes
+
+**Mode**:
+One of the game's separate progressions, each with its own levels, unlocks and scores.
+_Avoid_: Pathway (collides with Path), track, game type
+
+**Classic mode**:
+The mode in which the Original and Altered images show the scene from the same camera.
+_Avoid_: Normal mode, standard mode
+
+**Perspective mode**:
+The mode in which the Altered image shows the same scene from a different camera angle, testing the player's spatial awareness.
+_Avoid_: Spatial awareness mode, 3D mode, angle mode
+
+**View**:
+The camera position and angle from which one image shows its scene.
+_Avoid_: Angle (alone), viewpoint, shot
+
+**View shift**:
+How far the Altered image's view is moved from the Original image's view in Perspective mode; it grows with difficulty.
+_Avoid_: Camera offset, rotation (alone)
+
 ## Levels and difficulty
 
 **Level**:
-One numbered puzzle (1–200): a pair of images plus the set of differences between them.
+One numbered puzzle (1–200) within a mode: a pair of images plus the set of differences between them.
 _Avoid_: Stage, puzzle, round
 
 **Tier**:
@@ -23,19 +45,19 @@ _Avoid_: Skin, style, category
 ## The board
 
 **Original image**:
-The left-hand panel (top panel when stacked); never shows markings other than transient Miss feedback.
+The left-hand panel (top panel when stacked), always shown from the standard view; never shows markings other than transient Miss feedback.
 _Avoid_: Left picture, source image
 
 **Altered image**:
-The right-hand panel (bottom panel when stacked); the only panel on which found differences are circled.
+The right-hand panel (bottom panel when stacked); the only panel on which found differences are circled. In Perspective mode it shows the scene from a shifted view.
 _Avoid_: Right picture, modified image, copy
 
 **Difference**:
-A single localised change between the Original and Altered images that the player must find.
+A single localised change to the scene between the Original and Altered images that the player must find. A change caused only by the view (an object cropped, hidden or shifted by the camera) is never a difference.
 _Avoid_: Change, spot, mistake
 
 **Hit area**:
-The region of a level within which a click counts as locating a particular difference.
+The region of an image within which a click counts as locating a particular difference; in Perspective mode each image has its own.
 _Avoid_: Hitbox, target
 
 ## Play
@@ -67,7 +89,7 @@ The highest level score the player has achieved on a given level.
 _Avoid_: High score, record
 
 **Total score**:
-The sum of the player's best scores across all levels.
+The sum of the player's best scores across all levels of one mode.
 _Avoid_: Overall score, grand total
 
 **Stars**:
@@ -75,11 +97,11 @@ A 1–3 rating awarded per completed level from its level score relative to the 
 _Avoid_: Rating, grade
 
 **Unlocked**:
-A level the player is allowed to play; level N+1 becomes unlocked when level N is completed.
+A level the player is allowed to play; level N+1 becomes unlocked when level N of the same mode is completed. A whole mode can also be locked until a milestone in another mode is reached.
 _Avoid_: Available, open
 
 **How to play**:
-The short introduction shown to a player before their first level.
+The short introduction shown to a player before their first level of a mode.
 _Avoid_: Tutorial, onboarding
 
 **Perfect level**:
@@ -113,7 +135,7 @@ The single winding route linking every stop in level order.
 _Avoid_: Road, trail, track
 
 **Current stop**:
-The stop for the highest unlocked level: the furthest point the player has reached.
+The stop for the highest unlocked level in the selected mode: the furthest point the player has reached in it.
 _Avoid_: Active level, next level
 
 **Level list**:

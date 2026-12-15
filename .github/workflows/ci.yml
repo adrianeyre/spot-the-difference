@@ -74,7 +74,7 @@ jobs:
     timeout-minutes: 20
     # The Playwright image pins browsers and fonts so screenshot baselines are reproducible.
     container:
-      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
     strategy:
       # Let every shard finish, so one run reports every failing test.
       fail-fast: false
@@ -101,7 +101,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     container:
-      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup

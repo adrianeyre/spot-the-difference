@@ -5,7 +5,7 @@
 /* global window, document, KeyboardEvent, requestAnimationFrame -- used inside page.evaluate callbacks */
 import { chromium, devices } from '@playwright/test';
 
-const URL = process.env.URL ?? 'http://localhost:4173/spot-the-difference/#/map';
+const URL = process.env.URL ?? 'http://localhost:4173/#/map';
 const SECONDS = 5;
 
 async function measure(name, contextOptions, cpuRate) {

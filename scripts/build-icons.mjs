@@ -154,7 +154,7 @@ p{font-size:30px;line-height:1.35;color:#3d4641;margin-top:28px;max-width:600px}
 <div class="mark">${favicon}</div>
 <div><div class="eyebrow">Free browser game</div><h1>Spot the <em>Difference</em></h1>
 <p>200 levels, from easy to extremely hard. Compare two pictures and find every change.</p>
-<div class="url">adrianeyre.github.io/spot-the-difference</div></div>
+<div class="url">spot-the-difference.adrianeyre.co.uk</div></div>
 </body></html>`;
 const browser = await chromium.launch({ args: ['--mute-audio'] });
 try {

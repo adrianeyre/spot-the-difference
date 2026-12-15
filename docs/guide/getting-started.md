@@ -1,6 +1,6 @@
 # Getting started
 
-How to install and run Spot the Difference on **Windows**, **macOS** and **Linux**. To play, you don't need any of this: the game is live at **https://adrianeyre.github.io/spot-the-difference/**.
+How to install and run Spot the Difference on **Windows**, **macOS** and **Linux**. To play, you don't need any of this: the game is live at **https://spot-the-difference.adrianeyre.co.uk/**.
 
 - [What you need](#what-you-need)
 - [Windows](#windows)
@@ -135,13 +135,13 @@ These commands are the same on every platform:
 pnpm dev        # dev server with hot reload
 ```
 
-Open **http://localhost:5173/spot-the-difference/**. The `/spot-the-difference/` part matters: the app is built for that GitHub Pages base path.
+Open **http://localhost:5173/**. The app is served from the root of its domain, so there is no base path.
 
 To try the production build:
 
 ```sh
 pnpm build      # type-check, then build to dist/
-pnpm preview    # serve dist/ at http://localhost:4173/spot-the-difference/
+pnpm preview    # serve dist/ at http://localhost:4173/
 ```
 
 ## Run the tests
@@ -162,7 +162,6 @@ See [Development](development.md) for every script, the project layout and the s
 | `pnpm: command not found`, or the wrong pnpm version | Run `corepack enable` again in the shell you use. On Windows with nvm-windows, use an Administrator PowerShell. Check with `pnpm --version` (it should print 12.x). |
 | `Unsupported engine` / `engines.node` error | You're not on Node 26. Run `node --version`, then `nvm use`, `fnm use 26` or `nvm use 26`. |
 | `corepack: command not found` | Node 25+ doesn't bundle it: `npm install --global --force corepack@latest`. |
-| The page is blank at `http://localhost:5173/` | Add the base path: `http://localhost:5173/spot-the-difference/`. |
 | `pnpm e2e` says port 4173 is in use | Another `pnpm preview` is running. Stop it, or let the tests reuse it (they do outside CI). |
 | `pnpm lint` reports every file on Windows | The files were checked out with CRLF. See [Line endings](#windows) above. |
 | `pnpm assets:scenery` or `pnpm assets:avatar` fails with `unzip` not found | Those optional scripts call `unzip`. On Windows, run them from Git Bash; on Linux, install it (`sudo apt install unzip`). You only need them when changing the 3D assets. |

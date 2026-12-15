@@ -25,7 +25,7 @@ test.describe('SEO, metadata and icons', () => {
     await expect(head.locator('meta[name="description"]')).toHaveAttribute('content', /200 levels/);
     await expect(head.locator('link[rel="canonical"]')).toHaveAttribute(
       'href',
-      'https://adrianeyre.github.io/spot-the-difference/',
+      'https://spot-the-difference.adrianeyre.co.uk/',
     );
     for (const property of ['og:title', 'og:description', 'og:image', 'og:url', 'og:type']) {
       await expect(head.locator(`meta[property="${property}"]`)).toHaveCount(1);
@@ -40,7 +40,10 @@ test.describe('SEO, metadata and icons', () => {
     expect(data['@graph'].some((n) => [n['@type']].flat().includes('VideoGame'))).toBe(true);
   });
 
-  test('every icon, the manifest and the sitemap are served', async ({ page, request }) => {
+  test('every icon, the manifest, the sitemap and robots.txt are served', async ({
+    page,
+    request,
+  }) => {
     await page.goto('./');
     const hrefs = await page
       .locator('link[rel~="icon"], link[rel="apple-touch-icon"], link[rel="manifest"]')
@@ -56,6 +59,7 @@ test.describe('SEO, metadata and icons', () => {
       new URL('browserconfig.xml', page.url()).href,
       new URL('icons/mstile-150x150.png', page.url()).href,
       new URL('sitemap.xml', page.url()).href,
+      new URL('robots.txt', page.url()).href,
     ];
     for (const url of urls) expect((await request.get(url)).status(), url).toBe(200);
   });

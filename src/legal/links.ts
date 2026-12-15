@@ -8,4 +8,4 @@ export const repositoryUrl = 'https://github.com/adrianeyre/spot-the-difference'
 export const issuesUrl = `${repositoryUrl}/issues`;
 
 /** The live site, as search engines and the sitemap know it. */
-export const siteUrl = 'https://adrianeyre.github.io/spot-the-difference/';
+export const siteUrl = 'https://spot-the-difference.adrianeyre.co.uk/';

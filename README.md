@@ -5,7 +5,7 @@
 [![Release](https://github.com/adrianeyre/spot-the-difference/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/adrianeyre/spot-the-difference/actions/workflows/release.yml)
 [![Pages](https://github.com/adrianeyre/spot-the-difference/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/adrianeyre/spot-the-difference/actions/workflows/deploy.yml)
 [![Latest release](https://img.shields.io/github/v/release/adrianeyre/spot-the-difference?sort=semver)](https://github.com/adrianeyre/spot-the-difference/releases/latest)
-[![Live site](https://img.shields.io/badge/play-online-1f5c4a)](https://adrianeyre.github.io/spot-the-difference/)
+[![Live site](https://img.shields.io/badge/play-online-1f5c4a)](https://spot-the-difference.adrianeyre.co.uk/)
 [![Node](https://img.shields.io/badge/node-%3E%3D26-339933?logo=node.js&logoColor=white)](package.json)
 [![pnpm](https://img.shields.io/badge/pnpm-%3E%3D12-F69220?logo=pnpm&logoColor=white)](package.json)
 [![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)](docs/guide/development.md#typescript-versions)
@@ -19,7 +19,7 @@ A free browser game: compare two near-identical pictures and find every differen
 
 ## Play online
 
-**▶ https://adrianeyre.github.io/spot-the-difference/** works on desktop, tablet and phone, with mouse, touch or keyboard alone.
+**▶ https://spot-the-difference.adrianeyre.co.uk/** works on desktop, tablet and phone, with mouse, touch or keyboard alone.
 
 ## Features
 
@@ -45,7 +45,7 @@ corepack enable
 git clone https://github.com/adrianeyre/spot-the-difference.git
 cd spot-the-difference
 pnpm install
-pnpm dev                                     # http://localhost:5173/spot-the-difference/
+pnpm dev                                     # http://localhost:5173/
 ```
 
 **Windows (PowerShell)**
@@ -57,7 +57,7 @@ corepack enable
 git clone https://github.com/adrianeyre/spot-the-difference.git
 cd spot-the-difference
 pnpm install
-pnpm dev                                     # http://localhost:5173/spot-the-difference/
+pnpm dev                                     # http://localhost:5173/
 ```
 
 Then, on any platform:
@@ -99,7 +99,7 @@ More are in [Screenshots](docs/guide/screenshots.md). To retake them all, run `p
 | ------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
 | [`docs/guide/`](docs/guide/)                                                                            | The guide above                            |
 | [`docs/product-requirements-document/`](docs/product-requirements-document/0001-spot-the-difference.md) | The product requirements (PRD)             |
-| [`docs/architectural-decision-record/`](docs/architectural-decision-record/)                            | Architecture decisions (ADRs 0001–0013)    |
+| [`docs/architectural-decision-record/`](docs/architectural-decision-record/)                            | Architecture decisions (ADRs 0001–0014)    |
 | [`docs/accessibility-audit-v1.md`](docs/accessibility-audit-v1.md)                                      | The WCAG 2.2 AA audit                      |
 | [`docs/release-checklist-v1.md`](docs/release-checklist-v1.md)                                          | The v1 release checklist                   |
 | [`docs/images/`](docs/images/)                                                                          | Screenshots, made by `pnpm screenshots`    |
