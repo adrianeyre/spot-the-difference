@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { BackdropTransform } from '../generator/view';
 
 export interface DrawProps {
   /** Main colour: the largest area of the drawing must use it (colour differences change it). */
@@ -18,8 +19,13 @@ export interface DrawProps {
 export type DrawFn = (p: DrawProps) => ReactNode;
 
 export interface ThemeArt {
-  /** Full 800×600 background for a backdrop variant. Never contains differences. */
-  backdrop: (variant: number) => ReactNode;
+  /**
+   * Full 800×600 background for a backdrop variant. Never contains differences. In a shifted view
+   * (Perspective mode, ADR-0014) `layers` moves the far layer (sky and everything at or beyond
+   * the horizon) less than the ground layer, for parallax (PRD 0002 V8); without it the markup
+   * is exactly the Classic backdrop.
+   */
+  backdrop: (variant: number, layers?: BackdropTransform | null) => ReactNode;
   draw: Record<string, DrawFn>;
 }
 

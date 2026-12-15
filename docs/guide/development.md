@@ -48,11 +48,11 @@ public/         Static files: icons, manifest, sitemap, compressed 3D assets
 docs/           PRD, ADRs, this guide, screenshots and audits
 ```
 
-Routes are hash-based: `#/`, `#/play/<n>`, `#/complete/<n>`, `#/map`, `#/levels`, `#/progress`, `#/hero`, `#/avatar` and `#/settings`. Development-only routes render one piece alone: `#/dev/landmark/<n>`, `#/dev/avatar/<ids>/<animation>` and `#/dev/showcase/<name>`.
+Routes are hash-based: `#/`, `#/play/<n>`, `#/complete/<n>`, `#/perspective/play/<n>`, `#/perspective/complete/<n>`, `#/map`, `#/levels`, `#/progress`, `#/hero`, `#/avatar` and `#/settings`. A Perspective route redirects to the map until Perspective mode, or that level, is unlocked. Development-only routes render one piece alone: `#/dev/landmark/<n>`, `#/dev/avatar/<ids>/<animation>`, `#/dev/showcase/<name>` and `#/dev/views/<mode>/<n>`. The last shows a level's Original and Altered images with their hit areas, plus the same scene in six sample views (ADR-0014).
 
 ## Tests
 
-- **Unit tests** (`pnpm test`, Vitest with jsdom) live next to the code as `*.test.ts(x)`. They cover the generator, which snapshots all 200 levels, plus scoring, hints, persistence, badges, the avatar catalogue and the screens.
+- **Unit tests** (`pnpm test`, Vitest with jsdom) live next to the code as `*.test.ts(x)`. They cover the generator, which snapshots all 400 levels (200 per mode) and checks the invariants in both views of every Perspective level, plus scoring, hints, persistence, badges, the avatar catalogue and the screens.
 - **End-to-end tests** (`pnpm e2e`, Playwright) run against the production build served by `vite preview` exactly as deployed, so missing assets (404s) are caught too. They use port 4173; if another local server already holds it, set `E2E_PORT` (for example `E2E_PORT=4391 pnpm e2e`). Every test runs twice: once in a `desktop` project (1280×800) and once in a `phone` project (Pixel 7).
 - **Accessibility tests** are part of e2e. `e2e/a11y.spec.ts` runs axe-core with the WCAG 2.2 A/AA rules on every screen and expects zero violations. `e2e/reduced-motion.spec.ts` proves nothing moves under `prefers-reduced-motion`. `e2e/site.spec.ts` covers the footer dialogs, keyboard play and the sticky footer. See [`docs/accessibility-audit-v1.md`](../accessibility-audit-v1.md).
 - **Cross-browser checks** are opt-in: `pnpm exec playwright install firefox webkit`, then `CROSS_BROWSER=1 pnpm e2e --project=webkit --project=iphone --project=firefox`.

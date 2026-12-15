@@ -66,3 +66,57 @@ export async function completeLevel(page: Page, level: number) {
   for (const d of differenceCentres(level)) await clickAt(page, 'original', d.x, d.y);
   await page.waitForURL(new RegExp(`#/complete/${level}$`));
 }
+
+/** Centre of a box. */
+function centre(b: { x: number; y: number; w: number; h: number }) {
+  return { x: b.x + b.w / 2, y: b.y + b.h / 2 };
+}
+
+/**
+ * Each Perspective difference's centre in each image (PRD 0002 PB1): the Original view's bounds
+ * and the Altered view's own bounds.
+ */
+export function perspectiveCentres(level: number) {
+  return generateLevel('perspective', level).differences.map((d) => ({
+    id: d.id,
+    original: centre(d.bounds),
+    altered: centre(d.altered?.bounds ?? d.bounds),
+  }));
+}
+
+/**
+ * A Perspective difference's Altered-view centre that no hit area in the Original image covers,
+ * or undefined if every difference's two positions overlap.
+ */
+export function shiftedPoint(level: number): { x: number; y: number } | undefined {
+  const diffs = generateLevel('perspective', level).differences;
+  const inside = (p: { x: number; y: number }, a: { x: number; y: number; w: number; h: number }) =>
+    p.x >= a.x - 8 && p.x <= a.x + a.w + 8 && p.y >= a.y - 8 && p.y <= a.y + a.h + 8;
+  for (const d of diffs) {
+    const p = centre(d.altered?.bounds ?? d.bounds);
+    if (diffs.every((o) => !inside(p, o.hitArea))) return p;
+  }
+  return undefined;
+}
+
+/** A save where Classic level 10 is done, so Perspective mode is unlocked up to `highest`. */
+export function perspectiveSave(highest = 1) {
+  return {
+    ...SEEN_HOW_TO,
+    schemaVersion: 2,
+    highestUnlocked: 11,
+    levels: Object.fromEntries(
+      Array.from({ length: 10 }, (_, i) => [i + 1, { completed: true, bestScore: 800, stars: 2 }]),
+    ),
+    perspective: { highestUnlocked: highest, levels: {} },
+  };
+}
+
+/** Plays a Perspective level to completion, clicking differences in alternating images. */
+export async function completePerspectiveLevel(page: Page, level: number) {
+  for (const [i, d] of perspectiveCentres(level).entries()) {
+    const panel: Panel = i % 2 === 0 ? 'original' : 'altered';
+    await clickAt(page, panel, d[panel].x, d[panel].y);
+  }
+  await page.waitForURL(new RegExp(`#/perspective/complete/${level}$`));
+}

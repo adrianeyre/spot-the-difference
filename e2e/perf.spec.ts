@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { seedSave, SEEN_HOW_TO } from './helpers';
+import { perspectiveSave, seedSave } from './helpers';
 
 /**
  * Performance budgets (N4). A 4× CPU slowdown approximates a mid-range phone; numbers are
@@ -13,16 +13,24 @@ test.describe('performance @desktop-only @perf', () => {
     // load only ever adds time. Each round is a fresh browser context, so it starts as cold as
     // the first: no cached levels and no warm code cache.
     const ROUNDS = 5;
-    const results: Record<number, number> = {};
+    const results: Record<string, number> = {};
     for (let round = 0; round < ROUNDS; round++) {
       const context = await browser.newContext();
       const page = await context.newPage();
-      await seedSave(page, { ...SEEN_HOW_TO, highestUnlocked: 200 });
+      // Both modes unlocked to level 200; Perspective levels are measured too (PRD 0002 PB6).
+      await seedSave(page, { ...perspectiveSave(200), highestUnlocked: 200 });
       const cdp = await context.newCDPSession(page);
       await page.goto('./');
       await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-      for (const level of [1, 100, 200]) {
-        await page.goto(`./#/play/${level}`);
+      for (const path of [
+        'play/1',
+        'play/100',
+        'play/200',
+        'perspective/play/1',
+        'perspective/play/100',
+        'perspective/play/200',
+      ]) {
+        await page.goto(`./#/${path}`);
         await page.waitForFunction(
           () => (window as unknown as { __levelRenderMs?: number }).__levelRenderMs !== undefined,
         );
@@ -32,7 +40,7 @@ test.describe('performance @desktop-only @perf', () => {
         await page.evaluate(
           () => delete (window as unknown as { __levelRenderMs?: number }).__levelRenderMs,
         );
-        results[level] = Math.min(results[level] ?? Infinity, ms);
+        results[path] = Math.min(results[path] ?? Infinity, ms);
       }
       await context.close();
     }

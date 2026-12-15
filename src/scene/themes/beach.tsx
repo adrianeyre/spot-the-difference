@@ -1,5 +1,7 @@
 import { FIGURE_ART } from '../figures';
 import { DEFS, type DrawFn, type ThemeArt } from '../types';
+import { layer } from '../layers';
+import type { BackdropTransform } from '../../generator/view';
 
 const url = (id: string) => `url(#${id})`;
 /** Shading overlay over a filled shape. */
@@ -66,7 +68,7 @@ function town(x0: number, base: number, v: number) {
   );
 }
 
-function backdrop(v: number) {
+function backdrop(v: number, layers?: BackdropTransform | null) {
   const k = ((v % 3) + 3) % 3;
   const [s0, s1, s2] = SKY[k]!;
   const [w0, w1, w2] = SEA[k]!;
@@ -101,100 +103,118 @@ function backdrop(v: number) {
           <stop offset="1" stopColor="#fffaf0" stopOpacity="0" />
         </radialGradient>
       </defs>
-      <rect width="800" height="600" fill={url(id('sky'))} />
-      <ellipse
-        cx={k === 1 ? 560 : 620}
-        cy={k === 1 ? top - 22 : 40}
-        rx="120"
-        ry="70"
-        fill={url(id('sun'))}
-      />
-      <g fill="#ffffff" opacity={k === 2 ? 0.5 : 0.35}>
-        <ellipse cx="170" cy="38" rx="120" ry="9" />
-        <ellipse cx="260" cy="30" rx="70" ry="10" />
-        <ellipse cx="560" cy="62" rx="150" ry="7" />
-        <ellipse cx="700" cy="20" rx="90" ry="8" />
-      </g>
-      {k === 2 && (
-        <g>
+      {layer(
+        layers,
+        'sky',
+        <>
+          <rect width="800" height="600" fill={url(id('sky'))} />
+          <ellipse
+            cx={k === 1 ? 560 : 620}
+            cy={k === 1 ? top - 22 : 40}
+            rx="120"
+            ry="70"
+            fill={url(id('sun'))}
+          />
+          <g fill="#ffffff" opacity={k === 2 ? 0.5 : 0.35}>
+            <ellipse cx="170" cy="38" rx="120" ry="9" />
+            <ellipse cx="260" cy="30" rx="70" ry="10" />
+            <ellipse cx="560" cy="62" rx="150" ry="7" />
+            <ellipse cx="700" cy="20" rx="90" ry="8" />
+          </g>
+        </>,
+      )}
+      {layer(
+        layers,
+        'far',
+        <>
+          {k === 2 && (
+            <g>
+              <path
+                d={`M560 ${top} Q 600 ${top - 40} 680 ${top - 46} Q 760 ${top - 50} 800 ${top - 40} V ${top + 40} H 560 Z`}
+                fill="#b9bdb3"
+              />
+              <path
+                d={`M560 ${top} Q 600 ${top - 40} 680 ${top - 46} Q 760 ${top - 50} 800 ${top - 40} V ${top - 30} Q 720 ${top - 38} 660 ${top - 32} Q 610 ${top - 26} 586 ${top} Z`}
+                fill="#8fa287"
+              />
+              <rect x="716" y={top - 82} width="7" height="34" fill="#efece4" />
+              <rect x="716" y={top - 72} width="7" height="5" fill="#b0503e" />
+              <rect x="714" y={top - 86} width="11" height="5" fill="#4d5458" />
+            </g>
+          )}
+          <rect x="0" y={top} width="800" height={SHORE - top + 20} fill={url(id('sea'))} />
+          <rect x="0" y={top} width="800" height="1.2" fill="#ffffff" opacity="0.35" />
+          {k !== 2 && town(k === 1 ? 470 : 0, top + 2, k)}
+          {k === 1 && (
+            <g fill="#5d5a57" opacity="0.75">
+              <rect x="0" y={top + 26} width="300" height="5" />
+              {Array.from({ length: 16 }, (_, i) => (
+                <rect key={i} x={6 + i * 19} y={top + 31} width="1.6" height="12" />
+              ))}
+              <rect x="268" y={top + 14} width="30" height="12" />
+              <path d={`M266 ${top + 14} l 17 -8 l 17 8 Z`} />
+            </g>
+          )}
+          <g fill="#fffaf0" opacity="0.45">
+            {Array.from({ length: 14 }, (_, i) => {
+              const y = top + 6 + (SHORE - top - 30) * (i / 14) ** 1.4;
+              const w = 8 + i * 4;
+              return (
+                <rect
+                  key={i}
+                  x={(k === 1 ? 560 : 620) - w / 2 + ((i * 37) % 23) - 11}
+                  y={y}
+                  width={w}
+                  height={0.8 + i * 0.12}
+                  rx="0.5"
+                />
+              );
+            })}
+          </g>{' '}
+          <g stroke="#ffffff" fill="none" strokeLinecap="round">
+            {waves.map((y, i) => (
+              <path
+                key={i}
+                d={`M${-20 + ((i * 137) % 160)} ${y} q 60 -${1 + i * 0.4} 120 0 M${300 + ((i * 89) % 200)} ${y + 2} q 80 -${1 + i * 0.4} 160 0`}
+                strokeWidth={0.6 + i * 0.25}
+                opacity={0.25 + i * 0.03}
+              />
+            ))}
+          </g>
+        </>,
+      )}
+      {layer(
+        layers,
+        'ground',
+        <>
           <path
-            d={`M560 ${top} Q 600 ${top - 40} 680 ${top - 46} Q 760 ${top - 50} 800 ${top - 40} V ${top + 40} H 560 Z`}
-            fill="#b9bdb3"
+            d={`M0 ${SHORE - 14} Q 200 ${SHORE - 20} 400 ${SHORE - 12} T 800 ${SHORE - 14} V ${SHORE + 4} H 0 Z`}
+            fill="#e9efe9"
+            opacity="0.75"
           />
           <path
-            d={`M560 ${top} Q 600 ${top - 40} 680 ${top - 46} Q 760 ${top - 50} 800 ${top - 40} V ${top - 30} Q 720 ${top - 38} 660 ${top - 32} Q 610 ${top - 26} 586 ${top} Z`}
-            fill="#8fa287"
+            d={`M0 ${SHORE - 8} Q 220 ${SHORE - 14} 420 ${SHORE - 6} T 800 ${SHORE - 9} V 600 H 0 Z`}
+            fill="#a89b84"
+            opacity="0.8"
           />
-          <rect x="716" y={top - 82} width="7" height="34" fill="#efece4" />
-          <rect x="716" y={top - 72} width="7" height="5" fill="#b0503e" />
-          <rect x="714" y={top - 86} width="11" height="5" fill="#4d5458" />
-        </g>
-      )}
-      <rect x="0" y={top} width="800" height={SHORE - top + 20} fill={url(id('sea'))} />
-      <rect x="0" y={top} width="800" height="1.2" fill="#ffffff" opacity="0.35" />
-      {k !== 2 && town(k === 1 ? 470 : 0, top + 2, k)}
-      {k === 1 && (
-        <g fill="#5d5a57" opacity="0.75">
-          <rect x="0" y={top + 26} width="300" height="5" />
-          {Array.from({ length: 16 }, (_, i) => (
-            <rect key={i} x={6 + i * 19} y={top + 31} width="1.6" height="12" />
-          ))}
-          <rect x="268" y={top + 14} width="30" height="12" />
-          <path d={`M266 ${top + 14} l 17 -8 l 17 8 Z`} />
-        </g>
-      )}
-      <g fill="#fffaf0" opacity="0.45">
-        {Array.from({ length: 14 }, (_, i) => {
-          const y = top + 6 + (SHORE - top - 30) * (i / 14) ** 1.4;
-          const w = 8 + i * 4;
-          return (
-            <rect
-              key={i}
-              x={(k === 1 ? 560 : 620) - w / 2 + ((i * 37) % 23) - 11}
-              y={y}
-              width={w}
-              height={0.8 + i * 0.12}
-              rx="0.5"
+          <path
+            d={`M0 ${SHORE + 4} Q 240 ${SHORE - 2} 440 ${SHORE + 8} T 800 ${SHORE + 2} V 600 H 0 Z`}
+            fill={url(id('sand'))}
+          />
+          <g fill="none" stroke="#b9a582" strokeLinecap="round">
+            <path d="M30 340 q 90 -6 180 0" strokeWidth="1" opacity="0.5" />
+            <path d="M420 322 q 120 -5 240 1" strokeWidth="0.9" opacity="0.45" />
+            <path d="M120 420 q 140 -10 280 0" strokeWidth="1.4" opacity="0.4" />
+            <path d="M520 470 q 160 -12 300 -2" strokeWidth="1.6" opacity="0.35" />
+            <path d="M-20 540 q 180 -14 360 0" strokeWidth="2" opacity="0.3" />
+          </g>
+          <g fill="#8a7a5e" opacity="0.35">
+            <path
+              d={`M0 ${SHORE + 18} Q 200 ${SHORE + 10} 420 ${SHORE + 20} T 800 ${SHORE + 14} v 2 Q 600 ${SHORE + 24} 420 ${SHORE + 22} T 0 ${SHORE + 21} Z`}
             />
-          );
-        })}
-      </g>{' '}
-      <g stroke="#ffffff" fill="none" strokeLinecap="round">
-        {waves.map((y, i) => (
-          <path
-            key={i}
-            d={`M${-20 + ((i * 137) % 160)} ${y} q 60 -${1 + i * 0.4} 120 0 M${300 + ((i * 89) % 200)} ${y + 2} q 80 -${1 + i * 0.4} 160 0`}
-            strokeWidth={0.6 + i * 0.25}
-            opacity={0.25 + i * 0.03}
-          />
-        ))}
-      </g>
-      <path
-        d={`M0 ${SHORE - 14} Q 200 ${SHORE - 20} 400 ${SHORE - 12} T 800 ${SHORE - 14} V ${SHORE + 4} H 0 Z`}
-        fill="#e9efe9"
-        opacity="0.75"
-      />
-      <path
-        d={`M0 ${SHORE - 8} Q 220 ${SHORE - 14} 420 ${SHORE - 6} T 800 ${SHORE - 9} V 600 H 0 Z`}
-        fill="#a89b84"
-        opacity="0.8"
-      />
-      <path
-        d={`M0 ${SHORE + 4} Q 240 ${SHORE - 2} 440 ${SHORE + 8} T 800 ${SHORE + 2} V 600 H 0 Z`}
-        fill={url(id('sand'))}
-      />
-      <g fill="none" stroke="#b9a582" strokeLinecap="round">
-        <path d="M30 340 q 90 -6 180 0" strokeWidth="1" opacity="0.5" />
-        <path d="M420 322 q 120 -5 240 1" strokeWidth="0.9" opacity="0.45" />
-        <path d="M120 420 q 140 -10 280 0" strokeWidth="1.4" opacity="0.4" />
-        <path d="M520 470 q 160 -12 300 -2" strokeWidth="1.6" opacity="0.35" />
-        <path d="M-20 540 q 180 -14 360 0" strokeWidth="2" opacity="0.3" />
-      </g>
-      <g fill="#8a7a5e" opacity="0.35">
-        <path
-          d={`M0 ${SHORE + 18} Q 200 ${SHORE + 10} 420 ${SHORE + 20} T 800 ${SHORE + 14} v 2 Q 600 ${SHORE + 24} 420 ${SHORE + 22} T 0 ${SHORE + 21} Z`}
-        />
-      </g>
+          </g>
+        </>,
+      )}
     </g>
   );
 }

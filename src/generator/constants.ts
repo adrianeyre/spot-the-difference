@@ -35,6 +35,72 @@ export const TIERS: ReadonlyArray<{
   { id: 'extreme', name: 'Extremely Hard', first: 151, last: 200, parTimeSeconds: 180 },
 ];
 
+/**
+ * Perspective mode (PRD 0002): the four Classic dimensions follow the Classic curve, eased by
+ * these factors because the view shift adds difficulty of its own (V4). Each scales the
+ * level's progress along that dimension's ramp, so 1 = exactly Classic and smaller is easier.
+ *
+ * Tuned together with the view shift: a larger minimum size or fewer objects leaves fewer objects
+ * that can carry a difference in both views, so those two are eased least, and the difference
+ * count most. Easing them further makes generation slower (more scenes are recomposed).
+ */
+export const PERSPECTIVE_EASE = {
+  /** Difference count. */
+  differences: 0.7,
+  /** Difference size (smallest allowed difference). */
+  size: 0.95,
+  /** Clutter: object count and how wide (zoomed out) the scene is. */
+  clutter: 0.9,
+  /** Subtlety: which difference types appear, and how slight they are. */
+  subtlety: 0.85,
+} as const;
+
+/** Perspective par time is this multiple of the Classic par time for the tier (PS2). */
+export const PERSPECTIVE_PAR_FACTOR = 1.5;
+
+/**
+ * View shift, the fifth difficulty dimension (PRD 0002 V3). Per tier, from its first to its last
+ * level: the turn (yaw, degrees), sideways slide (fraction of the half-width), camera height
+ * change and zoom change. Indicative: Easy a small slide or turn of about 10°, Medium about 20°,
+ * Hard about 30° plus height, Extremely Hard about 40° plus height and zoom.
+ */
+export const VIEW_SHIFT: Record<
+  TierId,
+  {
+    yaw: { from: number; to: number };
+    slide: { from: number; to: number };
+    height: { from: number; to: number };
+    zoom: { from: number; to: number };
+  }
+> = {
+  easy: {
+    yaw: { from: 6, to: 14 },
+    slide: { from: 0.08, to: 0.14 },
+    height: { from: 0, to: 0 },
+    zoom: { from: 0, to: 0 },
+  },
+  medium: {
+    yaw: { from: 16, to: 24 },
+    slide: { from: 0.1, to: 0.16 },
+    height: { from: 0, to: 0 },
+    zoom: { from: 0, to: 0 },
+  },
+  hard: {
+    yaw: { from: 26, to: 34 },
+    slide: { from: 0.1, to: 0.16 },
+    height: { from: 0.1, to: 0.18 },
+    zoom: { from: 0, to: 0 },
+  },
+  extreme: {
+    yaw: { from: 36, to: 44 },
+    slide: { from: 0.1, to: 0.18 },
+    height: { from: 0.18, to: 0.24 },
+    zoom: { from: 0.08, to: 0.14 },
+  },
+};
+/** Flat billboards visibly fail to turn past this (ADR-0014). */
+export const MAX_VIEW_YAW = 45;
+
 export const THEME_ORDER: readonly ThemeId[] = ['park', 'city', 'beach', 'farm', 'underwater'];
 
 /**

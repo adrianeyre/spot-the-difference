@@ -1,4 +1,5 @@
 import { GENERATOR_VERSION } from '../generator/constants';
+import type { Mode } from '../generator/types';
 import { levelFingerprint } from '../generator/level';
 import {
   dropBest,
@@ -18,7 +19,8 @@ export interface StorageLike {
 
 export interface StoreOptions {
   storage?: StorageLike | null;
-  fingerprint?: (level: number) => string;
+  /** The current fingerprint of a level in a mode (ADR-0003); defaults to the generator's. */
+  fingerprint?: (level: number, mode: Mode) => string;
   generatorVersion?: number;
 }
 
@@ -38,7 +40,7 @@ export class SaveStore {
   private data: SaveData;
   private readonly listeners = new Set<() => void>();
   private storage: StorageLike | null;
-  private readonly fingerprint: (level: number) => string;
+  private readonly fingerprint: (level: number, mode: Mode) => string;
   private readonly generatorVersion: number;
   /** True when progress can't be saved; the UI shows a one-time notice. */
   storageUnavailable = false;
@@ -123,10 +125,21 @@ export class SaveStore {
   }
 
   /** Validates one level's best score against its current fingerprint (ADR-0003). */
-  revalidateLevel(level: number): void {
-    const r = this.data.levels[level];
-    if (!r || r.fingerprint === null || r.fingerprint === this.fingerprint(level)) return;
-    this.update((d) => ({ ...d, levels: { ...d.levels, [level]: dropBest(r) } }));
+  revalidateLevel(level: number, mode: Mode = 'classic'): void {
+    const records = mode === 'classic' ? this.data.levels : this.data.perspective.levels;
+    const r = records[level];
+    if (!r || r.fingerprint === null || r.fingerprint === this.fingerprint(level, mode)) return;
+    this.update((d) =>
+      mode === 'classic'
+        ? { ...d, levels: { ...d.levels, [level]: dropBest(r) } }
+        : {
+            ...d,
+            perspective: {
+              ...d.perspective,
+              levels: { ...d.perspective.levels, [level]: dropBest(r) },
+            },
+          },
+    );
   }
 
   dismissNotice(): void {
@@ -135,7 +148,7 @@ export class SaveStore {
     this.emit();
   }
 
-  /** Clears all player data (P5). */
+  /** Clears all player data, in both modes (P5, PRD 0002 PX7). */
   reset(): void {
     try {
       this.storage?.removeItem(STORAGE_KEY);

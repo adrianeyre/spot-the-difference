@@ -11,7 +11,7 @@ import { VIEW_HEIGHT, VIEW_WIDTH } from '../../generator/constants';
 import type { Difference, Level } from '../../generator/types';
 import { SceneContent, VIEW_BOX } from '../../scene/SceneSvg';
 import { SceneDefs } from '../../scene/SceneDefs';
-import { hitTest, toViewBox, type HitOutcome } from '../hitTest';
+import { areaIn, hitTest, toViewBox, type HitOutcome } from '../hitTest';
 import styles from './Board.module.css';
 import { fitPanels } from './layout';
 import type { Feedback, Panel } from './feedback';
@@ -22,6 +22,11 @@ export type { Feedback, Panel } from './feedback';
  * The game board: Original and Altered images, side by side on landscape viewports and stacked
  * on portrait ones (B1, B2). Finds are circled on the Altered image only (B5); misses show a
  * transient ✗ on whichever image was clicked (B7).
+ *
+ * In Perspective mode the Altered image shows the scene from its level's shifted view
+ * (ADR-0014), and every difference has a hit area in each image: a click is tested against the
+ * clicked image's own, finds are circled where the difference is in the Altered view, and a hint
+ * rings it where it is in each image (PRD 0002 PB1–PB4).
  *
  * Either image can also be played from the keyboard (WCAG 2.1.1): it takes focus, the arrow keys
  * move a crosshair (Shift for bigger steps, Home to re-centre) and Enter or Space checks the spot
@@ -45,7 +50,7 @@ export function Board({
   feedback: readonly Feedback[];
   /** Blurs and hides both images while paused (T3). */
   hidden: boolean;
-  /** A difference revealed by a hint, ringed on both images until it's found. */
+  /** A difference revealed by a hint, ringed on both images (each at its own place) until found. */
   hint?: Difference | null;
   onClick: (outcome: HitOutcome, panel: Panel, point: { x: number; y: number }) => void;
 }) {
@@ -72,7 +77,7 @@ export function Board({
       if (hidden || e.button !== 0) return;
       const rect = e.currentTarget.getBoundingClientRect();
       const point = toViewBox(e.clientX, e.clientY, rect);
-      onClick(hitTest(level.differences, found, point, rect.width), panel, point);
+      onClick(hitTest(level.differences, found, point, rect.width, panel), panel, point);
     },
     [hidden, level.differences, found, onClick],
   );
@@ -102,7 +107,7 @@ export function Board({
         case ' ': {
           e.preventDefault();
           const rect = e.currentTarget.getBoundingClientRect();
-          onClick(hitTest(level.differences, found, cursor, rect.width), panel, cursor);
+          onClick(hitTest(level.differences, found, cursor, rect.width, panel), panel, cursor);
           return;
         }
         default:
@@ -147,7 +152,7 @@ export function Board({
         <div className={styles.panel} style={{ width: size.w, height: size.h }}>
           <svg {...panelProps('original')}>
             <SceneContent scene={level.original} />
-            <HintRing hint={hint} />
+            <HintRing hint={hint} panel="original" />
             <Marks feedback={feedback} panel="original" />
             <Crosshair at={cursor} />
           </svg>
@@ -155,24 +160,27 @@ export function Board({
         </div>
         <div className={styles.panel} style={{ width: size.w, height: size.h }}>
           <svg {...panelProps('altered')}>
-            <SceneContent scene={level.altered} />
+            <SceneContent scene={level.altered} view={level.view} />
             <g data-testid="circles">
               {level.differences
                 .filter((d) => found.has(d.id))
-                .map((d) => (
-                  <ellipse
-                    key={d.id}
-                    data-difference={d.id}
-                    className={styles.circle}
-                    cx={d.bounds.x + d.bounds.w / 2}
-                    cy={d.bounds.y + d.bounds.h / 2}
-                    rx={d.bounds.w / 2 + 10}
-                    ry={d.bounds.h / 2 + 10}
-                    pathLength={1}
-                  />
-                ))}
+                .map((d) => {
+                  const { bounds } = areaIn(d, 'altered');
+                  return (
+                    <ellipse
+                      key={d.id}
+                      data-difference={d.id}
+                      className={styles.circle}
+                      cx={bounds.x + bounds.w / 2}
+                      cy={bounds.y + bounds.h / 2}
+                      rx={bounds.w / 2 + 10}
+                      ry={bounds.h / 2 + 10}
+                      pathLength={1}
+                    />
+                  );
+                })}
             </g>
-            <HintRing hint={hint} />
+            <HintRing hint={hint} panel="altered" />
             <Marks feedback={feedback} panel="altered" />
             <Crosshair at={cursor} />
           </svg>
@@ -192,10 +200,10 @@ export function Board({
   );
 }
 
-/** The ring a hint draws around an unfound difference. */
-function HintRing({ hint }: { hint: Difference | null }) {
+/** The ring a hint draws around an unfound difference, where it is in this image (PB4). */
+function HintRing({ hint, panel }: { hint: Difference | null; panel: Panel }) {
   if (!hint) return null;
-  const { x, y, w, h } = hint.bounds;
+  const { x, y, w, h } = areaIn(hint, panel).bounds;
   return (
     <ellipse
       className={styles.hint}

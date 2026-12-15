@@ -15,7 +15,8 @@
 .tier {
   margin-top: var(--space-7);
 }
-.tier h2 {
+.tier h2,
+.tier h3 {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -24,6 +25,32 @@
   margin-bottom: var(--space-4);
   border-bottom: 1px solid rgba(28, 36, 32, 0.14);
   font-weight: 500;
+}
+.mode {
+  margin-top: var(--space-8);
+  padding-top: var(--space-6);
+  border-top: 2px solid rgba(28, 36, 32, 0.14);
+}
+.modeTitle {
+  text-align: center;
+  font-weight: 500;
+  margin: 0;
+}
+.modeIntro {
+  text-align: center;
+  color: var(--color-text-muted);
+  margin: var(--space-2) 0 var(--space-6);
+}
+.mode .total {
+  margin-top: 0;
+}
+.modeLocked {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  color: var(--color-locked);
+  font-weight: 600;
 }
 .count {
   font-family: var(--font-body);

@@ -14,6 +14,9 @@ import { useAvatarConfig } from '../avatar/state';
 import { AvatarPortrait } from '../avatar/AvatarPortrait';
 import type { AvatarConfig } from '../avatar/config';
 import { hasWebGL, prefersReducedMotion } from '../platform';
+import { modeProgress } from '../progress/progression';
+import { levelHash } from '../router/router';
+import type { Mode } from '../generator/types';
 import styles from './LevelCompleteScreen.module.css';
 
 const AvatarStage = lazy(() => import('../three/avatar/AvatarStage'));
@@ -55,18 +58,26 @@ function CheeringAvatar({ config }: { config: AvatarConfig }) {
 /**
  * Score breakdown, stars, new-best indicator and Next / Replay / Map (§5.6). On wide screens the
  * card spreads across the width (avatar, stars and actions beside the score and any new badges)
- * so the whole result fits on one screen.
+ * so the whole result fits on one screen. In Perspective mode the results, best score and stars
+ * are Perspective ones, and Next and Replay stay in Perspective mode (PRD 0002 PX4).
  */
-export default function LevelCompleteScreen({ level }: { level: number }) {
+export default function LevelCompleteScreen({
+  level,
+  mode = 'classic',
+}: {
+  level: number;
+  mode?: Mode;
+}) {
   const save = useSave();
-  const attempt = getLastAttempt(level);
-  const record = save.levels[level];
+  const attempt = getLastAttempt(level, mode);
+  const record = modeProgress(save, mode).levels[level];
   const avatar = useAvatarConfig();
+  const name = `${mode === 'perspective' ? 'Perspective level' : 'Level'} ${level}`;
 
   if (!attempt) {
     // Reached by refresh or deep link: show the saved best, if any.
     return (
-      <Screen title={`Level ${level}`} back={{ href: '#/map', label: 'Map' }}>
+      <Screen title={name} back={{ href: '#/map', label: 'Map' }}>
         <div className={styles.card}>
           {record?.completed ? (
             <>
@@ -89,7 +100,7 @@ export default function LevelCompleteScreen({ level }: { level: number }) {
   }
 
   const { result, newBest } = attempt;
-  const data = generateLevel(level);
+  const data = generateLevel(mode, level);
   const hasNext = level < LEVEL_COUNT;
   return (
     <Screen title="Level complete!" back={{ href: '#/map', label: 'Map' }} wide compact>
@@ -97,7 +108,7 @@ export default function LevelCompleteScreen({ level }: { level: number }) {
         <div className={styles.hero}>
           {avatar && <CheeringAvatar config={avatar} />}
           <p className={styles.sub}>
-            Level {level} · {tierName(data.tier)}
+            {name} · {tierName(data.tier)}
           </p>
           <div className={styles.stars}>
             <Stars count={result.stars} size="lg" />
@@ -152,11 +163,11 @@ export default function LevelCompleteScreen({ level }: { level: number }) {
         </div>
         <div className={[styles.actions, styles.splitActions].join(' ')}>
           {hasNext && (
-            <LinkButton variant="primary" size="lg" href={`#/play/${level + 1}`}>
+            <LinkButton variant="primary" size="lg" href={levelHash('play', mode, level + 1)}>
               Next level
             </LinkButton>
           )}
-          <LinkButton variant="secondary" href={`#/play/${level}`}>
+          <LinkButton variant="secondary" href={levelHash('play', mode, level)}>
             Replay
           </LinkButton>
           <LinkButton variant="ghost" href="#/map">

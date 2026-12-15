@@ -27,6 +27,17 @@ Scenes rotate through five worlds: **park, city, beach, farm and underwater**. E
 
 Completing a level unlocks the next one. You can replay any unlocked level to beat your best score.
 
+## Perspective mode
+
+Completing Classic level 10 unlocks **Perspective mode**: 200 more levels in which the altered picture shows the same scene from a slightly different camera position. Objects shift, change size and overlap differently, so you have to match objects between the pictures before you can spot what changed. The camera moves further as the tiers rise: a small slide or turn in Easy, more turn plus a change of height in Hard, and zoom too in Extremely Hard. To make up for that, the levels have slightly fewer, larger and more obvious differences than Classic levels of the same number, and par times are 1.5× longer.
+
+- A click counts if it's on a difference **in the picture you clicked**. Each picture has the difference at its own position.
+- Rings always appear on the altered picture, at the difference's position in that picture.
+- Hints ring the difference in both pictures, each at its own position. The 10 hints are shared with Classic mode.
+- Perspective levels unlock one by one, and have their own best scores, stars and total score.
+
+For now you start Perspective levels from the **Level list**.
+
 ## Scoring and stars
 
 | | Points |

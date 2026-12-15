@@ -1,7 +1,10 @@
 import type { LevelResult } from '../game/scoring';
+import type { Mode } from '../generator/types';
 
 /** The last completed attempt, kept in memory for the Level Complete screen. */
 export interface CompletedAttempt {
+  /** Classic unless set (PRD 0002 PX4). */
+  mode?: Mode;
   level: number;
   result: LevelResult;
   newBest: boolean;
@@ -17,8 +20,8 @@ export function setLastAttempt(a: CompletedAttempt): void {
   last = a;
 }
 
-export function getLastAttempt(level: number): CompletedAttempt | null {
-  return last && last.level === level ? last : null;
+export function getLastAttempt(level: number, mode: Mode = 'classic'): CompletedAttempt | null {
+  return last && last.level === level && (last.mode ?? 'classic') === mode ? last : null;
 }
 
 /**
