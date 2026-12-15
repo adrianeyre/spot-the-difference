@@ -111,12 +111,38 @@ test('home showcase', async ({ page }) => {
   await shoot(page, 'home-features');
 });
 
+test('home perspective tile', async ({ page }) => {
+  await page.setViewportSize(DESKTOP);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  const tile = page.getByTestId('perspective-tile');
+  await tile.waitFor();
+  await tile.scrollIntoViewIfNeeded();
+  await tile.locator('.ss-stage').waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(2500);
+  await tile.screenshot({ path: `${OUT}/home-perspective.png` });
+});
+
+test('perspective how to play', async ({ page }) => {
+  await page.setViewportSize(DESKTOP);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  // The returning player has completed Classic level 10, so Perspective level 1 is open, and
+  // has not yet seen its How to play.
+  await seed(page, returningSave());
+  await page.goto('./#/perspective/play/1');
+  const dialog = page.getByRole('dialog', { name: 'Perspective How to play' });
+  await dialog.waitFor();
+  await dialog.getByRole('button', { name: 'Next' }).click();
+  await shoot(page, 'how-to-play-perspective');
+});
+
 test('how to play', async ({ page }) => {
   await page.setViewportSize(DESKTOP);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await seed(page, NEW_WITH_HERO);
   await page.goto('./#/play/1');
-  const dialog = page.getByRole('dialog', { name: 'How to play' });
+  const dialog = page.getByRole('dialog', { name: 'How to play', exact: true });
   await dialog.waitFor();
   await dialog.getByRole('button', { name: 'Next' }).click();
   await shoot(page, 'how-to-play');

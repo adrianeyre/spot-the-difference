@@ -137,3 +137,13 @@
   padding: 0;
   box-shadow: none;
 }
+.modeSwitch {
+  order: 3;
+  flex-basis: 100%;
+}
+@media (min-width: 900px) {
+  .modeSwitch {
+    order: 0;
+    flex-basis: auto;
+  }
+}

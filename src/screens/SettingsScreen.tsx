@@ -4,17 +4,22 @@ import { Button } from '../components/Button';
 import { Dialog } from '../components/Dialog';
 import { HowToPlay } from '../howto/HowToPlay';
 import { saveStore, useSave } from '../state/save';
+import { chooseMode } from '../state/mode';
+import type { Mode } from '../generator/types';
 import { AUDIO_CREDITS } from '../audio/sfx';
 import { SCENERY_CREDITS } from '../world/sceneryCredits';
 import { AVATAR_CREDITS, FONT_CREDITS, SOFTWARE_CREDITS } from '../legal/credits';
 import styles from './SettingsScreen.module.css';
 
-/** Mute, How to play again, reset progress and credits (§5.6, A2, HP3, P5, JM4). */
+/**
+ * Mute, How to play again (either mode's), reset progress in both modes and credits (§5.6, A2,
+ * HP3, P5, JM4, PRD 0002 PX7).
+ */
 export default function SettingsScreen() {
   const save = useSave();
   const [confirmReset, setConfirmReset] = useState(false);
   const [resetDone, setResetDone] = useState(false);
-  const [howTo, setHowTo] = useState(false);
+  const [howTo, setHowTo] = useState<Mode | null>(null);
   const muted = save.settings.muted;
 
   return (
@@ -43,14 +48,22 @@ export default function SettingsScreen() {
 
       <section className={styles.card} aria-labelledby="s-help">
         <h2 id="s-help">Help</h2>
-        <Button variant="secondary" onClick={() => setHowTo(true)}>
-          Show How to play
-        </Button>
+        <div className={styles.buttons}>
+          <Button variant="secondary" onClick={() => setHowTo('classic')}>
+            Show How to play
+          </Button>
+          <Button variant="secondary" onClick={() => setHowTo('perspective')}>
+            Show Perspective How to play
+          </Button>
+        </div>
       </section>
 
       <section className={styles.card} aria-labelledby="s-progress">
         <h2 id="s-progress">Progress</h2>
-        <p>Clears unlocked levels, scores, stars, badges, stats and settings on this device.</p>
+        <p>
+          Clears unlocked levels, scores and stars in both Classic and Perspective modes, and your
+          badges, stats and settings, on this device.
+        </p>
         <Button variant="danger" onClick={() => setConfirmReset(true)}>
           Reset progress
         </Button>
@@ -115,7 +128,10 @@ export default function SettingsScreen() {
           onClose={() => setConfirmReset(false)}
           initialFocus="[data-cancel]"
         >
-          <p>This can’t be undone. All levels except level 1 will be locked again.</p>
+          <p>
+            This can’t be undone. In Classic mode, all levels except level 1 will be locked again,
+            and Perspective mode will be locked until you complete Classic level 10.
+          </p>
           <div className={styles.row}>
             <Button variant="ghost" data-cancel onClick={() => setConfirmReset(false)}>
               Cancel
@@ -124,6 +140,7 @@ export default function SettingsScreen() {
               variant="danger"
               onClick={() => {
                 saveStore.reset();
+                chooseMode(null);
                 setConfirmReset(false);
                 setResetDone(true);
               }}
@@ -133,13 +150,7 @@ export default function SettingsScreen() {
           </div>
         </Dialog>
       )}
-      {howTo && (
-        <HowToPlay
-          onDone={() => {
-            setHowTo(false);
-          }}
-        />
-      )}
+      {howTo && <HowToPlay mode={howTo} onDone={() => setHowTo(null)} />}
     </Screen>
   );
 }

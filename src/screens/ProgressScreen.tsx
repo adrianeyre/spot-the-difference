@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { saveStore, useSave } from '../state/save';
 import { TIERS } from '../generator/constants';
-import { completedCount, totalScore, totalStars } from '../progress/progression';
+import { completedCount, isModeUnlocked, totalScore, totalStars } from '../progress/progression';
+import { MODES, type Mode } from '../generator/types';
+import type { SaveData } from '../persistence/schema';
+import { PERSPECTIVE_LOCKED_TEXT } from '../components/ModeSwitch';
 import {
   BADGE_GROUPS,
   BADGES,
@@ -15,7 +18,10 @@ import { BadgeDetail } from '../badges/BadgeDetail';
 import { Screen } from '../components/Screen';
 import styles from './ProgressScreen.module.css';
 
-/** Stats summary strip and the full badge collection (PG1–PG5). */
+/**
+ * Stats summary strip and the full badge collection (PG1–PG5). Levels, stars and total score are
+ * shown for each mode; accuracy and play time combine both (PRD 0002 PX6).
+ */
 export default function ProgressScreen() {
   const save = useSave();
   const [open, setOpen] = useState<string | null>(null);
@@ -76,14 +82,28 @@ export default function ProgressScreen() {
         <h2 id="stats-h" className="visually-hidden">
           Your stats
         </h2>
-        <dl className={styles.stats} data-testid="progress-stats">
-          <Stat label="Total score" value={totalScore(save).toLocaleString('en-GB')} />
-          <Stat label="Levels" value={`${completedCount(save)} / 200`} />
-          <Stat label="Stars" value={`${totalStars(save)} / 600`} />
-          <Stat label="Accuracy" value={accuracy === null ? '—' : `${accuracy}%`} />
-          <Stat label="Play time" value={formatPlayTime(save.stats.playTimeMs)} />
-        </dl>
-        <ul className={styles.tiers} aria-label="Completion by tier">
+        <div className={styles.modes} data-testid="progress-stats">
+          {MODES.map((m) => (
+            <ModeStats key={m} save={save} mode={m} />
+          ))}
+          <section
+            aria-labelledby="stats-both"
+            className={styles.mode}
+            data-testid="progress-stats-both"
+          >
+            <h3 id="stats-both" className={styles.modeName}>
+              Both modes
+            </h3>
+            <dl className={styles.stats}>
+              <Stat label="Accuracy" value={accuracy === null ? '—' : `${accuracy}%`} />
+              <Stat label="Play time" value={formatPlayTime(save.stats.playTimeMs)} />
+            </dl>
+          </section>
+        </div>
+        <h3 id="tiers-h" className={styles.tiersTitle}>
+          Classic levels by tier
+        </h3>
+        <ul className={styles.tiers} aria-labelledby="tiers-h">
           {TIERS.map((t) => {
             const total = t.last - t.first + 1;
             let done = 0;
@@ -133,6 +153,30 @@ export default function ProgressScreen() {
       </p>
       {open && <BadgeDetail id={open} onClose={() => setOpen(null)} />}
     </Screen>
+  );
+}
+
+/** One mode's levels completed, stars and total score (PX6). */
+function ModeStats({ save, mode }: { save: SaveData; mode: Mode }) {
+  const name = mode === 'perspective' ? 'Perspective' : 'Classic';
+  return (
+    <section
+      aria-labelledby={`stats-${mode}`}
+      className={styles.mode}
+      data-testid={`progress-stats-${mode}`}
+    >
+      <h3 id={`stats-${mode}`} className={styles.modeName}>
+        {name}
+      </h3>
+      <dl className={styles.stats}>
+        <Stat label="Total score" value={totalScore(save, mode).toLocaleString('en-GB')} />
+        <Stat label="Levels" value={`${completedCount(save, mode)} / 200`} />
+        <Stat label="Stars" value={`${totalStars(save, mode)} / 600`} />
+      </dl>
+      {!isModeUnlocked(save, mode) && (
+        <p className={styles.modeLocked}>{PERSPECTIVE_LOCKED_TEXT}</p>
+      )}
+    </section>
   );
 }
 

@@ -1,64 +1,55 @@
 import { TIERS } from '../generator/constants';
 import type { Mode } from '../generator/types';
 import { useSave } from '../state/save';
-import {
-  isModeUnlocked,
-  levelState,
-  modeProgress,
-  PERSPECTIVE_UNLOCK_LEVEL,
-  totalScore,
-} from '../progress/progression';
+import { useShownMode } from '../state/mode';
+import { isModeUnlocked, levelState, modeProgress, totalScore } from '../progress/progression';
 import type { SaveData } from '../persistence/schema';
 import { levelHash } from '../router/router';
 import { landmarkName } from '../world/landmarks';
 import { Screen } from '../components/Screen';
 import { Stars } from '../components/Stars';
 import { LinkButton } from '../components/Button';
+import { ModeSwitch } from '../components/ModeSwitch';
 import styles from './LevelListScreen.module.css';
 
 /**
  * Accessible, non-3D list of all 200 levels grouped by tier (JM10). Same lock/play rules as the
- * journey map: only the current level and completed levels are playable (JM9). Below the Classic
- * levels are Perspective mode's, locked until Classic level 10 is completed (PRD 0002 M3, M4).
+ * journey map: only the current level and completed levels are playable (JM9). A mode switch
+ * shows Classic or Perspective levels (PRD 0002 PX3); Perspective is locked until Classic level
+ * 10 is completed (M3, M4). Embedded in the map screen, the map's own switch picks the mode.
  */
-export default function LevelListScreen({ embedded = false }: { embedded?: boolean }) {
+export default function LevelListScreen({
+  embedded = false,
+  mode: embeddedMode,
+}: {
+  embedded?: boolean;
+  /** The mode to show when embedded (the journey map's switch). */
+  mode?: Mode;
+}) {
   const save = useSave();
-  const perspectiveOpen = isModeUnlocked(save, 'perspective');
+  const [shown, setMode] = useShownMode(save);
+  const mode = embeddedMode ?? shown;
   const list = (
-    <>
-      <p className={styles.total}>
-        Total score:{' '}
-        <strong data-testid="total-score">{totalScore(save).toLocaleString('en-GB')}</strong>
-      </p>
-      <ModeLevels save={save} mode="classic" />
-      <section
-        aria-labelledby="mode-perspective"
-        className={styles.mode}
-        data-testid="perspective-levels"
-      >
-        <h2 id="mode-perspective" className={styles.modeTitle}>
-          Perspective mode
-        </h2>
+    <div data-testid="level-list" data-mode={mode}>
+      {!embedded && (
+        <ModeSwitch
+          mode={mode}
+          onChange={setMode}
+          perspectiveOpen={isModeUnlocked(save, 'perspective')}
+          className={styles.switch}
+        />
+      )}
+      {mode === 'perspective' && (
         <p className={styles.modeIntro}>
           The right-hand picture shows the same scene from a different angle.
         </p>
-        {perspectiveOpen ? (
-          <>
-            <p className={styles.total}>
-              Perspective total score:{' '}
-              <strong data-testid="perspective-total-score">
-                {totalScore(save, 'perspective').toLocaleString('en-GB')}
-              </strong>
-            </p>
-            <ModeLevels save={save} mode="perspective" />
-          </>
-        ) : (
-          <p className={styles.modeLocked} data-testid="perspective-locked">
-            <LockIcon /> Complete Classic level {PERSPECTIVE_UNLOCK_LEVEL} to unlock
-          </p>
-        )}
-      </section>
-    </>
+      )}
+      <p className={styles.total}>
+        {mode === 'perspective' ? 'Perspective total score' : 'Total score'}:{' '}
+        <strong data-testid="total-score">{totalScore(save, mode).toLocaleString('en-GB')}</strong>
+      </p>
+      <ModeLevels save={save} mode={mode} />
+    </div>
   );
   if (embedded) return list;
   return (
@@ -88,15 +79,14 @@ function ModeLevels({ save, mode }: { save: SaveData; mode: Mode }) {
           { length: tier.last - tier.first + 1 },
           (_, i) => tier.first + i,
         ).filter((l) => records[l]?.completed).length;
-        const Heading = mode === 'classic' ? 'h2' : 'h3';
         return (
           <section key={tier.id} aria-labelledby={`${prefix}-${tier.id}`} className={styles.tier}>
-            <Heading id={`${prefix}-${tier.id}`}>
+            <h2 id={`${prefix}-${tier.id}`}>
               {tier.name}{' '}
               <span className={styles.count}>
                 ({done} of {tier.last - tier.first + 1} complete)
               </span>
-            </Heading>
+            </h2>
             <ol className={styles.grid} start={tier.first}>
               {Array.from({ length: tier.last - tier.first + 1 }, (_, i) => tier.first + i).map(
                 (level) => (
@@ -163,7 +153,8 @@ function LevelItem({
         <span className={styles.name}>{name}</span>
         <span className="visually-hidden">.</span>
         <span className={styles.meta}>
-          <LockIcon /> Complete level {level - 1} to unlock
+          <LockIcon /> Complete {mode === 'perspective' ? 'Perspective ' : ''}level {level - 1} to
+          unlock
         </span>
       </li>
     );

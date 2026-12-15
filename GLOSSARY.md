@@ -16,6 +16,10 @@ _Avoid_: Normal mode, standard mode
 The mode in which the Altered image shows the same scene from a different camera angle, testing the player's spatial awareness.
 _Avoid_: Spatial awareness mode, 3D mode, angle mode
 
+**Mode switch**:
+The control on Home, the journey map and the Level list that chooses which mode's progress they show; one choice serves all three.
+_Avoid_: Mode toggle, mode tabs, mode picker
+
 **View**:
 The camera position and angle from which one image shows its scene.
 _Avoid_: Angle (alone), viewpoint, shot

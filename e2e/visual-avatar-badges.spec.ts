@@ -2,7 +2,8 @@ import { expect, test } from '@playwright/test';
 import { seedSave, SEEN_HOW_TO } from './helpers';
 
 /**
- * Screenshot tests @visual: one badge per material (BG10) and a representative sample of avatar
+ * Screenshot tests @visual: one badge per material (BG10), every Perspective badge (PRD 0002
+ * PBG2) and a representative sample of avatar
  * combinations for a consistent look (AV12). Baselines are Linux-only (see docs/guide/development.md).
  */
 const BY_MATERIAL = {
@@ -34,6 +35,37 @@ test.describe('badge materials @visual', () => {
     const tile = page.locator('[data-badge="milestone-200"]');
     await expect(tile.locator('[data-badge-image]')).toBeVisible({ timeout: BADGE_RENDER_MS });
     await expect(tile.locator('[data-badge-image]')).toHaveScreenshot('badge-locked.png');
+  });
+});
+
+/** The Perspective group (PRD 0002 PBG2): every badge, with its own viewfinder emblem. */
+const PERSPECTIVE_BADGES = ['easy', 'medium', 'hard', 'extreme'].flatMap((t) => [
+  `perspective-tier-${t}`,
+  `perspective-mastery-${t}`,
+]);
+
+test.describe('Perspective badges @visual', () => {
+  test.use({ reducedMotion: 'reduce' });
+  for (const id of PERSPECTIVE_BADGES) {
+    test(id, async ({ page }) => {
+      await seedSave(page, {
+        ...SEEN_HOW_TO,
+        badges: { [id]: { earnedAt: '2026-01-01T00:00:00.000Z', seen: true } },
+      });
+      await page.goto('./#/progress');
+      const tile = page.locator(`[data-badge="${id}"]`);
+      await expect(tile.locator('[data-badge-image]')).toBeVisible({ timeout: BADGE_RENDER_MS });
+      await expect(tile.locator('[data-badge-image]')).toHaveScreenshot(`badge-${id}.png`);
+    });
+  }
+  test('locked Perspective badge', async ({ page }) => {
+    await seedSave(page, SEEN_HOW_TO);
+    await page.goto('./#/progress');
+    const tile = page.locator('[data-badge="perspective-mastery-extreme"]');
+    await expect(tile.locator('[data-badge-image]')).toBeVisible({ timeout: BADGE_RENDER_MS });
+    await expect(tile.locator('[data-badge-image]')).toHaveScreenshot(
+      'badge-perspective-locked.png',
+    );
   });
 });
 

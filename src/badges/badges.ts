@@ -6,9 +6,14 @@ import { completedCount, totalScore } from '../progress/progression';
 /**
  * Every badge and its criteria, defined in one place (PRD BG1). Criteria are tunable constants;
  * each badge measures its own progress so the Progress page can show "34 / 50 levels" (BG5).
+ *
+ * The original groups read Classic progress only, so their wording and progress are as they were
+ * before modes (PRD 0002 PBG1). The Perspective group reads Perspective progress only (PBG2). The
+ * lifetime counters, and the Skill badge built on them (Steady Hand, which counts zero-miss
+ * completions in a row), count play in both modes (PBG3).
  */
 
-export type BadgeGroup = 'tier' | 'mastery' | 'milestone' | 'skill' | 'score';
+export type BadgeGroup = 'tier' | 'mastery' | 'milestone' | 'skill' | 'score' | 'perspective';
 export type BadgeMaterial = 'bronze' | 'silver' | 'gold' | 'platinum';
 
 export const BADGE_GROUPS: ReadonlyArray<{ id: BadgeGroup; name: string }> = [
@@ -17,6 +22,7 @@ export const BADGE_GROUPS: ReadonlyArray<{ id: BadgeGroup; name: string }> = [
   { id: 'milestone', name: 'Milestones' },
   { id: 'skill', name: 'Skill' },
   { id: 'score', name: 'Score' },
+  { id: 'perspective', name: 'Perspective' },
 ];
 
 export const MATERIAL_NAMES: Record<BadgeMaterial, string> = {
@@ -279,12 +285,65 @@ const scoreBadges: BadgeDef[] = BADGE_CRITERIA.scores.map((n) => ({
   }),
 }));
 
+/** Perspective badges' names: [tier completion, tier mastery] per tier (PBG2). */
+const PERSPECTIVE_NAMES: Record<TierId, [string, string]> = {
+  easy: ['Meadow Lookout', 'Meadow Visionary'],
+  medium: ['Forest Lookout', 'Forest Visionary'],
+  hard: ['Mountain Lookout', 'Mountain Visionary'],
+  extreme: ['Volcano Lookout', 'Grand Visionary'],
+};
+
+/**
+ * The Perspective group (PRD 0002 PBG2): tier completion and tier mastery for each tier, in the
+ * same materials as the Classic ones (BG2), earned only by Perspective play. Their emblems are the
+ * tier's, framed by a viewfinder.
+ */
+const perspectiveBadges: BadgeDef[] = (['easy', 'medium', 'hard', 'extreme'] as const).flatMap(
+  (id) => {
+    const meta = TIER_META[id];
+    const levels = tierLevels(id);
+    const records = (save: SaveData) => save.perspective.levels;
+    return [
+      {
+        id: `perspective-tier-${id}`,
+        name: PERSPECTIVE_NAMES[id][0],
+        group: 'perspective' as const,
+        material: meta.material,
+        criteria: `Complete every ${meta.label} level in Perspective mode.`,
+        emblem: `${meta.emblem}-view`,
+        showProgress: true,
+        progress: (save: SaveData) => ({
+          current: levels.filter((l) => records(save)[l]?.completed).length,
+          target: levels.length,
+          unit: 'Perspective levels',
+        }),
+      },
+      {
+        id: `perspective-mastery-${id}`,
+        name: PERSPECTIVE_NAMES[id][1],
+        group: 'perspective' as const,
+        material: meta.material,
+        criteria: `Earn 3 stars on every ${meta.label} level in Perspective mode.`,
+        emblem: `${meta.emblem}-view-stars`,
+        showProgress: true,
+        progress: (save: SaveData) => ({
+          current: levels.filter((l) => records(save)[l]?.stars === 3).length,
+          target: levels.length,
+          unit: 'Perspective levels with 3 stars',
+        }),
+      },
+    ];
+  },
+);
+
 export const BADGES: readonly BadgeDef[] = [
   ...tierBadges.filter((b) => b.group === 'tier'),
   ...tierBadges.filter((b) => b.group === 'mastery'),
   ...milestoneBadges,
   ...skillBadges,
   ...scoreBadges,
+  ...perspectiveBadges.filter((b) => b.id.startsWith('perspective-tier-')),
+  ...perspectiveBadges.filter((b) => b.id.startsWith('perspective-mastery-')),
 ];
 
 export const BADGES_BY_ID: ReadonlyMap<string, BadgeDef> = new Map(BADGES.map((b) => [b.id, b]));

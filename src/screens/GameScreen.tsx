@@ -12,6 +12,7 @@ import { play } from '../audio/sfx';
 import { saveStore, useSave } from '../state/save';
 import { isPlayable, recordAbandoned, recordCompletion } from '../progress/progression';
 import { setLastAttempt, setPendingWalk } from '../state/session';
+import { chooseMode } from '../state/mode';
 import { evaluateBadges } from '../badges/badges';
 import { hintsLeft, hintTarget, spendHint } from '../game/hints';
 import { navigate } from '../router/router';
@@ -96,10 +97,14 @@ function Game({ level, mode }: { level: number; mode: Mode }) {
   const [hinted, setHinted] = useState<number | null>(null);
   const hintRef = useRef<() => void>(() => {});
   const [menuOpen, setMenuOpen] = useState(false);
-  // The Classic How to play comes before Classic level 1 only (HP1).
-  const [howTo, setHowTo] = useState(
-    () => mode === 'classic' && level === 1 && !saveStore.getSnapshot().flags.howToPlaySeen,
-  );
+  // The Classic How to play comes before Classic level 1 only (HP1); the Perspective How to play
+  // comes the first time any Perspective level is entered (PRD 0002 PX5).
+  const [howTo, setHowTo] = useState(() => {
+    const flags = saveStore.getSnapshot().flags;
+    return mode === 'perspective'
+      ? !flags.perspectiveHowToPlaySeen
+      : level === 1 && !flags.howToPlaySeen;
+  });
   const [complete, setComplete] = useState(false);
   // What the HUD's live region says after each find, miss and completion (WCAG 4.1.3).
   const [announcement, setAnnouncement] = useState('');
@@ -225,9 +230,10 @@ function Game({ level, mode }: { level: number; mode: Mode }) {
         unlocked: outcome.unlocked,
         newBadges: badges.newlyEarned,
       });
-      // The journey map shows Classic progress (until it has a mode switch), so only a Classic
-      // unlock walks the avatar on.
-      if (outcome.unlocked !== null && mode === 'classic') setPendingWalk(level, outcome.unlocked);
+      // Home, the map and the level list now show the mode just played, and on the map the avatar
+      // walks on to the stop this completion unlocked (PRD 0002 PX2, JM11).
+      chooseMode(null);
+      if (outcome.unlocked !== null) setPendingWalk(level, outcome.unlocked, mode);
       setComplete(true);
       setAnnouncement(`All ${allFound} differences found. Level complete!`);
       play('complete');
@@ -315,9 +321,8 @@ function Game({ level, mode }: { level: number; mode: Mode }) {
   };
 
   const closeHowTo = () => {
-    saveStore.update((d) =>
-      d.flags.howToPlaySeen ? d : { ...d, flags: { ...d.flags, howToPlaySeen: true } },
-    );
+    const flag = mode === 'perspective' ? 'perspectiveHowToPlaySeen' : 'howToPlaySeen';
+    saveStore.update((d) => (d.flags[flag] ? d : { ...d, flags: { ...d.flags, [flag]: true } }));
     setHowTo(false);
   };
 
@@ -388,7 +393,7 @@ function Game({ level, mode }: { level: number; mode: Mode }) {
           </div>
         </Dialog>
       )}
-      {howTo && <HowToPlay onDone={closeHowTo} />}
+      {howTo && <HowToPlay mode={mode} onDone={closeHowTo} />}
     </div>
   );
 }

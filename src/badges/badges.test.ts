@@ -39,13 +39,20 @@ const badge = (id: string) => {
 };
 
 describe('badge catalogue (BG1, BG2)', () => {
-  it('has 24 badges in five groups with unique ids', () => {
-    expect(BADGES).toHaveLength(24);
-    expect(new Set(BADGES.map((b) => b.id)).size).toBe(24);
+  it('has 32 badges in six groups with unique ids (24 Classic, 8 Perspective)', () => {
+    expect(BADGES).toHaveLength(32);
+    expect(new Set(BADGES.map((b) => b.id)).size).toBe(32);
     const counts = Object.fromEntries(
       BADGE_GROUPS.map((g) => [g.id, BADGES.filter((b) => b.group === g.id).length]),
     );
-    expect(counts).toEqual({ tier: 4, mastery: 4, milestone: 6, skill: 6, score: 4 });
+    expect(counts).toEqual({
+      tier: 4,
+      mastery: 4,
+      milestone: 6,
+      skill: 6,
+      score: 4,
+      perspective: 8,
+    });
   });
 
   it('gives every badge a material, criteria and a known emblem', () => {

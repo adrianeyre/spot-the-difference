@@ -144,12 +144,64 @@ function withStars(base: Emblem): Emblem {
   ];
 }
 
+/**
+ * A viewfinder's four corner brackets, within the emblem's radius of about 34 (the corners sit
+ * at 24 √2 ≈ 34 from the centre): the mark of the Perspective badges (PRD 0002 PBG2).
+ */
+function viewfinder(): EmblemPart[] {
+  const h = 24;
+  const arm = 11;
+  const t = 4.5;
+  return [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1],
+  ].map(([sx, sy]) => {
+    const cx = 50 + sx! * h;
+    const cy = 50 + sy! * h;
+    // An L whose outer corner is (cx, cy), with its arms pointing back towards the centre.
+    const x1 = cx - sx! * arm;
+    const y1 = cy - sy! * arm;
+    const xi = cx - sx! * t;
+    const yi = cy - sy! * t;
+    return { d: `M${cx} ${cy} H${f(x1)} V${f(yi)} H${f(xi)} V${f(y1)} H${cx} Z` };
+  });
+}
+
+/** "<base>-view": the tier emblem, smaller, inside a viewfinder (Perspective tier completion). */
+function withView(base: Emblem): Emblem {
+  return [...viewfinder(), ...base.map((p) => ({ ...p, scale: 0.5 }))];
+}
+
+/**
+ * "<base>-view-stars": the viewfinder, the tier emblem raised a little and three small stars
+ * along the foot, between the lower brackets (Perspective tier mastery).
+ */
+function withViewStars(base: Emblem): Emblem {
+  return [
+    ...viewfinder(),
+    ...base.map((p) => ({ ...p, scale: 0.42, dy: -6 })),
+    { d: star(40, 67, 4.6) },
+    { d: star(50, 67, 5.2) },
+    { d: star(60, 67, 4.6) },
+  ];
+}
+
 export const EMBLEMS: Record<string, Emblem> = {
   ...BASE,
   'leaf-stars': withStars(BASE.leaf!),
   'pine-stars': withStars(BASE.pine!),
   'mountain-stars': withStars(BASE.mountain!),
   'flame-stars': withStars(BASE.flame!),
+  'leaf-view': withView(BASE.leaf!),
+  'pine-view': withView(BASE.pine!),
+  'mountain-view': withView(BASE.mountain!),
+  'flame-view': withView(BASE.flame!),
+  'leaf-view-stars': withViewStars(BASE.leaf!),
+  'pine-view-stars': withViewStars(BASE.pine!),
+  'mountain-view-stars': withViewStars(BASE.mountain!),
+  'flame-view-stars': withViewStars(BASE.flame!),
 };
 
 /** SVG transform for a part (scale about the centre, then offset). */

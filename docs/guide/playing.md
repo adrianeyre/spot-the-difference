@@ -35,8 +35,13 @@ Completing Classic level 10 unlocks **Perspective mode**: 200 more levels in whi
 - Rings always appear on the altered picture, at the difference's position in that picture.
 - Hints ring the difference in both pictures, each at its own position. The 10 hints are shared with Classic mode.
 - Perspective levels unlock one by one, and have their own best scores, stars and total score.
+- The first time you enter a Perspective level, a two-card **Perspective How to play** explains the change of angle, and that only real changes count, not things the camera hides or cuts off. You can reopen it from Settings.
 
-For now you start Perspective levels from the **Level list**.
+![The Perspective How to play: a find on the left is ringed where it stands on the right](../images/how-to-play-perspective.png)
+
+### Choosing a mode
+
+Home, the journey map and the Level list each have a **Classic / Perspective** switch. On Home, **Continue** opens the mode you played last and names it ("Continue: Perspective 12"); the switch changes which mode Continue and your points and stars refer to. The same choice carries to the map and the list, which then show that mode's stops, stars, current level and total score. After you complete a level, they show the mode you just played. Until you complete Classic level 10, Perspective is shown but locked, with "Complete Classic level 10 to unlock" beside it.
 
 ## Scoring and stars
 
@@ -77,7 +82,9 @@ On the journey map, the arrow keys pan, **+** and **−** zoom, and **Page Up** 
 
 Levels are chosen from a **3D journey map**: a winding path through four regions, one per tier (Sunny Meadows, Whispering Woods, Craggy Peaks and the Fire & Frost Wastes), where every level is a stop with its own named landmark. Your avatar walks to each new stop as you progress. Select a stop to see its stars and best score, and play it.
 
-The **Level list** (the **List** button on the map) offers exactly the same choices without 3D. It is grouped by tier and is fully keyboard and screen reader friendly.
+Both modes share the one map and its landmarks. The mode switch above it moves the stop states, stars, the current stop and your avatar to that mode's progress.
+
+The **Level list** (the **List** button on the map) offers exactly the same choices without 3D, with the same mode switch. It is grouped by tier and is fully keyboard and screen reader friendly.
 
 ## Your hero
 
@@ -91,7 +98,7 @@ The **avatar editor** lets you change it all later, across 12 categories: theme,
 
 ## Badges and progress
 
-Badges are permanent awards in four metals (Bronze, Silver, Gold, Platinum), in five groups:
+Badges are permanent awards in four metals (Bronze, Silver, Gold, Platinum), in six groups:
 
 | Group | Earned for |
 | --- | --- |
@@ -100,14 +107,17 @@ Badges are permanent awards in four metals (Bronze, Silver, Gold, Platinum), in 
 | Milestones | 1, 10, 25, 50, 100 and 200 levels completed |
 | Skill | No misses, fast finishes and clean streaks (Sharp Eye, Eagle Eye, Quicksilver, Flawless, Constellation, Steady Hand) |
 | Score | A total score of 10,000, 50,000, 150,000 and 300,000 |
+| Perspective | Completing every level in a tier, and three stars on every level in a tier, in Perspective mode |
 
-The **Progress** page shows your lifetime stats (total score, levels, stars, accuracy and play time) and every badge. Earned badges are in full colour with the date. Locked ones show what's needed and how close you are. Open a badge to turn the 3D medallion.
+The first five groups count Classic levels only. The Perspective badges count Perspective levels only. Your lifetime finds, misses and play time, and the Steady Hand badge's clean streak, count both modes.
+
+The **Progress** page shows your total score, levels and stars for each mode, your accuracy and play time across both, and every badge. Earned badges are in full colour with the date. Locked ones show what's needed and how close you are. Open a badge to turn the 3D medallion.
 
 ![Progress: stats and badges](../images/progress.png)
 
 ## Saving and privacy
 
-Progress is saved automatically in your browser's local storage, under the key `spot-the-difference/save`. Nothing is sent to a server, so there is no account. It also means progress doesn't move between browsers or devices. **Settings → Reset progress** clears it.
+Progress is saved automatically in your browser's local storage, under the key `spot-the-difference/save`. Nothing is sent to a server, so there is no account. It also means progress doesn't move between browsers or devices. **Settings → Reset progress** clears it, in both modes.
 
 ## Accessibility
 

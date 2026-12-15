@@ -1,10 +1,11 @@
-import { AvatarTile, BadgeTile, LevelsTile } from './tiles';
+import { AvatarTile, BadgeTile, LevelsTile, PerspectiveTile } from './tiles';
 import styles from './FeatureGrid.module.css';
 
 /**
  * The feature grid under Home's demo (stageshow bento.md, "hero and strip"): a wide levels
  * picture beside a stat, then a statement, a badge and the hero picker. Neighbours differ in
  * kind, copy is page type above each picture, and pictures are decorative: the copy says it.
+ * Last, across the full width, Perspective mode: one real level from both angles (PRD 0002 PX8).
  */
 export function FeatureGrid() {
   return (
@@ -49,6 +50,18 @@ export function FeatureGrid() {
         </div>
         <div className={styles.picture} aria-hidden="true">
           <AvatarTile />
+        </div>
+      </li>
+      <li className={[styles.tile, styles.wide].join(' ')} data-testid="perspective-tile">
+        <div className={styles.copy}>
+          <h3 className={styles.heading}>Perspective mode.</h3>
+          <p className={styles.body}>
+            Complete Classic level 10 to unlock 200 more levels, where the right-hand picture shows
+            the same scene from a different angle.
+          </p>
+        </div>
+        <div className={styles.picture} aria-hidden="true">
+          <PerspectiveTile />
         </div>
       </li>
     </ul>
