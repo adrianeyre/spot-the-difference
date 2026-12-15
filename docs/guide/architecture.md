@@ -39,5 +39,6 @@ A client-only single-page app: no backend, no account, no tracking.
 | [0011](../architectural-decision-record/0011-seo-metadata-and-generated-icons.md) | SEO metadata and generated icons |
 | [0012](../architectural-decision-record/0012-wcag-2-2-aa-conformance.md) | WCAG 2.2 AA conformance |
 | [0013](../architectural-decision-record/0013-stageshow-product-illustrations.md) | Stageshow product illustrations |
+| [0014](../architectural-decision-record/0014-perspective-mode-by-2-5d-reprojection.md) | Perspective mode by 2.5D reprojection |
 
-The product requirements are in the [PRD](../product-requirements-document/0001-spot-the-difference.md), and the project's vocabulary is in the [Glossary](../../GLOSSARY.md).
+The product requirements are in the [PRD](../product-requirements-document/0001-spot-the-difference.md) and its [Perspective mode extension](../product-requirements-document/0002-perspective-mode.md), and the project's vocabulary is in the [Glossary](../../GLOSSARY.md).
