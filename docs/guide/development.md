@@ -65,7 +65,7 @@ macOS and Linux:
 
 ```sh
 pnpm build
-docker run --rm -v "$PWD":/work -v /work/node_modules -w /work mcr.microsoft.com/playwright:v1.65.2-noble \
+docker run --rm -v "$PWD":/work -v /work/node_modules -w /work mcr.microsoft.com/playwright:v1.66.0-noble \
   sh -c "npm i -g --force corepack@latest && corepack enable && pnpm install --frozen-lockfile && pnpm e2e --grep @visual --update-snapshots"
 ```
 
@@ -73,7 +73,7 @@ Windows (PowerShell, with Docker Desktop):
 
 ```powershell
 pnpm build
-docker run --rm -v "${PWD}:/work" -v /work/node_modules -w /work mcr.microsoft.com/playwright:v1.65.2-noble `
+docker run --rm -v "${PWD}:/work" -v /work/node_modules -w /work mcr.microsoft.com/playwright:v1.66.0-noble `
   sh -c "npm i -g --force corepack@latest && corepack enable && pnpm install --frozen-lockfile && pnpm e2e --grep @visual --update-snapshots"
 ```
 
