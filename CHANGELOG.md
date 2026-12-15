@@ -1,3 +1,9 @@
+## [1.3.0](https://github.com/adrianeyre/spot-the-difference/compare/v1.2.0...v1.3.0) (2026-12-15)
+
+### Features
+
+* Perspective mode screens: mode switch, How to play, badges and showcase ([af7d1c4](https://github.com/adrianeyre/spot-the-difference/commit/af7d1c4d1d79aa1712322b3835033422ebba011f)), closes [#16](https://github.com/adrianeyre/spot-the-difference/issues/16) [#17](https://github.com/adrianeyre/spot-the-difference/issues/17) [#18](https://github.com/adrianeyre/spot-the-difference/issues/18) [#19](https://github.com/adrianeyre/spot-the-difference/issues/19)
+
 ## [1.2.0](https://github.com/adrianeyre/spot-the-difference/compare/v1.1.0...v1.2.0) (2026-12-15)
 
 ### Features
