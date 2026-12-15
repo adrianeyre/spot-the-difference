@@ -9,9 +9,9 @@ const { version } = JSON.parse(readFileSync(new URL('package.json', import.meta.
   version: string;
 };
 
-// The site is served from https://adrianeyre.github.io/spot-the-difference/ (PRD N6, ADR-0004).
+// The site is served from the root of https://spot-the-difference.adrianeyre.co.uk/ (PRD N6, ADR-0004).
 export default defineConfig({
-  base: '/spot-the-difference/',
+  base: '/',
   plugins: [react(), chunkReport()],
   define: { __APP_VERSION__: JSON.stringify(version) },
   build: {

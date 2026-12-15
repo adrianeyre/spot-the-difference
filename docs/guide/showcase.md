@@ -29,7 +29,7 @@ Each demo renders on its own at `#/dev/showcase/<name>`:
 | `howto-1` to `howto-3` | The three How to play cards |
 | `not-found` | The Page not found picture |
 
-That page is the one to film with the skill's `scripts/film.mjs --gate`. For example, with `pnpm dev` running, open http://localhost:5173/spot-the-difference/#/dev/showcase/gameplay.
+That page is the one to film with the skill's `scripts/film.mjs --gate`. For example, with `pnpm dev` running, open http://localhost:5173/#/dev/showcase/gameplay.
 
 ## Motion and accessibility
 

@@ -161,7 +161,7 @@ export default function GameplayDemo({ live = true }: { live?: boolean }) {
               </Phone>
             ) : (
               <Window
-                url="adrianeyre.github.io/spot-the-difference/#/play/4"
+                url="spot-the-difference.adrianeyre.co.uk/#/play/4"
                 urlShape="pill"
                 className="sd-play__window"
               >

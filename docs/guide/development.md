@@ -6,9 +6,9 @@ Everything for working on the code. To set up first, see [Getting started](getti
 
 | Script | What it does |
 | --- | --- |
-| `pnpm dev` | Dev server at http://localhost:5173/spot-the-difference/ |
+| `pnpm dev` | Dev server at http://localhost:5173/ |
 | `pnpm build` | Type-check, then build to `dist/` |
-| `pnpm preview` | Serve `dist/` under the real `/spot-the-difference/` base path, at http://localhost:4173/spot-the-difference/ |
+| `pnpm preview` | Serve `dist/` as it is deployed, at http://localhost:4173/ |
 | `pnpm lint` | ESLint and Prettier check |
 | `pnpm format` | Format everything with Prettier |
 | `pnpm typecheck` | TypeScript (strict) |
@@ -53,7 +53,7 @@ Routes are hash-based: `#/`, `#/play/<n>`, `#/complete/<n>`, `#/map`, `#/levels`
 ## Tests
 
 - **Unit tests** (`pnpm test`, Vitest with jsdom) live next to the code as `*.test.ts(x)`. They cover the generator, which snapshots all 200 levels, plus scoring, hints, persistence, badges, the avatar catalogue and the screens.
-- **End-to-end tests** (`pnpm e2e`, Playwright) run against the production build served by `vite preview` under the real base path, so missing assets (404s) are caught too. Every test runs twice: once in a `desktop` project (1280×800) and once in a `phone` project (Pixel 7).
+- **End-to-end tests** (`pnpm e2e`, Playwright) run against the production build served by `vite preview` exactly as deployed, so missing assets (404s) are caught too. They use port 4173; if another local server already holds it, set `E2E_PORT` (for example `E2E_PORT=4391 pnpm e2e`). Every test runs twice: once in a `desktop` project (1280×800) and once in a `phone` project (Pixel 7).
 - **Accessibility tests** are part of e2e. `e2e/a11y.spec.ts` runs axe-core with the WCAG 2.2 A/AA rules on every screen and expects zero violations. `e2e/reduced-motion.spec.ts` proves nothing moves under `prefers-reduced-motion`. `e2e/site.spec.ts` covers the footer dialogs, keyboard play and the sticky footer. See [`docs/accessibility-audit-v1.md`](../accessibility-audit-v1.md).
 - **Cross-browser checks** are opt-in: `pnpm exec playwright install firefox webkit`, then `CROSS_BROWSER=1 pnpm e2e --project=webkit --project=iphone --project=firefox`.
 

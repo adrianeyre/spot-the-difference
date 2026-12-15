@@ -19,7 +19,7 @@ When the release finishes, [`deploy.yml`](../../.github/workflows/deploy.yml) bu
 
 In the repository settings, **Pages → Source** must be set to **GitHub Actions**.
 
-The live site is **https://adrianeyre.github.io/spot-the-difference/**. It is a static single-page app under the `/spot-the-difference/` base path, with hash routing, so GitHub Pages needs no server rewrites.
+The live site is **https://spot-the-difference.adrianeyre.co.uk/**. It is a static single-page app served from the root of a custom domain on GitHub Pages, with hash routing, so GitHub Pages needs no server rewrites.
 
 ## Continuous integration
 

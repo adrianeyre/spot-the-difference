@@ -1,11 +1,11 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = 4173;
-const BASE = `http://localhost:${PORT}/spot-the-difference/`;
+// Override with E2E_PORT when another local server already holds 4173.
+const PORT = Number(process.env.E2E_PORT ?? 4173);
+const BASE = `http://localhost:${PORT}/`;
 
 /**
- * End-to-end tests run against the production build served by `vite preview` under the real
- * GitHub Pages base path, so missing assets (404s) are caught too.
+ * End-to-end tests run against the production build served by `vite preview` as deployed, so missing assets (404s) are caught too.
  *
  * Visual (screenshot) tests are tagged @visual; their baselines are platform-specific and are
  * generated on Linux in CI's Playwright container (see docs/guide/development.md), so other platforms skip them.
