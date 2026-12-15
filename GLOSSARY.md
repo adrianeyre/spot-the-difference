@@ -60,6 +60,10 @@ _Avoid_: Right picture, modified image, copy
 A single localised change to the scene between the Original and Altered images that the player must find. A change caused only by the view (an object cropped, hidden or shifted by the camera) is never a difference.
 _Avoid_: Change, spot, mistake
 
+**Difference kind**:
+The sort of change a difference makes, such as an object added or removed, a colour, material or shape changed, or lighting changed. Kinds are introduced one at a time as difficulty rises, and some can be seen only from certain views.
+_Avoid_: Difference type, change type, category
+
 **Hit area**:
 The region of an image within which a click counts as locating a particular difference; in Perspective mode each image has its own.
 _Avoid_: Hitbox, target
