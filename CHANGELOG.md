@@ -1,3 +1,9 @@
+## [1.2.0](https://github.com/adrianeyre/spot-the-difference/compare/v1.1.0...v1.2.0) (2026-12-15)
+
+### Features
+
+* add Perspective mode: 200 levels seen from a shifted view ([a457568](https://github.com/adrianeyre/spot-the-difference/commit/a4575682c0c11f6d9483298ef8e7cd6ee0e9e585)), closes [#20](https://github.com/adrianeyre/spot-the-difference/issues/20) [#12](https://github.com/adrianeyre/spot-the-difference/issues/12) [#13](https://github.com/adrianeyre/spot-the-difference/issues/13) [#14](https://github.com/adrianeyre/spot-the-difference/issues/14) [#15](https://github.com/adrianeyre/spot-the-difference/issues/15)
+
 ## [1.1.0](https://github.com/adrianeyre/spot-the-difference/compare/v1.0.1...v1.1.0) (2026-12-15)
 
 ### Features
