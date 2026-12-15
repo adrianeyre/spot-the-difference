@@ -1,5 +1,7 @@
-import { lazy, Suspense } from 'react';
-import { useRoute } from './router/router';
+import { lazy, Suspense, useEffect } from 'react';
+import { navigate, redirectFor, routeMode, useRoute, type Route } from './router/router';
+import { useSave } from './state/save';
+import { isModeUnlocked, isPlayable } from './progress/progression';
 import HomeScreen from './screens/HomeScreen';
 import { StorageNotice } from './components/StorageNotice';
 import { Loading } from './components/Loading';
@@ -19,50 +21,69 @@ const NotFoundScreen = lazy(() => import('./screens/NotFoundScreen'));
 const LandmarkPreview = lazy(() => import('./map/landmarks/LandmarkPreview'));
 const AvatarPreview = lazy(() => import('./three/avatar/AvatarPreview'));
 const ShowcasePreview = lazy(() => import('./showcase/ShowcasePreview'));
+const ViewsPreview = lazy(() => import('./scene/ViewsPreview'));
+
+/** Sends the player on (replacing the history entry), e.g. from a locked Perspective level. */
+function Redirect({ to }: { to: Route }) {
+  useEffect(() => navigate(to, { replace: true }), [to]);
+  return <Loading />;
+}
 
 export function App() {
   const route = useRoute();
+  const save = useSave();
+  const redirect = redirectFor(
+    route,
+    (level, mode) => isPlayable(save, level, mode),
+    (mode) => isModeUnlocked(save, mode),
+  );
   let screen;
-  switch (route.name) {
-    case 'home':
-      screen = <HomeScreen />;
-      break;
-    case 'map':
-      screen = <MapScreen />;
-      break;
-    case 'levels':
-      screen = <LevelListScreen />;
-      break;
-    case 'play':
-      screen = <GameScreen level={route.level} />;
-      break;
-    case 'complete':
-      screen = <LevelCompleteScreen level={route.level} />;
-      break;
-    case 'progress':
-      screen = <ProgressScreen />;
-      break;
-    case 'hero':
-      screen = <HeroScreen next={route.next} />;
-      break;
-    case 'avatar':
-      screen = <AvatarEditorScreen next={route.next} />;
-      break;
-    case 'settings':
-      screen = <SettingsScreen />;
-      break;
-    case 'dev-landmark':
-      screen = <LandmarkPreview level={route.level} />;
-      break;
-    case 'dev-avatar':
-      screen = <AvatarPreview ids={route.ids} animation={route.animation} />;
-      break;
-    case 'dev-showcase':
-      screen = <ShowcasePreview demo={route.demo} />;
-      break;
-    default:
-      screen = <NotFoundScreen />;
-  }
+  if (redirect) {
+    screen = <Redirect to={redirect} />;
+  } else
+    switch (route.name) {
+      case 'home':
+        screen = <HomeScreen />;
+        break;
+      case 'map':
+        screen = <MapScreen />;
+        break;
+      case 'levels':
+        screen = <LevelListScreen />;
+        break;
+      case 'play':
+        screen = <GameScreen level={route.level} mode={routeMode(route)} />;
+        break;
+      case 'complete':
+        screen = <LevelCompleteScreen level={route.level} mode={routeMode(route)} />;
+        break;
+      case 'progress':
+        screen = <ProgressScreen />;
+        break;
+      case 'hero':
+        screen = <HeroScreen next={route.next} />;
+        break;
+      case 'avatar':
+        screen = <AvatarEditorScreen next={route.next} />;
+        break;
+      case 'settings':
+        screen = <SettingsScreen />;
+        break;
+      case 'dev-landmark':
+        screen = <LandmarkPreview level={route.level} />;
+        break;
+      case 'dev-avatar':
+        screen = <AvatarPreview ids={route.ids} animation={route.animation} />;
+        break;
+      case 'dev-showcase':
+        screen = <ShowcasePreview demo={route.demo} />;
+        break;
+      case 'dev-views':
+        screen = <ViewsPreview mode={route.mode} level={route.level} />;
+        break;
+      default:
+        screen = <NotFoundScreen />;
+    }
   return (
     <>
       <a
@@ -83,7 +104,9 @@ export function App() {
       <Suspense fallback={<Loading />}>{screen}</Suspense>
       <StorageNotice />
       {/* The developer-only landmark preview is screenshot-tested full-screen, without it. */}
-      {route.name !== 'dev-landmark' && route.name !== 'dev-showcase' && <SiteFooter />}
+      {route.name !== 'dev-landmark' &&
+        route.name !== 'dev-showcase' &&
+        route.name !== 'dev-views' && <SiteFooter />}
     </>
   );
 }

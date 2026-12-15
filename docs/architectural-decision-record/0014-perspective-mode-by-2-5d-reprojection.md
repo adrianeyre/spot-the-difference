@@ -22,4 +22,5 @@ Because the two images no longer line up, a **difference** has a **hit area per 
 - Sky and backdrop elements need a parallax rule of their own (distant layers move less than the ground), owned by each theme's backdrop renderer.
 - The level model gains a per-view description: the Altered image's camera and per-view hit areas. Classic levels use the same model with an identity view, so Classic output must stay **byte-identical**. The snapshot tests (ADR-0003) enforce this.
 - Board code that relies on "the same point on either image is the same place" (PRD B4) has to read hit areas per image. That includes hit testing, hint rings and miss placement.
+- The reprojection and the per-view invariants run when a level is generated, so they are on the Game screen's start-up path. Its JS budget (`scripts/check-bundle.mjs`) rose from 410 to 425 KiB.
 - If photographic or truly 3D scenes are ever wanted, this decision would be superseded along with ADR-0001.

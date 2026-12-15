@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 1,
+  "generatorVersion": 1,
+  "highestUnlocked": 12,
+  "levels": {
+    "1": {
+      "completed": true,
+      "bestScore": 1300,
+      "stars": 3,
+      "fingerprint": "1352a1f771a1f7",
+      "fewestMisses": 0,
+      "fastestSeconds": 14.2
+    },
+    "2": {
+      "completed": true,
+      "bestScore": 1180,
+      "stars": 3,
+      "fingerprint": "1b34dec61743dd",
+      "fewestMisses": 0,
+      "fastestSeconds": 21.6
+    },
+    "3": {
+      "completed": true,
+      "bestScore": 905,
+      "stars": 2,
+      "fingerprint": "05f5212487de31",
+      "fewestMisses": 1,
+      "fastestSeconds": 38.4
+    },
+    "4": {
+      "completed": true,
+      "bestScore": 1010,
+      "stars": 2,
+      "fingerprint": "1dd1e515599d5c",
+      "fewestMisses": 2,
+      "fastestSeconds": 30.1
+    },
+    "5": {
+      "completed": true,
+      "bestScore": 640,
+      "stars": 1,
+      "fingerprint": "192f2a8f6af593",
+      "fewestMisses": 4,
+      "fastestSeconds": 58.9
+    },
+    "6": {
+      "completed": true,
+      "bestScore": 1240,
+      "stars": 3,
+      "fingerprint": "09f3b8bdeef695",
+      "fewestMisses": 0,
+      "fastestSeconds": 19.7
+    },
+    "7": {
+      "completed": true,
+      "bestScore": 1095,
+      "stars": 3,
+      "fingerprint": "065da9ee163e2e",
+      "fewestMisses": 0,
+      "fastestSeconds": 33.0
+    },
+    "8": {
+      "completed": true,
+      "bestScore": 860,
+      "stars": 2,
+      "fingerprint": "179c0dbdd6ad66",
+      "fewestMisses": 1,
+      "fastestSeconds": 47.5
+    },
+    "9": {
+      "completed": true,
+      "bestScore": 1150,
+      "stars": 3,
+      "fingerprint": "1163651514d4a4",
+      "fewestMisses": 0,
+      "fastestSeconds": 26.8
+    },
+    "10": {
+      "completed": true,
+      "bestScore": 990,
+      "stars": 2,
+      "fingerprint": "04248ada1f938f",
+      "fewestMisses": 1,
+      "fastestSeconds": 41.2
+    },
+    "11": {
+      "completed": true,
+      "bestScore": 1205,
+      "stars": 3,
+      "fingerprint": "0c150dd3517641",
+      "fewestMisses": 0,
+      "fastestSeconds": 29.3
+    }
+  },
+  "badges": {
+    "milestone-1": { "earnedAt": "2026-11-02T18:04:11.512Z", "seen": true },
+    "milestone-10": { "earnedAt": "2026-11-09T19:41:57.006Z", "seen": true },
+    "skill-perfect": { "earnedAt": "2026-11-02T18:04:11.512Z", "seen": true }
+  },
+  "stats": {
+    "finds": 49,
+    "misses": 12,
+    "playTimeMs": 512340,
+    "completions": 13,
+    "perfectLevels": 6,
+    "cleanStreak": 1,
+    "cleanStreakBest": 2
+  },
+  "recent": [
+    { "level": 1, "misses": 0, "stars": 3 },
+    { "level": 2, "misses": 0, "stars": 3 },
+    { "level": 3, "misses": 1, "stars": 2 },
+    { "level": 4, "misses": 2, "stars": 2 },
+    { "level": 5, "misses": 4, "stars": 1 },
+    { "level": 6, "misses": 0, "stars": 3 },
+    { "level": 7, "misses": 0, "stars": 3 },
+    { "level": 8, "misses": 1, "stars": 2 },
+    { "level": 9, "misses": 0, "stars": 3 },
+    { "level": 10, "misses": 1, "stars": 2 },
+    { "level": 3, "misses": 3, "stars": 1 },
+    { "level": 5, "misses": 5, "stars": 1 },
+    { "level": 11, "misses": 0, "stars": 3 }
+  ],
+  "settings": { "muted": true },
+  "flags": { "howToPlaySeen": true },
+  "avatar": {
+    "version": 1,
+    "options": { "theme": "theme-explorer", "hat": "hat-bucket", "pet": "pet-dog" }
+  },
+  "hintsUsed": 3
+}

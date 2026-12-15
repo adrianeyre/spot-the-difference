@@ -6,7 +6,6 @@ import {
   VIEW_WIDTH,
 } from './constants';
 import { luminanceDelta, shiftLuminance } from './color';
-import { progressOf } from './difficulty';
 import {
   effectiveHitArea,
   hitAreaFor,
@@ -28,6 +27,7 @@ import {
   type Layout,
 } from './scene';
 import { THEMES } from './themes';
+import { cameraFor, isIdentityView, placeObject, visibleShare, type View } from './view';
 import type { ObjectKindDef } from './themes/types';
 import {
   DIFFERENCE_TYPES,
@@ -95,12 +95,21 @@ export function visibleFraction(
   return seen / (N * N);
 }
 
-/** Applies differences to the Original scene to produce the Altered scene (PRD L6–L10). */
+/**
+ * Applies differences to the Original scene to produce the Altered scene (PRD L6–L10).
+ *
+ * With a shifted `view` (Perspective mode, PRD 0002 V6, V7, ADR-0014) every difference must also
+ * work in the Altered image's view: its object at least 70% visible there (not cropped by the
+ * frame or hidden behind nearer things), at least the minimum size, and with a hit area that
+ * doesn't overlap another's in that view. Each difference then records its Altered-view bounds
+ * and hit area. Without a view the result is exactly the Classic one.
+ */
 export function applyDifferences(
   original: Scene,
   layout: Layout,
   params: LevelParams,
   rng: Rng,
+  view?: View,
 ): { altered: Scene; differences: Difference[] } {
   const theme = THEMES[original.theme];
   const kinds = new Map(theme.kinds.map((k) => [k.id, k]));
@@ -125,7 +134,55 @@ export function applyDifferences(
     return r;
   };
 
-  const t = progressOf(params.level);
+  const t = params.progress;
+  const cam = view && !isIdentityView(view) ? cameraFor(original.theme, view) : null;
+  /** An object's place in the Altered view (null if behind the camera). */
+  const placed = new WeakMap<SceneObject, (SceneObject & { depth: number }) | null>();
+  const inAltered = (o: SceneObject) => {
+    let p = placed.get(o);
+    if (p === undefined) placed.set(o, (p = placeObject(cam!, o, kindOf(o))));
+    return p;
+  };
+  const altBodies = new WeakMap<SceneObject, Rect>();
+  /** Body of `o` in the Altered view. */
+  const altBody = (o: SceneObject) => {
+    let r = altBodies.get(o);
+    if (!r) {
+      const p = inAltered(o);
+      r = p ? bodyOf(p, kindOf(o), isSky(o)) : { x: -1e6, y: -1e6, w: 0, h: 0 };
+      altBodies.set(o, r);
+    }
+    return r;
+  };
+  /** Bounds of `o` in the Altered view, or null if it isn't fully in the frame there. */
+  const altBounds = (o: SceneObject): Rect | null => {
+    const p = inAltered(o);
+    if (!p) return null;
+    const r = objectBounds(p);
+    return inView(r) ? r : null;
+  };
+  /**
+   * Is `o` at least MIN_VISIBLE visible in the Altered view, among `list` (the Altered scene;
+   * `o`'s own id is skipped, so a replacement needs no copied list)?
+   */
+  const clearInAlteredView = (o: SceneObject, list: Iterable<SceneObject>) => {
+    const p = inAltered(o);
+    if (!p || !altBounds(o)) return false;
+    const body = altBody(o);
+    const front: Rect[] = [];
+    for (const other of list) {
+      if (other.id === o.id) continue;
+      const q = inAltered(other);
+      if (!q) continue;
+      const nearer = q.depth < p.depth || (q.depth === p.depth && drawOrder(other, o) > 0);
+      if (!nearer) continue;
+      const b = altBody(other);
+      if (rectsOverlap(b, body)) front.push(b);
+    }
+    return visibleShare(body, front) >= MIN_VISIBLE;
+  };
+  const altGuards: Rect[] = [];
+  const originalById = new Map(original.objects.map((o) => [o.id, o]));
   const minUnits = params.minDifferenceFraction * VIEW_WIDTH;
   const altered = new Map<number, SceneObject>(original.objects.map((o) => [o.id, o]));
   const used = new Set<number>();
@@ -167,14 +224,31 @@ export function applyDifferences(
         clearInOriginal.set(o.id, clear);
       }
       ok = clear && visibleIn(o, 'altered');
+      // Perspective: the object must also be clear in the Altered image's view (V6).
+      if (ok && cam) ok = clearInAlteredView(altered.get(o.id) ?? o, altered.values());
       eligible.set(o.id, ok);
     }
     return ok;
   };
 
+  /**
+   * Perspective: is there still room for a difference on `o` in both views? Checked before
+   * picking, because with fewer objects clear in both views a blind pick keeps landing beside an
+   * earlier difference.
+   */
+  const hasRoom = (o: SceneObject) => {
+    if (!cam) return true;
+    const own = guardArea(hitAreaFor(objectBounds(o)));
+    if (guards.some((g) => rectsOverlap(g, own))) return false;
+    const alt = altBounds(o);
+    if (!alt) return false;
+    const altOwn = guardArea(hitAreaFor(alt));
+    return !altGuards.some((g) => rectsOverlap(g, altOwn));
+  };
+
   const pickTarget = (filter: (o: SceneObject) => boolean): SceneObject | null => {
     const options = original.objects.filter(
-      (o) => !used.has(o.id) && o.size >= minUnits && filter(o) && isEligible(o),
+      (o) => !used.has(o.id) && o.size >= minUnits && filter(o) && isEligible(o) && hasRoom(o),
     );
     return options.length ? rng.weighted(options, targetWeight) : null;
   };
@@ -189,6 +263,7 @@ export function applyDifferences(
     const after = objectBounds(replacement);
     if (moved && (!inView(after) || crowded(replacement))) return null;
     if (!visibleIn(replacement, 'altered')) return null;
+    if (cam && !clearInAlteredView(replacement, altered.values())) return null;
     // Keep painter's order: a resized or moved object must not jump in front of a neighbour.
     return {
       type,
@@ -224,6 +299,9 @@ export function applyDifferences(
         if (!at) return null;
         const obj = makeObject(rng, kind, at, id);
         if (!inView(objectBounds(obj)) || !visibleIn(obj, 'altered')) return null;
+        // Perspective: clear in the Altered view, and where it would stand in the Original (V6).
+        if (cam && (!clearInAlteredView(obj, altered.values()) || !visibleIn(obj, 'original')))
+          return null;
         return { type, objectId: id, replacement: obj, added: true, bounds: objectBounds(obj) };
       }
       case 'swapped': {
@@ -261,6 +339,7 @@ export function applyDifferences(
           ) < MIN_VISIBLE
         )
           return null;
+        if (cam && !clearInAlteredView(replacement, altered.values())) return null;
         return {
           type,
           objectId: o.id,
@@ -350,6 +429,23 @@ export function applyDifferences(
       const hitArea = hitAreaFor(bounds);
       const guard = guardArea(hitArea);
       if (guards.some((g) => rectsOverlap(g, guard))) continue;
+      // Perspective: the same rules in the Altered view (V7).
+      let alteredView: { bounds: Rect; hitArea: Rect } | undefined;
+      let altGuard: Rect | undefined;
+      if (cam) {
+        const before = originalById.get(c.objectId);
+        const parts = [before, c.replacement ?? undefined].filter(
+          (o): o is SceneObject => o !== undefined,
+        );
+        const rects = parts.map(altBounds);
+        if (rects.some((r) => r === null)) continue;
+        const altB = roundRect((rects as Rect[]).reduce(union));
+        if (altB.w < minUnits || altB.h < minUnits) continue;
+        const altHit = hitAreaFor(altB);
+        altGuard = guardArea(altHit);
+        if (altGuards.some((g) => rectsOverlap(g, altGuard!))) continue;
+        alteredView = { bounds: altB, hitArea: altHit };
+      }
       const previous = altered.get(c.objectId);
       if (c.replacement) altered.set(c.objectId, c.replacement);
       else altered.delete(c.objectId);
@@ -357,7 +453,13 @@ export function applyDifferences(
       const list = [...altered.values()];
       const hides = differences.some((d) => {
         const o = altered.get(d.objectId);
-        return o !== undefined && visibleFraction(o, list, body) < MIN_VISIBLE;
+        if (o === undefined) {
+          // Perspective: where a removed object stood must stay clear in the Altered view too.
+          const gone = cam ? originalById.get(d.objectId) : undefined;
+          return gone !== undefined && !clearInAlteredView(gone, list);
+        }
+        if (visibleFraction(o, list, body) < MIN_VISIBLE) return true;
+        return cam !== null && !clearInAlteredView(o, list);
       });
       if (hides) {
         if (previous) altered.set(c.objectId, previous);
@@ -366,6 +468,7 @@ export function applyDifferences(
       }
       eligible = new Map();
       guards.push(guard);
+      if (altGuard) altGuards.push(altGuard);
       used.add(c.objectId);
       differences.push({
         id: differences.length,
@@ -373,6 +476,7 @@ export function applyDifferences(
         objectId: c.objectId,
         bounds,
         hitArea,
+        ...(alteredView ? { altered: alteredView } : {}),
       });
       done = true;
     }

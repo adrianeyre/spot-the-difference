@@ -15,6 +15,7 @@ import { setLastAttempt, setPendingWalk } from '../state/session';
 import { evaluateBadges } from '../badges/badges';
 import { hintsLeft, hintTarget, spendHint } from '../game/hints';
 import { navigate } from '../router/router';
+import type { Mode } from '../generator/types';
 import { Dialog } from '../components/Dialog';
 import { Button, LinkButton } from '../components/Button';
 import { Icon } from '../components/Icon';
@@ -25,9 +26,10 @@ import { loadThemeArt, useThemeArt } from '../scene/themes';
 import { useArrivalFocus } from '../components/useArrivalFocus';
 import styles from './GameScreen.module.css';
 
-export default function GameScreen({ level }: { level: number }) {
+export default function GameScreen({ level, mode = 'classic' }: { level: number; mode?: Mode }) {
   const save = useSave();
-  if (!isPlayable(save, level)) {
+  // A locked Perspective level never gets here: the app sends it to the map (PRD 0002 M5).
+  if (!isPlayable(save, level, mode)) {
     const valid = Number.isInteger(level) && level >= 1 && level <= LEVEL_COUNT;
     return (
       <Screen
@@ -48,7 +50,7 @@ export default function GameScreen({ level }: { level: number }) {
     );
   }
   if (!save.avatar) return <ChooseHeroFirst level={level} />;
-  return <ThemedGame key={level} level={level} />;
+  return <ThemedGame key={`${mode}/${level}`} level={level} mode={mode} />;
 }
 
 /** A hero must be chosen before any level starts (AV4): Play → hero selection → How to play. */
@@ -58,7 +60,7 @@ function ChooseHeroFirst({ level }: { level: number }) {
 }
 
 /** Loads the level's theme art (code-split per theme) before the game, and its timer, start. */
-function ThemedGame({ level }: { level: number }) {
+function ThemedGame({ level, mode }: { level: number; mode: Mode }) {
   const { art, error } = useThemeArt(themeOf(level));
   useEffect(() => {
     // Warm the next level's theme so moving on is instant.
@@ -77,16 +79,16 @@ function ThemedGame({ level }: { level: number }) {
     );
   }
   if (!art) return <Loading label={`Loading level ${level}`} />;
-  return <Game level={level} />;
+  return <Game level={level} mode={mode} />;
 }
 
-function Game({ level }: { level: number }) {
+function Game({ level, mode }: { level: number; mode: Mode }) {
   const data = useMemo(() => {
     performance.mark(`level-${level}-generate-start`);
-    const generated = generateLevel(level);
+    const generated = generateLevel(mode, level);
     performance.mark(`level-${level}-generate-end`);
     return generated;
-  }, [level]);
+  }, [level, mode]);
   const save = useSave();
   const [found, setFound] = useState<ReadonlySet<number>>(() => new Set());
   const [misses, setMisses] = useState(0);
@@ -94,8 +96,9 @@ function Game({ level }: { level: number }) {
   const [hinted, setHinted] = useState<number | null>(null);
   const hintRef = useRef<() => void>(() => {});
   const [menuOpen, setMenuOpen] = useState(false);
+  // The Classic How to play comes before Classic level 1 only (HP1).
   const [howTo, setHowTo] = useState(
-    () => level === 1 && !saveStore.getSnapshot().flags.howToPlaySeen,
+    () => mode === 'classic' && level === 1 && !saveStore.getSnapshot().flags.howToPlaySeen,
   );
   const [complete, setComplete] = useState(false);
   // What the HUD's live region says after each find, miss and completion (WCAG 4.1.3).
@@ -108,9 +111,9 @@ function Game({ level }: { level: number }) {
   useArrivalFocus(main);
 
   useEffect(() => {
-    document.title = `Level ${level} · Spot the Difference`;
-    saveStore.revalidateLevel(level);
-  }, [level]);
+    document.title = `${mode === 'perspective' ? 'Perspective level' : 'Level'} ${level} · Spot the Difference`;
+    saveStore.revalidateLevel(level, mode);
+  }, [level, mode]);
 
   // Measure generation + first render (N4); exposed for the performance e2e test.
   useLayoutEffect(() => {
@@ -208,11 +211,13 @@ function Game({ level }: { level: number }) {
         result,
         data.fingerprint,
         elapsedMs,
+        mode,
       );
       // Badge criteria are evaluated after every completion (BG7).
       const badges = evaluateBadges(outcome.save);
       saveStore.update(() => badges.save);
       setLastAttempt({
+        mode,
         level,
         result,
         newBest: outcome.newBest,
@@ -220,13 +225,23 @@ function Game({ level }: { level: number }) {
         unlocked: outcome.unlocked,
         newBadges: badges.newlyEarned,
       });
-      if (outcome.unlocked !== null) setPendingWalk(level, outcome.unlocked);
+      // The journey map shows Classic progress (until it has a mode switch), so only a Classic
+      // unlock walks the avatar on.
+      if (outcome.unlocked !== null && mode === 'classic') setPendingWalk(level, outcome.unlocked);
       setComplete(true);
       setAnnouncement(`All ${allFound} differences found. Level complete!`);
       play('complete');
-      window.setTimeout(() => navigate({ name: 'complete', level }), 900);
+      window.setTimeout(
+        () =>
+          navigate(
+            mode === 'perspective'
+              ? { name: 'complete', level, mode }
+              : { name: 'complete', level },
+          ),
+        900,
+      );
     },
-    [data, level],
+    [data, level, mode],
   );
 
   const onClick = useCallback(
@@ -310,6 +325,7 @@ function Game({ level }: { level: number }) {
   return (
     <div className={styles.game}>
       <Hud
+        mode={mode}
         level={level}
         tierName={tierName(data.tier)}
         found={found.size}
@@ -323,7 +339,9 @@ function Game({ level }: { level: number }) {
         announcement={announcement}
       />
       <main id="main" ref={main} tabIndex={-1} className={styles.main}>
-        <h1 className="visually-hidden">Level {level}: find the differences</h1>
+        <h1 className="visually-hidden">
+          {mode === 'perspective' ? 'Perspective level' : 'Level'} {level}: find the differences
+        </h1>
         <Board
           level={data}
           found={found}

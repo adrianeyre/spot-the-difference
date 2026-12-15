@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import type { Mode } from '../generator/types';
 
 /**
  * Hash-based routing (ADR-0004): GitHub Pages can't rewrite URLs, so every route lives after `#`.
@@ -8,8 +9,12 @@ export type Route =
   | { name: 'home' }
   | { name: 'map' }
   | { name: 'levels' }
-  | { name: 'play'; level: number }
-  | { name: 'complete'; level: number }
+  /**
+   * A level, and its Level Complete screen. Classic keeps `#/play/N` and `#/complete/N`, so
+   * existing links still work; Perspective mode is `#/perspective/play/N` (PRD 0002 M5).
+   */
+  | { name: 'play'; level: number; mode?: 'perspective' }
+  | { name: 'complete'; level: number; mode?: 'perspective' }
   | { name: 'progress' }
   /** Hero selection; `next` is the level to start once a hero is chosen (AV4). */
   | { name: 'hero'; next?: number }
@@ -22,6 +27,8 @@ export type Route =
   | { name: 'dev-avatar'; ids: string; animation: string }
   /** Developer-only: renders one Stageshow demo alone, for filming and screenshot tests. */
   | { name: 'dev-showcase'; demo: string }
+  /** Developer-only: one level's scene in several views side by side (ADR-0014). */
+  | { name: 'dev-views'; mode: Mode; level: number }
   | { name: 'not-found'; path: string };
 
 export function parseHash(hash: string): Route {
@@ -40,6 +47,12 @@ export function parseHash(hash: string): Route {
       return Number.isInteger(level) ? { name: 'play', level } : { name: 'not-found', path };
     case 'complete':
       return Number.isInteger(level) ? { name: 'complete', level } : { name: 'not-found', path };
+    case 'perspective': {
+      const [, screen, n] = parts;
+      if ((screen === 'play' || screen === 'complete') && n !== undefined && /^\d+$/.test(n))
+        return { name: screen, level: Number(n), mode: 'perspective' };
+      return { name: 'not-found', path };
+    }
     case 'progress':
       return { name: 'progress' };
     case 'hero':
@@ -48,6 +61,13 @@ export function parseHash(hash: string): Route {
     case 'settings':
       return { name: 'settings' };
     case 'dev':
+      if (
+        parts[1] === 'views' &&
+        (parts[2] === 'classic' || parts[2] === 'perspective') &&
+        parts[3] !== undefined &&
+        /^\d+$/.test(parts[3])
+      )
+        return { name: 'dev-views', mode: parts[2], level: Number(parts[3]) };
       if (parts[1] === 'showcase' && parts[2] !== undefined)
         return { name: 'dev-showcase', demo: parts[2] };
       if (parts[1] === 'avatar')
@@ -66,11 +86,15 @@ export function routeToHash(route: Route): string {
       return '#/';
     case 'play':
     case 'complete':
-      return `#/${route.name}/${route.level}`;
+      return route.mode === 'perspective'
+        ? `#/perspective/${route.name}/${route.level}`
+        : `#/${route.name}/${route.level}`;
     case 'dev-landmark':
       return `#/dev/landmark/${route.level}`;
     case 'dev-showcase':
       return `#/dev/showcase/${route.demo}`;
+    case 'dev-views':
+      return `#/dev/views/${route.mode}/${route.level}`;
     case 'dev-avatar':
       return `#/dev/avatar/${route.ids}/${route.animation}`;
     case 'hero':
@@ -81,6 +105,35 @@ export function routeToHash(route: Route): string {
     default:
       return `#/${route.name}`;
   }
+}
+
+/** The mode a play or Level Complete route is in (Classic unless it says Perspective). */
+export function routeMode(route: { mode?: 'perspective' }): Mode {
+  return route.mode ?? 'classic';
+}
+
+/** The hash of a level (or its Level Complete screen) in a mode. */
+export function levelHash(screen: 'play' | 'complete', mode: Mode, level: number): string {
+  return routeToHash(
+    mode === 'perspective' ? { name: screen, level, mode } : { name: screen, level },
+  );
+}
+
+/**
+ * Where a route must send the player instead, if anywhere (PRD 0002 M3, M5): a Perspective level
+ * before Perspective mode is unlocked, or a locked Perspective level, goes to the journey map.
+ * Classic routes keep their own locked screen (JM9).
+ */
+export function redirectFor(
+  route: Route,
+  isPlayable: (level: number, mode: Mode) => boolean,
+  isModeUnlocked: (mode: Mode) => boolean,
+): Route | null {
+  if ((route.name === 'play' || route.name === 'complete') && route.mode === 'perspective') {
+    if (!isModeUnlocked('perspective') || !isPlayable(route.level, 'perspective'))
+      return { name: 'map' };
+  }
+  return null;
 }
 
 /**

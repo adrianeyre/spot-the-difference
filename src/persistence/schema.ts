@@ -1,7 +1,11 @@
 import type { Stars } from '../game/scoring';
+import type { Mode } from '../generator/types';
 
-/** Bump when the stored shape changes, and add a migration below (ADR-0002). */
-export const SCHEMA_VERSION = 1;
+/**
+ * Bump when the stored shape changes, and add a migration below (ADR-0002).
+ * 2: modes (PRD 0002 PP1, PP2): Perspective progress, the last-played mode and its How to play.
+ */
+export const SCHEMA_VERSION = 2;
 export const STORAGE_KEY = 'spot-the-difference/save';
 
 export interface LevelRecord {
@@ -36,20 +40,46 @@ export interface LifetimeStats {
   cleanStreakBest: number;
 }
 
+/** One mode's progression: its unlocked levels and per-level results (PRD 0002 M1, PP1). */
+export interface ModeProgress {
+  /** Highest unlocked level (P1, M4). Level 1 is always unlocked (once the mode is). */
+  highestUnlocked: number;
+  /** Results by level number. */
+  levels: Record<string, LevelRecord>;
+}
+
+/**
+ * The save. Progress, best scores, stars and fingerprints are kept per (mode, level) (PRD 0002
+ * PP1): Classic mode's are `highestUnlocked` and `levels`, where they have always been, so saves
+ * and code from before modes keep working; Perspective mode's are in `perspective`. Read them
+ * through `modeProgress` (src/progress/progression.ts) rather than by field.
+ */
 export interface SaveData {
   schemaVersion: number;
   /** GENERATOR_VERSION the data was last checked against (P4). */
   generatorVersion: number;
-  /** Highest unlocked level (P1). Level 1 is always unlocked. */
+  /** Classic mode: highest unlocked level (P1). Level 1 is always unlocked. */
   highestUnlocked: number;
+  /** Classic mode: results by level. */
   levels: Record<string, LevelRecord>;
+  /** Perspective mode's progression (PRD 0002 M1). */
+  perspective: ModeProgress;
+  /** The mode of the most recently completed level; Home's Continue uses it (PX1). */
+  lastMode: Mode;
   /** Earned badges are permanent and never touched by fingerprint invalidation (BG6). */
   badges: Record<string, BadgeRecord>;
   stats: LifetimeStats;
-  /** Most recent completions, oldest first, for streak-style badges. */
-  recent: Array<{ level: number; misses: number; stars: Stars }>;
+  /**
+   * Most recent completions in either mode, oldest first, for streak-style badges. `mode` is set
+   * for Perspective completions only (entries from before modes are Classic).
+   */
+  recent: Array<{ level: number; misses: number; stars: Stars; mode?: 'perspective' }>;
   settings: { muted: boolean };
-  flags: { howToPlaySeen: boolean };
+  /**
+   * Whether each mode's How to play has been seen (HP3, PRD 0002 PX5). A missing
+   * `perspectiveHowToPlaySeen` means not seen; loading always fills it in.
+   */
+  flags: { howToPlaySeen: boolean; perspectiveHowToPlaySeen?: boolean };
   /** Avatar configuration (stable option ids + its own schema version); null until chosen. */
   avatar: { version: number; options: Record<string, string> } | null;
   /** Hints used so far; the whole game has HINTS_TOTAL (see src/game/hints.ts). */
@@ -62,6 +92,8 @@ export function emptySave(generatorVersion: number): SaveData {
     generatorVersion,
     highestUnlocked: 1,
     levels: {},
+    perspective: { highestUnlocked: 1, levels: {} },
+    lastMode: 'classic',
     badges: {},
     stats: {
       finds: 0,
@@ -74,7 +106,7 @@ export function emptySave(generatorVersion: number): SaveData {
     },
     recent: [],
     settings: { muted: false },
-    flags: { howToPlaySeen: false },
+    flags: { howToPlaySeen: false, perspectiveHowToPlaySeen: false },
     avatar: null,
     hintsUsed: 0,
   };
@@ -89,6 +121,14 @@ export type Migration = (data: Record<string, unknown>) => Record<string, unknow
  */
 export const MIGRATIONS: Record<number, Migration> = {
   0: () => ({ ...emptySave(0) }),
+  // Modes (PRD 0002 PP2): everything saved so far is Classic progress, which stays where it is;
+  // Perspective mode starts fresh and locked, and Continue keeps meaning Classic.
+  1: (d) => ({
+    ...d,
+    perspective: { highestUnlocked: 1, levels: {} },
+    lastMode: 'classic',
+    flags: { ...(d.flags as object), perspectiveHowToPlaySeen: false },
+  }),
 };
 
 export class FutureSchemaError extends Error {}
@@ -124,19 +164,25 @@ function normalise(data: Record<string, unknown>, generatorVersion: number): Sav
   const stats = obj(data.stats);
   const settings = obj(data.settings);
   const flags = obj(data.flags);
-  const levels: Record<string, LevelRecord> = {};
-  for (const [k, v] of Object.entries(obj(data.levels))) {
-    const r = obj(v);
-    const stars = r.stars === 1 || r.stars === 2 || r.stars === 3 ? r.stars : null;
-    levels[k] = {
-      completed: r.completed === true,
-      bestScore: typeof r.bestScore === 'number' ? r.bestScore : null,
-      stars,
-      fingerprint: typeof r.fingerprint === 'string' ? r.fingerprint : null,
-      fewestMisses: typeof r.fewestMisses === 'number' ? r.fewestMisses : null,
-      fastestSeconds: typeof r.fastestSeconds === 'number' ? r.fastestSeconds : null,
-    };
-  }
+  const levelsOf = (raw: unknown): Record<string, LevelRecord> => {
+    const levels: Record<string, LevelRecord> = {};
+    for (const [k, v] of Object.entries(obj(raw))) {
+      const r = obj(v);
+      const stars = r.stars === 1 || r.stars === 2 || r.stars === 3 ? r.stars : null;
+      levels[k] = {
+        completed: r.completed === true,
+        bestScore: typeof r.bestScore === 'number' ? r.bestScore : null,
+        stars,
+        fingerprint: typeof r.fingerprint === 'string' ? r.fingerprint : null,
+        fewestMisses: typeof r.fewestMisses === 'number' ? r.fewestMisses : null,
+        fastestSeconds: typeof r.fastestSeconds === 'number' ? r.fastestSeconds : null,
+      };
+    }
+    return levels;
+  };
+  const unlocked = (v: unknown) => Math.max(1, Math.min(200, Math.floor(num(v, 1))));
+  const levels = levelsOf(data.levels);
+  const perspective = obj(data.perspective);
   const badges: Record<string, BadgeRecord> = {};
   for (const [k, v] of Object.entries(obj(data.badges))) {
     const b = obj(v);
@@ -146,8 +192,13 @@ function normalise(data: Record<string, unknown>, generatorVersion: number): Sav
   return {
     schemaVersion: SCHEMA_VERSION,
     generatorVersion: num(data.generatorVersion, generatorVersion),
-    highestUnlocked: Math.max(1, Math.min(200, Math.floor(num(data.highestUnlocked, 1)))),
+    highestUnlocked: unlocked(data.highestUnlocked),
     levels,
+    perspective: {
+      highestUnlocked: unlocked(perspective.highestUnlocked),
+      levels: levelsOf(perspective.levels),
+    },
+    lastMode: data.lastMode === 'perspective' ? 'perspective' : 'classic',
     badges,
     stats: {
       finds: num(stats.finds, 0),
@@ -160,7 +211,10 @@ function normalise(data: Record<string, unknown>, generatorVersion: number): Sav
     },
     recent: Array.isArray(data.recent) ? (data.recent as SaveData['recent']).slice(-20) : [],
     settings: { muted: settings.muted === true },
-    flags: { howToPlaySeen: flags.howToPlaySeen === true },
+    flags: {
+      howToPlaySeen: flags.howToPlaySeen === true,
+      perspectiveHowToPlaySeen: flags.perspectiveHowToPlaySeen === true,
+    },
     avatar:
       typeof avatar.version === 'number' && avatar.options && typeof avatar.options === 'object'
         ? { version: avatar.version, options: avatar.options as Record<string, string> }
@@ -172,25 +226,41 @@ function normalise(data: Record<string, unknown>, generatorVersion: number): Sav
 
 /**
  * Drops best scores and stars whose level fingerprint no longer matches the current generator
- * output. Completion, unlocks and badges are kept (P4, BG6, ADR-0003).
+ * output, in both modes. Completion, unlocks and badges are kept (P4, BG6, ADR-0003). Because
+ * fingerprints are per (mode, level), a change to Perspective levels only drops Perspective
+ * results. `dropped` lists Classic levels, `droppedPerspective` Perspective ones.
  */
 export function invalidateStale(
   save: SaveData,
-  currentFingerprint: (level: number) => string,
+  currentFingerprint: (level: number, mode: Mode) => string,
   generatorVersion: number,
-): { save: SaveData; dropped: number[] } {
-  const dropped: number[] = [];
-  const levels: Record<string, LevelRecord> = {};
-  for (const [k, r] of Object.entries(save.levels)) {
-    const level = Number(k);
-    if (r.fingerprint !== null && r.fingerprint !== currentFingerprint(level)) {
-      dropped.push(level);
-      levels[k] = dropBest(r);
-    } else {
-      levels[k] = r;
+): { save: SaveData; dropped: number[]; droppedPerspective: number[] } {
+  const check = (records: Record<string, LevelRecord>, mode: Mode) => {
+    const dropped: number[] = [];
+    const levels: Record<string, LevelRecord> = {};
+    for (const [k, r] of Object.entries(records)) {
+      const level = Number(k);
+      if (r.fingerprint !== null && r.fingerprint !== currentFingerprint(level, mode)) {
+        dropped.push(level);
+        levels[k] = dropBest(r);
+      } else {
+        levels[k] = r;
+      }
     }
-  }
-  return { save: { ...save, levels, generatorVersion }, dropped };
+    return { levels, dropped };
+  };
+  const classic = check(save.levels, 'classic');
+  const perspective = check(save.perspective.levels, 'perspective');
+  return {
+    save: {
+      ...save,
+      levels: classic.levels,
+      perspective: { ...save.perspective, levels: perspective.levels },
+      generatorVersion,
+    },
+    dropped: classic.dropped,
+    droppedPerspective: perspective.dropped,
+  };
 }
 
 /** A level record with its fingerprint-bound results removed; completion is kept. */

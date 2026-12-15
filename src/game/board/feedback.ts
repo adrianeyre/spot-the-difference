@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-export type Panel = 'original' | 'altered';
+import type { Panel } from '../hitTest';
+
+export type { Panel };
 
 export interface Feedback {
   key: number;

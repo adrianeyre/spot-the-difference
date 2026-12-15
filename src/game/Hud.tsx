@@ -2,9 +2,14 @@ import styles from './Hud.module.css';
 import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
 import { formatTime } from './format';
+import type { Mode } from '../generator/types';
 
-/** Level number, tier, found/total, elapsed time and running score (B10). */
+/**
+ * Level number, tier, found/total, elapsed time and running score (B10). In Perspective mode it
+ * also names the mode beside the level and tier (PRD 0002 PB5).
+ */
 export function Hud({
+  mode = 'classic',
   level,
   tierName,
   found,
@@ -17,6 +22,7 @@ export function Hud({
   canHint,
   onHint,
 }: {
+  mode?: Mode;
   level: number;
   tierName: string;
   found: number;
@@ -41,6 +47,11 @@ export function Hud({
           {level}
         </span>
         <span className={styles.tier}>{tierName}</span>
+        {mode === 'perspective' && (
+          <span className={styles.mode} data-testid="hud-mode">
+            Perspective
+          </span>
+        )}
       </div>
       <dl className={styles.stats}>
         <div>

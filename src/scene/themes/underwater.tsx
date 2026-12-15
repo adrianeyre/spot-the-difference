@@ -1,4 +1,6 @@
 import { DEFS, SKIN_TONES, type DrawFn, type ThemeArt } from '../types';
+import { layer } from '../layers';
+import type { BackdropTransform } from '../../generator/view';
 
 const url = (id: string) => `url(#${id})`;
 /** Shading overlay over a filled shape. */
@@ -34,7 +36,7 @@ const SEABED = [
 ] as const;
 const HZ = 330;
 
-function backdrop(v: number) {
+function backdrop(v: number, layers?: BackdropTransform | null) {
   const k = ((v % 3) + 3) % 3;
   const w = WATER[k]!;
   const s = SEABED[k]!;
@@ -63,62 +65,80 @@ function backdrop(v: number) {
           <stop offset="1" stopColor={w[2]} stopOpacity="0" />
         </linearGradient>
       </defs>
-      <rect width="800" height="600" fill={url(id('water'))} />
-      <g fill="#ffffff" opacity="0.12">
-        <path d="M0 14 Q 60 6 120 16 T 240 12 T 360 18 T 480 10 T 600 16 T 720 10 T 800 14 V 0 H 0 Z" />
-        <path
-          d="M40 34 q 30 -6 60 0 M180 30 q 40 -8 80 0 M320 38 q 30 -5 60 0 M460 28 q 40 -7 80 0 M640 36 q 30 -5 60 0"
-          stroke="#fff"
-          strokeWidth="2"
-          fill="none"
-        />
-      </g>
-      {rays.map((x, i) => (
-        <path
-          key={x}
-          d={`M${x + k * 20} 0 l ${26 + (i % 3) * 10} 0 l ${70 + i * 8} 420 l ${-60 - (i % 2) * 30} 0 Z`}
-          fill={url(id('ray'))}
-          opacity={0.6 + (i % 2) * 0.3}
-        />
-      ))}
-      <g fill={w[2]} opacity="0.45">
-        <path d="M0 330 Q 30 280 70 296 Q 100 260 140 290 Q 170 270 200 300 Q 230 296 250 330 Z" />
-        <path d="M520 330 Q 560 286 600 300 Q 640 262 690 292 Q 740 276 770 304 Q 790 310 800 330 Z" />
-        <path d="M300 330 Q 320 312 350 318 Q 380 304 400 330 Z" />
-      </g>
-      <g fill={w[3]} opacity="0.35">
-        <path
-          d={`M${560 - k * 120} 180 q 6 -3 12 0 q -6 3 -12 0 Z m 20 6 q 6 -3 12 0 q -6 3 -12 0 Z m -10 10 q 6 -3 12 0 q -6 3 -12 0 Z m 28 -4 q 6 -3 12 0 q -6 3 -12 0 Z m 4 14 q 6 -3 12 0 q -6 3 -12 0 Z m -30 8 q 6 -3 12 0 q -6 3 -12 0 Z m 50 -18 q 6 -3 12 0 q -6 3 -12 0 Z`}
-        />
-      </g>
-      <path
-        d={`M0 ${HZ} Q 200 ${HZ - 8} 400 ${HZ - 2} T 800 ${HZ - 4} V 600 H 0 Z`}
-        fill={url(id('bed'))}
-      />
-      <rect x="0" y={HZ - 10} width="800" height="60" fill={url(id('haze'))} />
-      <g fill="none" stroke="#000" strokeOpacity="0.07" strokeLinecap="round">
-        <path
-          d="M20 352 q 40 -4 80 0 q 40 4 80 0 M300 360 q 40 -4 80 0 q 40 4 80 0 M560 350 q 40 -4 80 0 q 40 4 80 0"
-          strokeWidth="1.2"
-        />
-        <path
-          d="M60 410 q 60 -6 120 0 q 60 6 120 0 M420 420 q 60 -6 120 0 q 60 6 120 0"
-          strokeWidth="2"
-        />
-        <path
-          d="M-20 500 q 90 -10 180 0 q 90 10 180 0 M420 520 q 90 -10 180 0 q 90 10 180 0"
-          strokeWidth="3"
-        />
-      </g>
-      <g fill="#fff" opacity="0.06">
-        <path d="M80 380 q 30 -6 60 0 q -30 4 -60 0 Z M520 400 q 40 -8 80 0 q -40 6 -80 0 Z M200 470 q 50 -8 100 0 q -50 6 -100 0 Z M560 560 q 60 -10 120 0 q -60 8 -120 0 Z" />
-      </g>
-      <g fill="#6a6a5e" opacity="0.35">
-        <ellipse cx="120" cy="368" rx="14" ry="4" />
-        <ellipse cx="660" cy="384" rx="18" ry="5" />
-        <ellipse cx="380" cy="440" rx="22" ry="6" />
-        <ellipse cx="730" cy="520" rx="30" ry="8" />
-      </g>
+      {layer(
+        layers,
+        'sky',
+        <>
+          <rect width="800" height="600" fill={url(id('water'))} />
+          <g fill="#ffffff" opacity="0.12">
+            <path d="M0 14 Q 60 6 120 16 T 240 12 T 360 18 T 480 10 T 600 16 T 720 10 T 800 14 V 0 H 0 Z" />
+            <path
+              d="M40 34 q 30 -6 60 0 M180 30 q 40 -8 80 0 M320 38 q 30 -5 60 0 M460 28 q 40 -7 80 0 M640 36 q 30 -5 60 0"
+              stroke="#fff"
+              strokeWidth="2"
+              fill="none"
+            />
+          </g>
+          {rays.map((x, i) => (
+            <path
+              key={x}
+              d={`M${x + k * 20} 0 l ${26 + (i % 3) * 10} 0 l ${70 + i * 8} 420 l ${-60 - (i % 2) * 30} 0 Z`}
+              fill={url(id('ray'))}
+              opacity={0.6 + (i % 2) * 0.3}
+            />
+          ))}
+        </>,
+      )}
+      {layer(
+        layers,
+        'far',
+        <>
+          <g fill={w[2]} opacity="0.45">
+            <path d="M0 330 Q 30 280 70 296 Q 100 260 140 290 Q 170 270 200 300 Q 230 296 250 330 Z" />
+            <path d="M520 330 Q 560 286 600 300 Q 640 262 690 292 Q 740 276 770 304 Q 790 310 800 330 Z" />
+            <path d="M300 330 Q 320 312 350 318 Q 380 304 400 330 Z" />
+          </g>
+          <g fill={w[3]} opacity="0.35">
+            <path
+              d={`M${560 - k * 120} 180 q 6 -3 12 0 q -6 3 -12 0 Z m 20 6 q 6 -3 12 0 q -6 3 -12 0 Z m -10 10 q 6 -3 12 0 q -6 3 -12 0 Z m 28 -4 q 6 -3 12 0 q -6 3 -12 0 Z m 4 14 q 6 -3 12 0 q -6 3 -12 0 Z m -30 8 q 6 -3 12 0 q -6 3 -12 0 Z m 50 -18 q 6 -3 12 0 q -6 3 -12 0 Z`}
+            />
+          </g>
+        </>,
+      )}
+      {layer(
+        layers,
+        'ground',
+        <>
+          <path
+            d={`M0 ${HZ} Q 200 ${HZ - 8} 400 ${HZ - 2} T 800 ${HZ - 4} V 600 H 0 Z`}
+            fill={url(id('bed'))}
+          />
+          <rect x="0" y={HZ - 10} width="800" height="60" fill={url(id('haze'))} />
+          <g fill="none" stroke="#000" strokeOpacity="0.07" strokeLinecap="round">
+            <path
+              d="M20 352 q 40 -4 80 0 q 40 4 80 0 M300 360 q 40 -4 80 0 q 40 4 80 0 M560 350 q 40 -4 80 0 q 40 4 80 0"
+              strokeWidth="1.2"
+            />
+            <path
+              d="M60 410 q 60 -6 120 0 q 60 6 120 0 M420 420 q 60 -6 120 0 q 60 6 120 0"
+              strokeWidth="2"
+            />
+            <path
+              d="M-20 500 q 90 -10 180 0 q 90 10 180 0 M420 520 q 90 -10 180 0 q 90 10 180 0"
+              strokeWidth="3"
+            />
+          </g>
+          <g fill="#fff" opacity="0.06">
+            <path d="M80 380 q 30 -6 60 0 q -30 4 -60 0 Z M520 400 q 40 -8 80 0 q -40 6 -80 0 Z M200 470 q 50 -8 100 0 q -50 6 -100 0 Z M560 560 q 60 -10 120 0 q -60 8 -120 0 Z" />
+          </g>
+          <g fill="#6a6a5e" opacity="0.35">
+            <ellipse cx="120" cy="368" rx="14" ry="4" />
+            <ellipse cx="660" cy="384" rx="18" ry="5" />
+            <ellipse cx="380" cy="440" rx="22" ry="6" />
+            <ellipse cx="730" cy="520" rx="30" ry="8" />
+          </g>
+        </>,
+      )}
     </g>
   );
 }

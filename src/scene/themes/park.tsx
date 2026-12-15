@@ -1,5 +1,7 @@
 import { FIGURE_ART } from '../figures';
 import { DEFS, type DrawFn, type ThemeArt } from '../types';
+import { layer } from '../layers';
+import type { BackdropTransform } from '../../generator/view';
 
 /* Shared paint (see SceneDefs). Exported helpers are reused by the city theme. */
 export const SHADE = `url(#${DEFS.shade})`;
@@ -902,7 +904,7 @@ const treeLine = (y: number, h: number, seed: number) => {
   return `${p}V${y + 20}Z`;
 };
 
-export function parkBackdrop(variant: number) {
+export function parkBackdrop(variant: number, layers?: BackdropTransform | null) {
   const v = ((variant % 3) + 3) % 3;
   const sky = SKY[v]!;
   const lawn = LAWN[v]!;
@@ -929,79 +931,97 @@ export function parkBackdrop(variant: number) {
           <stop offset="1" stopColor={sky[2]} stopOpacity="0.75" />
         </linearGradient>
       </defs>
-      <rect width="800" height="600" fill="url(#park-sky)" />
-      <path
-        d="M60 90C90 70 140 76 160 90C190 84 220 96 210 108H50C40 100 46 94 60 90ZM520 60C550 44 600 50 616 66C650 62 676 76 664 88H500C492 78 504 66 520 60Z"
-        fill="#ffffff"
-        opacity="0.55"
-      />
-      {v === 0 && (
-        <g fill="#b7bfc2">
-          <path d="M470 252V178H486V160H500V178H520V252Z" />
-          <path d="M493 160L493 132L496 160Z" />
-          <path d="M560 252V200H640V252Z M600 200V186H612V200Z" />
-          <path d="M110 252V196H160V252Z M170 252V214H230V252Z" />
-        </g>
-      )}
-      {v === 1 && (
-        <g fill="#b8b7ab">
-          <path d="M610 252V170L640 150L670 170V252Z M636 150V118H644V150Z" />
-          <path d="M40 252V210H120V252Z M130 252V220H180V252Z" />
-        </g>
-      )}
-      {v === 2 && (
-        <g fill="#a9b6bf">
-          <path d="M80 252V150H120V252ZM130 252V120H170V252ZM180 252V170H230V252ZM560 252V140H600V252ZM610 252V180H680V252Z" />
-        </g>
-      )}
-      <path d={treeLine(horizon - 6, 50, v + 1)} fill={FAR_TREES[v]} />
-      <path d={treeLine(horizon + 2, 34, v + 5)} fill={MID_TREES[v]} />
-      <rect y={horizon} width="800" height={600 - horizon} fill="url(#park-lawn)" />
-      <path
-        d={`M0 ${horizon}H800V${horizon + 40}H0Z`}
-        fill="url(#park-haze)"
-        transform={`rotate(180 400 ${horizon + 20})`}
-      />
-      {v !== 2 ? (
-        <path
-          d={`M${v === 0 ? 360 : 140} ${horizon}C${v === 0 ? 340 : 200} 330 ${v === 0 ? 180 : 420} 420 ${v === 0 ? 60 : 380} 600H${v === 0 ? 300 : 640}C${v === 0 ? 360 : 560} 440 ${v === 0 ? 390 : 240} 330 ${v === 0 ? 376 : 152} ${horizon}Z`}
-          fill="url(#park-path)"
-          opacity="0.9"
-        />
-      ) : (
-        <g>
+      {layer(
+        layers,
+        'sky',
+        <>
+          <rect width="800" height="600" fill="url(#park-sky)" />
           <path
-            d="M470 300C470 286 560 280 660 284C760 288 800 296 800 308V336C740 344 600 346 520 336C484 330 470 318 470 300Z"
-            fill="#7d9aa6"
+            d="M60 90C90 70 140 76 160 90C190 84 220 96 210 108H50C40 100 46 94 60 90ZM520 60C550 44 600 50 616 66C650 62 676 76 664 88H500C492 78 504 66 520 60Z"
+            fill="#ffffff"
+            opacity="0.55"
           />
+        </>,
+      )}
+      {layer(
+        layers,
+        'far',
+        <>
+          {v === 0 && (
+            <g fill="#b7bfc2">
+              <path d="M470 252V178H486V160H500V178H520V252Z" />
+              <path d="M493 160L493 132L496 160Z" />
+              <path d="M560 252V200H640V252Z M600 200V186H612V200Z" />
+              <path d="M110 252V196H160V252Z M170 252V214H230V252Z" />
+            </g>
+          )}
+          {v === 1 && (
+            <g fill="#b8b7ab">
+              <path d="M610 252V170L640 150L670 170V252Z M636 150V118H644V150Z" />
+              <path d="M40 252V210H120V252Z M130 252V220H180V252Z" />
+            </g>
+          )}
+          {v === 2 && (
+            <g fill="#a9b6bf">
+              <path d="M80 252V150H120V252ZM130 252V120H170V252ZM180 252V170H230V252ZM560 252V140H600V252ZM610 252V180H680V252Z" />
+            </g>
+          )}
+          <path d={treeLine(horizon - 6, 50, v + 1)} fill={FAR_TREES[v]} />
+          <path d={treeLine(horizon + 2, 34, v + 5)} fill={MID_TREES[v]} />
+        </>,
+      )}
+      {layer(
+        layers,
+        'ground',
+        <>
+          <rect y={horizon} width="800" height={600 - horizon} fill="url(#park-lawn)" />
           <path
-            d="M490 302C520 294 620 292 700 296"
-            stroke="#e7eef0"
-            strokeOpacity="0.5"
-            strokeWidth="2"
+            d={`M0 ${horizon}H800V${horizon + 40}H0Z`}
+            fill="url(#park-haze)"
+            transform={`rotate(180 400 ${horizon + 20})`}
+          />
+          {v !== 2 ? (
+            <path
+              d={`M${v === 0 ? 360 : 140} ${horizon}C${v === 0 ? 340 : 200} 330 ${v === 0 ? 180 : 420} 420 ${v === 0 ? 60 : 380} 600H${v === 0 ? 300 : 640}C${v === 0 ? 360 : 560} 440 ${v === 0 ? 390 : 240} 330 ${v === 0 ? 376 : 152} ${horizon}Z`}
+              fill="url(#park-path)"
+              opacity="0.9"
+            />
+          ) : (
+            <g>
+              <path
+                d="M470 300C470 286 560 280 660 284C760 288 800 296 800 308V336C740 344 600 346 520 336C484 330 470 318 470 300Z"
+                fill="#7d9aa6"
+              />
+              <path
+                d="M490 302C520 294 620 292 700 296"
+                stroke="#e7eef0"
+                strokeOpacity="0.5"
+                strokeWidth="2"
+                fill="none"
+              />
+              <path
+                d="M470 300C470 286 560 280 660 284C760 288 800 296 800 308"
+                stroke="#5e7254"
+                strokeWidth="3"
+                fill="none"
+              />
+              <path
+                d="M0 470C200 440 420 450 800 410V440C440 480 200 470 0 500Z"
+                fill="url(#park-path)"
+                opacity="0.9"
+              />
+            </g>
+          )}
+          <path
+            d="M0 340C200 330 600 336 800 326M0 420C260 404 560 414 800 396M0 520C300 500 560 510 800 490"
+            stroke="#ffffff"
+            strokeOpacity="0.06"
+            strokeWidth="24"
             fill="none"
           />
-          <path
-            d="M470 300C470 286 560 280 660 284C760 288 800 296 800 308"
-            stroke="#5e7254"
-            strokeWidth="3"
-            fill="none"
-          />
-          <path
-            d="M0 470C200 440 420 450 800 410V440C440 480 200 470 0 500Z"
-            fill="url(#park-path)"
-            opacity="0.9"
-          />
-        </g>
+          <rect y={horizon} width="800" height={600 - horizon} fill={GRAIN} opacity="0.35" />
+        </>,
       )}
-      <path
-        d="M0 340C200 330 600 336 800 326M0 420C260 404 560 414 800 396M0 520C300 500 560 510 800 490"
-        stroke="#ffffff"
-        strokeOpacity="0.06"
-        strokeWidth="24"
-        fill="none"
-      />
-      <rect y={horizon} width="800" height={600 - horizon} fill={GRAIN} opacity="0.35" />
     </g>
   );
 }

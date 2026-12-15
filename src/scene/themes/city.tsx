@@ -1,3 +1,5 @@
+import { layer } from '../layers';
+import type { BackdropTransform } from '../../generator/view';
 import { FIGURE_ART } from '../figures';
 import type { DrawFn, ThemeArt } from '../types';
 import {
@@ -776,7 +778,7 @@ const windowGrid = (
   return p;
 };
 
-export function cityBackdrop(variant: number) {
+export function cityBackdrop(variant: number, layers?: BackdropTransform | null) {
   const v = ((variant % 3) + 3) % 3;
   const st = STREETS[v]!;
   // Buildings: [x, width, height, window columns]
@@ -828,126 +830,144 @@ export function cityBackdrop(variant: number) {
           <stop offset="1" stopColor="#000" stopOpacity="0.18" />
         </linearGradient>
       </defs>
-      <rect width="800" height="600" fill="url(#city-sky)" />
-      <path
-        d="M70 70C100 52 150 58 170 72C200 66 230 78 220 90H60C50 82 56 76 70 70ZM560 50C590 34 640 40 656 56C690 52 716 66 704 78H540C532 68 544 56 560 50Z"
-        fill="#fff"
-        opacity="0.5"
-      />
-      {/* Distant skyline in haze. */}
-      <path
-        d={
-          v === 0
-            ? 'M0 200V150H40V130H70V160H120V120L132 92L144 120V170H200V140H240V190H600V150H630V110H640V70L648 110H660V150H700V130H760V160H800V200Z'
-            : v === 1
-              ? 'M0 200V140H30V110H60V150H110V130H150V96C150 80 190 80 190 96V150H230V180H580V120H610V60H630V120H660V140H720V110H760V150H800V200Z'
-              : 'M0 200V160H50V140H90V170H140V120H160V80H176V120H200V160H600V130C600 100 660 100 660 130V150H720V120H760V160H800V200Z'
-        }
-        fill={st.far}
-      />
-      {/* Side street receding to the vanishing point. */}
-      <path
-        d={`M380 ${BASE}L${vp - 6} 250H${vp + 6}L460 ${BASE}Z`}
-        fill={st.paving[0]}
-        opacity="0.8"
-      />
-      <path d={`M380 ${BASE}V130L${vp - 6} 196V250Z`} fill={st.fronts[3]} />
-      <path d={`M380 ${BASE}V130L${vp - 6} 196V250Z`} fill="#000" opacity="0.22" />
-      <path d={`M460 ${BASE}V110L${vp + 6} 190V250Z`} fill={st.fronts[1]} />
-      <path d={`M460 ${BASE}V110L${vp + 6} 190V250Z`} fill="#000" opacity="0.08" />
-      <path d={`M${vp - 6} 196V250H${vp + 6}V190Z`} fill={st.far} />
-      {/* Façades. */}
-      {blocks.map(([x, w, h], i) => (
-        <path
-          key={i}
-          d={`M${x} ${BASE}V${BASE - h}h${w}V${BASE}Z`}
-          fill={st.fronts[i % st.fronts.length]}
-        />
-      ))}
-      <path
-        d={blocks.map(([x, w, h]) => `M${x} ${BASE}V${BASE - h}h${w}V${BASE}Z`).join('')}
-        fill="url(#city-shade)"
-      />
-      {st.style === 0 && (
-        <path
-          d={blocks.map(([x, w, h]) => `M${x - 2} ${BASE - h}l8 -22h${w - 12}l8 22Z`).join('')}
-          fill={st.roof}
-        />
+      {layer(
+        layers,
+        'sky',
+        <>
+          <rect width="800" height="600" fill="url(#city-sky)" />
+          <path
+            d="M70 70C100 52 150 58 170 72C200 66 230 78 220 90H60C50 82 56 76 70 70ZM560 50C590 34 640 40 656 56C690 52 716 66 704 78H540C532 68 544 56 560 50Z"
+            fill="#fff"
+            opacity="0.5"
+          />
+        </>,
       )}
-      {st.style === 1 && (
-        <path
-          d={blocks
-            .map(
-              ([x, w, h], i) =>
-                `M${x + w * 0.2} ${BASE - h}v${-8 - (i % 2) * 4}h10v${8 + (i % 2) * 4}Z`,
-            )
-            .join('')}
-          fill={st.roof}
-        />
+      {layer(
+        layers,
+        'far',
+        <>
+          {/* Distant skyline in haze. */}
+          <path
+            d={
+              v === 0
+                ? 'M0 200V150H40V130H70V160H120V120L132 92L144 120V170H200V140H240V190H600V150H630V110H640V70L648 110H660V150H700V130H760V160H800V200Z'
+                : v === 1
+                  ? 'M0 200V140H30V110H60V150H110V130H150V96C150 80 190 80 190 96V150H230V180H580V120H610V60H630V120H660V140H720V110H760V150H800V200Z'
+                  : 'M0 200V160H50V140H90V170H140V120H160V80H176V120H200V160H600V130C600 100 660 100 660 130V150H720V120H760V160H800V200Z'
+            }
+            fill={st.far}
+          />
+          {/* Side street receding to the vanishing point. */}
+          <path
+            d={`M380 ${BASE}L${vp - 6} 250H${vp + 6}L460 ${BASE}Z`}
+            fill={st.paving[0]}
+            opacity="0.8"
+          />
+          <path d={`M380 ${BASE}V130L${vp - 6} 196V250Z`} fill={st.fronts[3]} />
+          <path d={`M380 ${BASE}V130L${vp - 6} 196V250Z`} fill="#000" opacity="0.22" />
+          <path d={`M460 ${BASE}V110L${vp + 6} 190V250Z`} fill={st.fronts[1]} />
+          <path d={`M460 ${BASE}V110L${vp + 6} 190V250Z`} fill="#000" opacity="0.08" />
+          <path d={`M${vp - 6} 196V250H${vp + 6}V190Z`} fill={st.far} />
+          {/* Façades. */}
+          {blocks.map(([x, w, h], i) => (
+            <path
+              key={i}
+              d={`M${x} ${BASE}V${BASE - h}h${w}V${BASE}Z`}
+              fill={st.fronts[i % st.fronts.length]}
+            />
+          ))}
+          <path
+            d={blocks.map(([x, w, h]) => `M${x} ${BASE}V${BASE - h}h${w}V${BASE}Z`).join('')}
+            fill="url(#city-shade)"
+          />
+          {st.style === 0 && (
+            <path
+              d={blocks.map(([x, w, h]) => `M${x - 2} ${BASE - h}l8 -22h${w - 12}l8 22Z`).join('')}
+              fill={st.roof}
+            />
+          )}
+          {st.style === 1 && (
+            <path
+              d={blocks
+                .map(
+                  ([x, w, h], i) =>
+                    `M${x + w * 0.2} ${BASE - h}v${-8 - (i % 2) * 4}h10v${8 + (i % 2) * 4}Z`,
+                )
+                .join('')}
+              fill={st.roof}
+            />
+          )}
+          {st.style === 2 && (
+            <path
+              d={blocks
+                .map(([x, w, h]) => `M${x - 4} ${BASE - h}l${w / 2 + 4} -10l${w / 2 + 4} 10Z`)
+                .join('')}
+              fill={st.roof}
+            />
+          )}
+          {shutters && <path d={shutters} fill="#5d7a5a" opacity="0.8" />}
+          <path d={glass} fill={st.glass} />
+          <path d={glass} fill="url(#city-shade)" />
+          <path d={sills} fill={st.trim} opacity="0.85" />
+          <path d={cornice} fill={st.trim} opacity="0.75" />
+          <path d={shops} fill="#30363c" />
+          <path d={shops} fill="url(#city-shade)" />
+          <path
+            d={blocks
+              .map(
+                ([x, w]) =>
+                  `M${x + 10} ${BASE - 22}l14 -2v22h-14ZM${x + w - 24} ${BASE - 24}l14 -1v25h-14Z`,
+              )
+              .join('')}
+            fill="#cfd6da"
+            opacity="0.22"
+          />
+          <path
+            d={blocks.map(([x, w]) => `M${x + 4} ${BASE - 34}h${w - 8}l4 10h${-w}Z`).join('')}
+            fill={st.awnings[0]}
+          />
+          <path
+            d={blocks
+              .filter((_, i) => i % 2 === 1)
+              .map(([x, w]) => `M${x + 4} ${BASE - 34}h${w - 8}l4 10h${-w}Z`)
+              .join('')}
+            fill={st.awnings[1]}
+          />
+          <path
+            d={blocks
+              .filter((_, i) => i % 3 === 2)
+              .map(([x, w]) => `M${x + 4} ${BASE - 34}h${w - 8}l4 10h${-w}Z`)
+              .join('')}
+            fill={st.awnings[2]}
+          />
+        </>,
       )}
-      {st.style === 2 && (
-        <path
-          d={blocks
-            .map(([x, w, h]) => `M${x - 4} ${BASE - h}l${w / 2 + 4} -10l${w / 2 + 4} 10Z`)
-            .join('')}
-          fill={st.roof}
-        />
+      {layer(
+        layers,
+        'ground',
+        <>
+          {/* Ground: far pavement, road, near pavement with converging joints. */}
+          <rect y={BASE} width="800" height={600 - BASE} fill="url(#city-pave)" />
+          <path d="M0 322H800V452H0Z" fill="url(#city-road)" />
+          <path d="M0 322H800V326H0ZM0 452H800V458H0Z" fill="#cfc9bd" />
+          <path d="M0 458H800V462H0Z" fill="#000" opacity="0.18" />
+          <path
+            d="M20 386h44v3h-44ZM140 386h44v3h-44ZM260 386h44v3h-44ZM380 386h44v3h-44ZM500 386h44v3h-44ZM620 386h44v3h-44ZM740 386h44v3h-44Z"
+            fill="#e9e5da"
+            opacity="0.75"
+          />
+          <path
+            d={`${Array.from({ length: 17 }, (_, i) => {
+              const x = -400 + i * 100;
+              return `M${vp + (x - vp) * 0.12} 462L${x} 600`;
+            }).join('')}M0 490H800M0 530H800M0 580H800M0 300H800M0 312H800`}
+            stroke="#000"
+            strokeOpacity="0.1"
+            strokeWidth="1"
+          />
+          <rect y={BASE} width="800" height={600 - BASE} fill={GRAIN} opacity="0.3" />
+        </>,
       )}
-      {shutters && <path d={shutters} fill="#5d7a5a" opacity="0.8" />}
-      <path d={glass} fill={st.glass} />
-      <path d={glass} fill="url(#city-shade)" />
-      <path d={sills} fill={st.trim} opacity="0.85" />
-      <path d={cornice} fill={st.trim} opacity="0.75" />
-      <path d={shops} fill="#30363c" />
-      <path d={shops} fill="url(#city-shade)" />
-      <path
-        d={blocks
-          .map(
-            ([x, w]) =>
-              `M${x + 10} ${BASE - 22}l14 -2v22h-14ZM${x + w - 24} ${BASE - 24}l14 -1v25h-14Z`,
-          )
-          .join('')}
-        fill="#cfd6da"
-        opacity="0.22"
-      />
-      <path
-        d={blocks.map(([x, w]) => `M${x + 4} ${BASE - 34}h${w - 8}l4 10h${-w}Z`).join('')}
-        fill={st.awnings[0]}
-      />
-      <path
-        d={blocks
-          .filter((_, i) => i % 2 === 1)
-          .map(([x, w]) => `M${x + 4} ${BASE - 34}h${w - 8}l4 10h${-w}Z`)
-          .join('')}
-        fill={st.awnings[1]}
-      />
-      <path
-        d={blocks
-          .filter((_, i) => i % 3 === 2)
-          .map(([x, w]) => `M${x + 4} ${BASE - 34}h${w - 8}l4 10h${-w}Z`)
-          .join('')}
-        fill={st.awnings[2]}
-      />
-      {/* Ground: far pavement, road, near pavement with converging joints. */}
-      <rect y={BASE} width="800" height={600 - BASE} fill="url(#city-pave)" />
-      <path d="M0 322H800V452H0Z" fill="url(#city-road)" />
-      <path d="M0 322H800V326H0ZM0 452H800V458H0Z" fill="#cfc9bd" />
-      <path d="M0 458H800V462H0Z" fill="#000" opacity="0.18" />
-      <path
-        d="M20 386h44v3h-44ZM140 386h44v3h-44ZM260 386h44v3h-44ZM380 386h44v3h-44ZM500 386h44v3h-44ZM620 386h44v3h-44ZM740 386h44v3h-44Z"
-        fill="#e9e5da"
-        opacity="0.75"
-      />
-      <path
-        d={`${Array.from({ length: 17 }, (_, i) => {
-          const x = -400 + i * 100;
-          return `M${vp + (x - vp) * 0.12} 462L${x} 600`;
-        }).join('')}M0 490H800M0 530H800M0 580H800M0 300H800M0 312H800`}
-        stroke="#000"
-        strokeOpacity="0.1"
-        strokeWidth="1"
-      />
-      <rect y={BASE} width="800" height={600 - BASE} fill={GRAIN} opacity="0.3" />
     </g>
   );
 }

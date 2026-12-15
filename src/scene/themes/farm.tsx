@@ -1,5 +1,7 @@
 import { FIGURE_ART } from '../figures';
 import { DEFS, type DrawFn, type ThemeArt } from '../types';
+import { layer } from '../layers';
+import type { BackdropTransform } from '../../generator/view';
 
 const url = (id: string) => `url(#${id})`;
 /** Shading overlay over a filled shape. */
@@ -69,7 +71,7 @@ function farmstead(x: number, y: number, s: number) {
   );
 }
 
-function backdrop(v: number) {
+function backdrop(v: number, layers?: BackdropTransform | null) {
   const k = ((v % 3) + 3) % 3;
   const p = PAL[k]!;
   const id = (n: string) => `farm-${n}-${k}`;
@@ -102,63 +104,81 @@ function backdrop(v: number) {
           <stop offset="1" stopColor={p.sky[2]} stopOpacity={k === 2 ? 0.7 : 0.45} />
         </linearGradient>
       </defs>
-      <rect width="800" height="600" fill={url(id('sky'))} />
-      <g fill="#ffffff" opacity="0.4">
-        <ellipse cx="140" cy="60" rx="130" ry="10" />
-        <ellipse cx="200" cy="52" rx="60" ry="10" />
-        <ellipse cx="600" cy="96" rx="170" ry="8" />
-        <ellipse cx="520" cy="30" rx="80" ry="6" />
-      </g>
-      <path d="M0 196 Q 120 168 260 186 T 520 176 T 800 190 V 260 H 0 Z" fill={p.far} />
-      <path
-        d="M0 212 Q 160 190 330 206 Q 470 220 600 198 Q 700 186 800 200 V 260 H 0 Z"
-        fill={p.mid[0]}
-      />
-      <path d="M180 202 Q 260 196 330 206 L 300 236 L 160 232 Z" fill={p.mid[2]} />
-      <path d="M470 212 Q 540 210 600 198 L 640 222 L 500 236 Z" fill={p.mid[1]} />
-      <path d="M0 214 Q 60 206 120 210 L 110 236 L 0 240 Z" fill={p.mid[3]} />
-      <path d="M620 204 Q 700 190 800 200 V 230 L 660 236 Z" fill={p.mid[2]} opacity="0.8" />
-      <g fill="none" stroke={p.hedge} strokeWidth="2.4" strokeLinecap="round" opacity="0.85">
-        <path d="M0 240 L 110 236 L 160 232 L 300 236 L 500 236 L 660 236 L 800 230" />
-        <path
-          d="M120 210 L 110 236 M330 206 L 300 236 M600 198 L 640 222 L 660 236"
-          strokeWidth="1.6"
-        />
-      </g>
-      <g fill={p.hedge}>
-        {trees.map(([x, y, r], i) => (
-          <ellipse key={i} cx={x} cy={y - r} rx={r} ry={r * 1.15} />
-        ))}
-      </g>
-      {farmstead(k === 1 ? 180 : 600, 246, 0.9)}
-      <rect x="0" y="180" width="800" height="72" fill={url(id('haze'))} />
-      <path
-        d={`M0 ${HZ - 6} Q 400 ${HZ - 14} 800 ${HZ - 4} V 600 H 0 Z`}
-        fill={url(id('ground'))}
-      />
-      <path
-        d={
-          k === 1
-            ? `M196 ${HZ - 6} Q 230 330 120 430 Q 30 520 40 600 H 330 Q 280 500 300 420 Q 320 330 212 ${HZ - 6} Z`
-            : `M596 ${HZ - 6} Q 560 330 600 420 Q 640 520 560 600 H 800 Q 760 500 700 420 Q 630 330 612 ${HZ - 6} Z`
-        }
-        fill={p.track}
-        opacity="0.9"
-      />
-      <g fill="none" stroke="#000" strokeOpacity="0.06" strokeLinecap="round">
-        <path
-          d="M30 300 q 60 -4 120 0 M380 290 q 50 -3 100 0 M220 360 q 90 -6 180 0"
-          strokeWidth="1.5"
-        />
-        <path
-          d="M480 420 q 110 -8 220 0 M60 470 q 130 -10 260 0 M300 560 q 160 -12 320 0"
-          strokeWidth="2.5"
-        />
-      </g>
-      <g fill="#fff" fillOpacity="0.07">
-        <path d="M0 330 Q 200 300 420 330 T 800 320 V 350 Q 600 340 420 352 T 0 352 Z" />
-        <path d="M0 470 Q 220 440 450 470 T 800 460 V 500 Q 600 486 450 500 T 0 504 Z" />
-      </g>
+      {layer(
+        layers,
+        'sky',
+        <>
+          <rect width="800" height="600" fill={url(id('sky'))} />
+          <g fill="#ffffff" opacity="0.4">
+            <ellipse cx="140" cy="60" rx="130" ry="10" />
+            <ellipse cx="200" cy="52" rx="60" ry="10" />
+            <ellipse cx="600" cy="96" rx="170" ry="8" />
+            <ellipse cx="520" cy="30" rx="80" ry="6" />
+          </g>
+        </>,
+      )}
+      {layer(
+        layers,
+        'far',
+        <>
+          <path d="M0 196 Q 120 168 260 186 T 520 176 T 800 190 V 260 H 0 Z" fill={p.far} />
+          <path
+            d="M0 212 Q 160 190 330 206 Q 470 220 600 198 Q 700 186 800 200 V 260 H 0 Z"
+            fill={p.mid[0]}
+          />
+          <path d="M180 202 Q 260 196 330 206 L 300 236 L 160 232 Z" fill={p.mid[2]} />
+          <path d="M470 212 Q 540 210 600 198 L 640 222 L 500 236 Z" fill={p.mid[1]} />
+          <path d="M0 214 Q 60 206 120 210 L 110 236 L 0 240 Z" fill={p.mid[3]} />
+          <path d="M620 204 Q 700 190 800 200 V 230 L 660 236 Z" fill={p.mid[2]} opacity="0.8" />
+          <g fill="none" stroke={p.hedge} strokeWidth="2.4" strokeLinecap="round" opacity="0.85">
+            <path d="M0 240 L 110 236 L 160 232 L 300 236 L 500 236 L 660 236 L 800 230" />
+            <path
+              d="M120 210 L 110 236 M330 206 L 300 236 M600 198 L 640 222 L 660 236"
+              strokeWidth="1.6"
+            />
+          </g>
+          <g fill={p.hedge}>
+            {trees.map(([x, y, r], i) => (
+              <ellipse key={i} cx={x} cy={y - r} rx={r} ry={r * 1.15} />
+            ))}
+          </g>
+          {farmstead(k === 1 ? 180 : 600, 246, 0.9)}
+          <rect x="0" y="180" width="800" height="72" fill={url(id('haze'))} />
+        </>,
+      )}
+      {layer(
+        layers,
+        'ground',
+        <>
+          <path
+            d={`M0 ${HZ - 6} Q 400 ${HZ - 14} 800 ${HZ - 4} V 600 H 0 Z`}
+            fill={url(id('ground'))}
+          />
+          <path
+            d={
+              k === 1
+                ? `M196 ${HZ - 6} Q 230 330 120 430 Q 30 520 40 600 H 330 Q 280 500 300 420 Q 320 330 212 ${HZ - 6} Z`
+                : `M596 ${HZ - 6} Q 560 330 600 420 Q 640 520 560 600 H 800 Q 760 500 700 420 Q 630 330 612 ${HZ - 6} Z`
+            }
+            fill={p.track}
+            opacity="0.9"
+          />
+          <g fill="none" stroke="#000" strokeOpacity="0.06" strokeLinecap="round">
+            <path
+              d="M30 300 q 60 -4 120 0 M380 290 q 50 -3 100 0 M220 360 q 90 -6 180 0"
+              strokeWidth="1.5"
+            />
+            <path
+              d="M480 420 q 110 -8 220 0 M60 470 q 130 -10 260 0 M300 560 q 160 -12 320 0"
+              strokeWidth="2.5"
+            />
+          </g>
+          <g fill="#fff" fillOpacity="0.07">
+            <path d="M0 330 Q 200 300 420 330 T 800 320 V 350 Q 600 340 420 352 T 0 352 Z" />
+            <path d="M0 470 Q 220 440 450 470 T 800 460 V 500 Q 600 486 450 500 T 0 504 Z" />
+          </g>
+        </>,
+      )}
     </g>
   );
 }

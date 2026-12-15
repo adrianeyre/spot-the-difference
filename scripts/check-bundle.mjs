@@ -6,8 +6,9 @@ import { readFileSync } from 'node:fs';
 const GAME_FACADE = 'src/screens/GameScreen.tsx';
 // Uncompressed JS reachable when opening a level. Raised from 400 KiB for the sticky site footer
 // every screen carries (its dialogs load on demand) and the board's keyboard play and status
-// announcements (WCAG 2.2 AA; ADR-0010, ADR-0012).
-const BUDGET_BYTES = 410 * 1024;
+// announcements (WCAG 2.2 AA; ADR-0010, ADR-0012), then to 425 KiB for Perspective mode's 2.5D
+// reprojection and per-view invariants, which run when a level is generated (ADR-0014).
+const BUDGET_BYTES = 425 * 1024;
 const FORBIDDEN = [
   /node_modules\/.*\/three\//,
   /node_modules\/.*@react-three\//,
