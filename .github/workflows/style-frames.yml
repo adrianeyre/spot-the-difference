@@ -1,0 +1,63 @@
+name: Style frames
+
+# The style-frame gate (PRD 0003 AD3, issue #30): renders one Easy and one Extremely Hard level
+# of a theme, in both modes, at full quality and including an overhead view, and publishes them
+# for the product owner's review: as a run artifact, and as a pull request adding them under
+# docs/images/style-frames/<theme>/. The theme is mass-rendered only once they are approved on
+# its issue.
+on:
+  workflow_dispatch:
+    inputs:
+      theme:
+        description: Theme
+        type: choice
+        options: [park, city, beach, farm, underwater]
+        default: park
+      runner:
+        description: Runner label (a self-hosted GPU runner renders much faster)
+        default: ubuntu-latest
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  style-frames:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/blender
+      - name: Private asset store (read-only)
+        if: ${{ vars.ASSET_STORE_REPO != '' }}
+        uses: actions/checkout@v7
+        continue-on-error: true
+        with:
+          repository: ${{ vars.ASSET_STORE_REPO }}
+          token: ${{ secrets.ASSET_STORE_TOKEN }}
+          path: render/assets/private
+          persist-credentials: false
+      - name: Render the style frames
+        env:
+          RENDER_CPU: ${{ inputs.runner == 'ubuntu-latest' && '1' || '' }}
+        run: pnpm render:style-frames --theme ${{ inputs.theme }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: style-frames-${{ inputs.theme }}
+          path: docs/images/style-frames/${{ inputs.theme }}
+          retention-days: 30
+      - name: Pull request for review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="style-frames/${{ inputs.theme }}-${{ github.run_number }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add docs/images/style-frames/${{ inputs.theme }} scenegen/attempts.json scenegen/snapshot.json
+          git commit -m "docs: ${{ inputs.theme }} style frames for review"
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "docs: ${{ inputs.theme }} style frames for review" \
+            --body "Style frames for ${{ inputs.theme }} (PRD 0003 AD3), rendered by run ${{ github.run_id }}. Approve them on the theme's issue before it is mass-rendered."

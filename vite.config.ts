@@ -21,7 +21,12 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
-    include: ['src/**/*.test.{ts,tsx}', 'release/**/*.test.ts'],
+    include: [
+      'src/**/*.test.{ts,tsx}',
+      'release/**/*.test.ts',
+      'scenegen/**/*.test.ts',
+      'scripts/render/**/*.test.mjs',
+    ],
     setupFiles: ['src/test/setup.ts'],
     testTimeout: 30000,
     // `pnpm test:coverage` measures src/ with V8 and writes coverage/lcov.info, which CI sends

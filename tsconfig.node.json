@@ -14,7 +14,15 @@
     "noEmit": true,
     "skipLibCheck": true,
     "isolatedModules": true,
-    "moduleDetection": "force"
+    "moduleDetection": "force",
+    "resolveJsonModule": true
   },
-  "include": ["vite.config.ts", "playwright.config.ts", "e2e", "scripts/*.ts", "release"]
+  "include": [
+    "vite.config.ts",
+    "playwright.config.ts",
+    "e2e",
+    "scripts/*.ts",
+    "release",
+    "scenegen"
+  ]
 }

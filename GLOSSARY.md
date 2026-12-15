@@ -42,6 +42,18 @@ _Avoid_: World, chapter, difficulty level
 The picture content of a level, drawn from one theme's set of objects.
 _Avoid_: Image (when meaning the content rather than one of the two panels)
 
+**Scene description**:
+The plain data a realistic level's 3D scene is built from: its objects, differences, both cameras and the assets they use, generated deterministically per level and mode. The renderer turns it into the level's images.
+_Avoid_: Scene file, level data
+
+**Render store**:
+The published, versioned set of every rendered level's images and hit areas; the site ships the pinned version.
+_Avoid_: Render cache, image bucket
+
+**Style frame**:
+A full-quality render of one Easy and one Extremely Hard level of a theme, in both modes, that the product owner approves before that theme is mass-rendered.
+_Avoid_: Preview, sample render
+
 **Theme**:
 A family of scenes with a shared setting and object set, e.g. Garden, Kitchen, Underwater, City Street, Space.
 _Avoid_: Skin, style, category

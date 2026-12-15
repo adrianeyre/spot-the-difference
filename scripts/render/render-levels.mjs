@@ -1,0 +1,251 @@
+#!/usr/bin/env node
+/**
+ * Renders levels into the render store (ADR-0015, PRD 0003 N7), re-rendering only what changed.
+ *
+ *   pnpm render:levels [ids…] [--theme park] [--mode classic|perspective] [--sample]
+ *                      [--quality full|low] [--store public/renders] [--force]
+ *   pnpm render:levels --index-only   (rewrite the store's index.json and credits.json only,
+ *                                      after merging stores rendered in parallel)
+ *
+ * For each level:
+ *
+ * 1. Generates its scene description (scenegen/) and its render key: a hash of the description
+ *    (which covers the generator version), the files of every asset it uses, the renderer's code
+ *    and the quality. A level already in the store with the same key is reused.
+ * 2. Runs Blender to measure the scene from object-ID passes and validates that (visibility,
+ *    size, hit areas apart, no undeclared changes). A level that fails is recomposed from the
+ *    next seed in its fixed sequence, and the attempt is recorded in scenegen/attempts.json, the
+ *    scene snapshot's record, so the result stays deterministic (#27).
+ * 3. Renders both images, measures luminance and pixel changes, encodes AVIF, WebP and a
+ *    placeholder, validates everything again and writes the level JSON and images to the store.
+ *
+ * Writes a report of timings and sizes to render/out/report.json. Exits non-zero if any level
+ * could not be made valid.
+ */
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { hashString, stableStringify } from '../../src/generator/hash.ts';
+import { generateScene } from '../../scenegen/generate.ts';
+import { allLevelIds, parseLevelId } from '../../scenegen/ids.ts';
+import { sampleLevelIds } from '../../scenegen/sample.ts';
+import { themeOf } from '../../scenegen/ramp.ts';
+import { encodeLevel } from './encode.mjs';
+import { assetPath, blenderBinary, creditsFor, readManifest, ROOT, STORES } from './lib.mjs';
+import { validateImages, validateMeasurements } from './validate.mjs';
+
+const argv = process.argv.slice(2);
+const opt = (name, fallback) => {
+  const i = argv.indexOf(`--${name}`);
+  return i >= 0 ? argv[i + 1] : fallback;
+};
+const flag = (name) => argv.includes(`--${name}`);
+const quality = opt('quality', 'full');
+const store = join(ROOT, opt('store', 'public/renders'));
+const theme = opt('theme');
+const onlyMode = opt('mode');
+const maxRecompose = Number(opt('recompose', '8'));
+const valued = new Set(['--quality', '--store', '--theme', '--mode', '--recompose']);
+const named = argv.filter((a, i) => !a.startsWith('--') && !valued.has(argv[i - 1]));
+
+let ids = named.length ? named : flag('sample') ? sampleLevelIds() : allLevelIds();
+if (theme) ids = ids.filter((id) => themeOf(parseLevelId(id).level) === theme);
+if (onlyMode) ids = ids.filter((id) => parseLevelId(id).mode === onlyMode);
+
+const manifest = readManifest();
+const assetById = new Map(manifest.assets.map((a) => [a.id, a]));
+const ATTEMPTS = join(ROOT, 'scenegen/attempts.json');
+const attempts = JSON.parse(readFileSync(ATTEMPTS, 'utf8'));
+const SNAPSHOT = join(ROOT, 'scenegen/snapshot.json');
+const snapshot = JSON.parse(readFileSync(SNAPSHOT, 'utf8'));
+const OUT = join(ROOT, 'render/out');
+
+/** The renderer's own code: a change to it re-renders everything. */
+const rendererHash = (() => {
+  const dir = join(ROOT, 'render/blender');
+  const h = createHash('sha256');
+  for (const f of readdirSync(dir)
+    .filter((f) => f.endsWith('.py'))
+    .sort()) {
+    h.update(f).update(readFileSync(join(dir, f)));
+  }
+  return h.digest('hex').slice(0, 16);
+})();
+
+export function renderKey(desc) {
+  const assets = desc.assets.map((id) => `${id}:${assetById.get(id)?.sha256 ?? 'procedural'}`);
+  return hashString(stableStringify({ desc, assets, rendererHash, quality }));
+}
+
+function blender(scenePath, outDir, measureOnly) {
+  execFileSync(
+    blenderBinary(),
+    [
+      '-b',
+      '--factory-startup',
+      '-noaudio',
+      '-P',
+      join(ROOT, 'render/blender/render_level.py'),
+      '--',
+      '--scene',
+      scenePath,
+      '--out',
+      outDir,
+      '--manifest',
+      join(ROOT, 'render/assets/manifest.json'),
+      '--cc0',
+      STORES.cc0,
+      '--private',
+      STORES.private,
+      '--quality',
+      quality,
+      ...(measureOnly ? ['--measure-only'] : []),
+      ...(process.env.RENDER_CPU ? ['--cpu'] : []),
+    ],
+    { stdio: ['ignore', 'ignore', 'inherit'], maxBuffer: 1 << 26 },
+  );
+  return JSON.parse(readFileSync(join(outDir, 'measure.json'), 'utf8'));
+}
+
+function checkAssets(desc) {
+  for (const id of desc.assets) {
+    const entry = assetById.get(id);
+    if (!entry) throw new Error(`${desc.id}: asset ${id} has no manifest entry (ADR-0016)`);
+    const p = assetPath(entry);
+    if (p && !existsSync(p)) {
+      throw new Error(
+        entry.store === 'private'
+          ? `${desc.id}: needs private asset ${id}; the private asset store is not available (ADR-0016)`
+          : `${desc.id}: asset ${id} is missing at ${p}; run pnpm render:assets`,
+      );
+    }
+  }
+}
+
+async function renderOne(id) {
+  const { mode, level } = parseLevelId(id);
+  let desc = generateScene(mode, level);
+  const report = { id, attempts: [], reused: false };
+  for (let tries = 0; tries <= maxRecompose; tries++) {
+    const key = renderKey(desc);
+    const jsonPath = join(store, mode, `${level}.json`);
+    if (!flag('force') && existsSync(jsonPath)) {
+      const prev = JSON.parse(readFileSync(jsonPath, 'utf8'));
+      const files = Object.values(prev.images).flatMap((i) => [i.avif, i.webp]);
+      if (prev.renderKey === key && files.every((f) => existsSync(join(store, mode, f)))) {
+        return { ...report, reused: true, attempt: desc.attempt };
+      }
+    }
+    checkAssets(desc);
+    const dir = join(OUT, 'levels', id);
+    mkdirSync(dir, { recursive: true });
+    const scenePath = join(dir, 'scene.json');
+    writeFileSync(scenePath, `${JSON.stringify(desc, null, 1)}\n`);
+    const quick = blender(scenePath, dir, true);
+    let problems = validateMeasurements(desc, quick, 'measure');
+    let full = null;
+    if (!problems.length) {
+      full = blender(scenePath, dir, false);
+      problems = validateMeasurements(desc, full, 'full');
+    }
+    report.attempts.push({ attempt: desc.attempt, problems, seconds: (full ?? quick).seconds });
+    if (problems.length) {
+      console.log(`  ${id} attempt ${desc.attempt}: ${problems.length} problem(s), recomposing`);
+      for (const p of problems.slice(0, 4)) console.log(`    - ${p}`);
+      desc = generateScene(mode, level, { attempt: desc.attempt + 1 });
+      continue;
+    }
+    const { level: json, files } = await encodeLevel(desc, full, dir, join(store, mode));
+    const imageProblems = validateImages(files);
+    if (imageProblems.length) {
+      report.error = imageProblems;
+      return report;
+    }
+    json.renderKey = key;
+    json.quality = quality;
+    writeFileSync(jsonPath, `${JSON.stringify(json)}\n`);
+    if (desc.attempt !== (attempts[id] ?? 0)) {
+      // A recomposed level is recorded in attempts.json and the scene snapshot (PRD 0003 N5).
+      attempts[id] = desc.attempt;
+      snapshot.levels[id] = `${desc.attempt}:${desc.fingerprint}`;
+    }
+    return { ...report, attempt: desc.attempt, files, seconds: full.seconds };
+  }
+  report.error = [`no valid composition after ${maxRecompose + 1} renders`];
+  return report;
+}
+
+if (flag('index-only')) {
+  writeIndex();
+  writeCredits();
+  console.log(`Indexed ${store}`);
+  process.exit(0);
+}
+
+const results = [];
+console.log(`Rendering ${ids.length} level(s) at ${quality} quality into ${store}`);
+for (const id of ids) {
+  const t = Date.now();
+  const r = await renderOne(id);
+  results.push(r);
+  console.log(
+    `${id}: ${r.error ? `FAILED ${r.error.join('; ')}` : r.reused ? 'reused' : `rendered (attempt ${r.attempt})`} ${((Date.now() - t) / 1000).toFixed(1)}s`,
+  );
+  // Keep the record current as we go, so an interrupted run loses nothing.
+  const sorted = Object.fromEntries(
+    Object.entries(attempts).sort(([a], [b]) => a.localeCompare(b)),
+  );
+  writeFileSync(ATTEMPTS, `${JSON.stringify(sorted, null, 2)}\n`);
+  writeFileSync(SNAPSHOT, `${JSON.stringify(snapshot, null, 1)}\n`);
+}
+writeIndex();
+writeCredits();
+mkdirSync(OUT, { recursive: true });
+writeFileSync(join(OUT, 'report.json'), `${JSON.stringify({ quality, results }, null, 1)}\n`);
+const failed = results.filter((r) => r.error);
+console.log(
+  `${results.length - failed.length}/${results.length} valid, ${results.filter((r) => r.reused).length} reused`,
+);
+if (failed.length) process.exit(1);
+
+/** The store's index: which levels it holds (the game only uses rendered levels it lists). */
+function writeIndex() {
+  const levels = {};
+  for (const mode of ['classic', 'perspective']) {
+    const dir = join(store, mode);
+    if (!existsSync(dir)) continue;
+    for (const f of readdirSync(dir).filter((f) => f.endsWith('.json'))) {
+      const json = JSON.parse(readFileSync(join(dir, f), 'utf8'));
+      levels[json.id] = {
+        fingerprint: json.fingerprint,
+        renderKey: json.renderKey,
+        quality: json.quality,
+      };
+    }
+  }
+  const sorted = Object.fromEntries(Object.entries(levels).sort(([a], [b]) => a.localeCompare(b)));
+  writeFileSync(
+    join(store, 'index.json'),
+    `${JSON.stringify({ schema: 1, levels: sorted }, null, 1)}\n`,
+  );
+}
+
+/**
+ * The store's credits (PRD 0003 RO3, ADR-0016): every asset any level in the store uses, with
+ * its author, licence and source, from the asset manifest. Settings lists it.
+ */
+function writeCredits() {
+  const used = new Set();
+  for (const mode of ['classic', 'perspective']) {
+    const dir = join(store, mode);
+    if (!existsSync(dir)) continue;
+    for (const f of readdirSync(dir).filter((f) => f.endsWith('.json'))) {
+      for (const a of JSON.parse(readFileSync(join(dir, f), 'utf8')).assets ?? []) used.add(a);
+    }
+  }
+  writeFileSync(
+    join(store, 'credits.json'),
+    `${JSON.stringify({ schema: 1, assets: creditsFor(manifest, used) }, null, 1)}\n`,
+  );
+}

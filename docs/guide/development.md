@@ -22,6 +22,7 @@ Everything for working on the code. To set up first, see [Getting started](getti
 | `pnpm assets:avatar` | Rebuild the avatar rig and its 128 parts in `public/assets/avatar/` from the pinned CC0 pack (ADR-0008) |
 | `pnpm avatar-budget` | Fails if the avatar assets exceed about 4 MB in total, or if a catalogue part is missing |
 | `pnpm assets:icons` | Rebuild every favicon, app icon and the social sharing image in `public/` |
+| `pnpm scenegen`, `pnpm render:*`, `pnpm site-check` | The realistic level pipeline; see [Rendering level images](rendering.md) |
 
 ## Project layout
 

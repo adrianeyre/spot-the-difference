@@ -1,0 +1,138 @@
+name: Render levels
+
+# The full render of the level images (PRD 0003 N7, ADR-0015; issue #26). Run by hand. It
+# starts from the last published render store and re-renders only the levels whose scene,
+# generator version, assets or renderer changed (render-levels.mjs compares each level's render
+# key), validates every level, publishes the result as a `renders-<version>` release with a
+# manifest of every file and its hash, and opens a pull request pinning the new version.
+#
+# Bought models live in a private asset store (ADR-0016): set the ASSET_STORE_REPO variable and
+# an ASSET_STORE_TOKEN secret (a read-only fine-grained token for that repository). Without
+# them (forks) only scenes made of CC0 assets render; a scene that needs a private asset fails
+# naming it.
+on:
+  workflow_dispatch:
+    inputs:
+      themes:
+        description: Themes to render (JSON list)
+        default: '["park"]'
+      quality:
+        description: Render quality
+        type: choice
+        options: [full, low]
+        default: full
+      runner:
+        description: Runner label (a self-hosted GPU runner renders much faster)
+        default: ubuntu-latest
+      publish:
+        description: Publish the result as a render store version
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: render
+  cancel-in-progress: false
+
+jobs:
+  render:
+    name: Render ${{ matrix.theme }} (${{ matrix.mode }})
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        theme: ${{ fromJSON(inputs.themes) }}
+        mode: [classic, perspective]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/blender
+      - name: Private asset store (read-only)
+        if: ${{ vars.ASSET_STORE_REPO != '' }}
+        uses: actions/checkout@v7
+        continue-on-error: true
+        with:
+          repository: ${{ vars.ASSET_STORE_REPO }}
+          token: ${{ secrets.ASSET_STORE_TOKEN }}
+          path: render/assets/private
+          persist-credentials: false
+      - run: pnpm render:check-assets
+      - name: Start from the last published render store
+        run: node scripts/render/fetch-renders.mjs --optional
+      - name: Render (only what changed)
+        env:
+          RENDER_CPU: ${{ inputs.runner == 'ubuntu-latest' && '1' || '' }}
+        run: >-
+          pnpm render:levels --theme ${{ matrix.theme }} --mode ${{ matrix.mode }}
+          --quality ${{ inputs.quality }}
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: renders-${{ matrix.theme }}-${{ matrix.mode }}
+          path: |
+            public/renders/${{ matrix.mode }}/
+            render/out/report.json
+            scenegen/attempts.json
+            scenegen/snapshot.json
+          retention-days: 14
+
+  publish:
+    name: Publish render store
+    needs: render
+    if: ${{ inputs.publish }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Start from the last published render store
+        run: node scripts/render/fetch-renders.mjs --optional
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: renders-*
+          path: render/out/shards
+      - name: Merge the shards
+        run: |
+          for shard in render/out/shards/*/; do
+            cp -R "$shard"public/renders/. public/renders/
+            node scripts/render/merge-attempts.mjs "$shard"scenegen
+          done
+          pnpm render:levels --index-only
+      - name: Pack
+        id: pack
+        run: |
+          version="$(date -u +%Y%m%d)-${{ github.run_number }}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          node scripts/render/publish-renders.mjs "$version"
+      - name: Site size check (whole site under 1 GB)
+        run: |
+          pnpm build
+          cp -R public/renders dist/renders
+          pnpm site-check
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release create "renders-${{ steps.pack.outputs.version }}"
+          render/out/publish/renders.tar.gz render/out/publish/renders-manifest.json
+          --title "Level renders ${{ steps.pack.outputs.version }}"
+          --notes "Render store version ${{ steps.pack.outputs.version }} (run ${{ github.run_id }})."
+          --prerelease
+      - name: Pull request pinning the new version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="renders/${{ steps.pack.outputs.version }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add render/render-version.json scenegen/attempts.json scenegen/snapshot.json
+          git commit -m "chore(renders): pin render store ${{ steps.pack.outputs.version }}"
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "chore(renders): pin render store ${{ steps.pack.outputs.version }}" \
+            --body "Pins the level images rendered by run ${{ github.run_id }}."

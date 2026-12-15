@@ -9,6 +9,7 @@ import type { Mode } from '../generator/types';
 import { AUDIO_CREDITS } from '../audio/sfx';
 import { SCENERY_CREDITS } from '../world/sceneryCredits';
 import { AVATAR_CREDITS, FONT_CREDITS, SOFTWARE_CREDITS } from '../legal/credits';
+import { useAssetCredits } from '../realistic/rendered';
 import styles from './SettingsScreen.module.css';
 
 /**
@@ -20,6 +21,7 @@ export default function SettingsScreen() {
   const [confirmReset, setConfirmReset] = useState(false);
   const [resetDone, setResetDone] = useState(false);
   const [howTo, setHowTo] = useState<Mode | null>(null);
+  const levelCredits = useAssetCredits();
   const muted = save.settings.muted;
 
   return (
@@ -104,6 +106,19 @@ export default function SettingsScreen() {
             </li>
           ))}
         </ul>
+        {levelCredits.length > 0 && (
+          <>
+            <h3>Level images</h3>
+            <ul className={styles.credits} data-testid="level-credits">
+              {levelCredits.map((c) => (
+                <li key={c.id}>
+                  <a href={c.sourceUrl}>{c.name}</a> by {c.author} (
+                  <a href={c.licenceUrl}>{c.licence}</a>)
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
         <h3>Avatar</h3>
         <ul className={styles.credits} data-testid="avatar-credits">
           {AVATAR_CREDITS.map((c) => (

@@ -1,0 +1,580 @@
+{
+  "$comment": "Every asset a level scene may use (ADR-0016). CC0 files live in render/assets/cc0; private (paid, royalty-free) files live in the private asset store, which only the render workflow can read. The in-game credits are generated from this file (pnpm render:credits). Add an entry before using an asset: CI fails if a scene uses an asset with no entry (pnpm render:check-assets).",
+  "schema": 1,
+  "assets": [
+    {
+      "id": "ph:CoffeeCart_01",
+      "name": "Coffee Cart 01",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/CoffeeCart_01",
+      "author": "Joe Seabuhr",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-15",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "CoffeeCart_01",
+        "resolution": "1k",
+        "simplify": 0.7
+      },
+      "dimensionsMm": [2168, 1073, 1718],
+      "path": "models/CoffeeCart_01.blend",
+      "sha256": "06054871313d44dac2c702148c86ac34e0e185bf7c5e808e35ac5544ad266791"
+    },
+    {
+      "id": "ph:boulder_01",
+      "name": "Boulder 01",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/boulder_01",
+      "author": "Rico Cilliers",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-15",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "boulder_01",
+        "resolution": "1k",
+        "simplify": 0.25
+      },
+      "dimensionsMm": [1273, 1831, 1004],
+      "path": "models/boulder_01.blend",
+      "sha256": "84cda9e0e4ce2545ffecf5b998d26cf9c69a7af951c61fd89cf64ab8e51c2810"
+    },
+    {
+      "id": "ph:dandelion_01",
+      "name": "Dandelion 01",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/dandelion_01",
+      "author": "Rob Tuytel, Rico Cilliers",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-15",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "dandelion_01",
+        "resolution": "1k",
+        "simplify": 0.5
+      },
+      "dimensionsMm": [4214, 258, 170],
+      "path": "models/dandelion_01.blend",
+      "sha256": "a21bc2e1306428a4964572c1298afbf5eceb9b085dc1131b4ecf00033417d0e8"
+    },
+    {
+      "id": "ph:fern_02",
+      "name": "Fern 02",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/fern_02",
+      "author": "Rob Tuytel, Rico Cilliers",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-15",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "fern_02",
+        "resolution": "1k"
+      },
+      "dimensionsMm": [1973, 1724, 428],
+      "path": "models/fern_02.blend",
+      "sha256": "240d174680c95f4fabce6aac9a7faae8dfb20e80d461d5231601d9c2c110f2d0"
+    },
+    {
+      "id": "ph:football",
+      "name": "Football",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/football",
+      "author": "Amal Kumar",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-15",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "football",
+        "resolution": "1k"
+      },
+      "dimensionsMm": [509, 222, 222],
+      "path": "models/football.blend",
+      "sha256": "1dd8fae4fd83c81898359143dfd23eb9aa7544ae3bc8c8a67e5446db9b62aedf"
+    },
+    {
+      "id": "ph:gothic_statue",
+      "name": "Gothic Statue",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/gothic_statue",
+      "author": "Benny Weimer",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-15",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "gothic_statue",
+        "resolution": "1k",
+        "simplify": 0.6
+      },
+      "dimensionsMm": [1477, 1564, 1740],
+      "path": "models/gothic_statue.blend",
+      "sha256": "e2ba0242180eb0e9044413621eb84dc3e2257a4613bc2958e1127981ab78d303"
+    },
+    {
+      "id": "ph:horse_statue_01",
+      "name": "Horse Statue 01",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/horse_statue_01",
+      "author": "Rico Cilliers",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-15",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "horse_statue_01",
+        "resolution": "1k",
+        "simplify": 0.6
+      },
+      "dimensionsMm": [164, 108, 220],
+      "path": "models/horse_statue_01.blend",
+      "sha256": "0766ff46b86e73f5e545ad8c677894be5d1d3507bc2479d5193f703781e17d9c"
+    },
+    {
+      "id": "ph:island_tree_02",
+      "name": "Island Tree 02",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/island_tree_02",
+      "author": "Rob Tuytel, Rico Cilliers",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-15",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "island_tree_02",
+        "resolution": "1k",
+        "simplify": 0.06
+      },
+      "dimensionsMm": [8486, 4079, 3409],
+      "path": "models/island_tree_02.blend",
+      "sha256": "03ae275c4948a18ef4f33cd0472385102f94bc933316fd77bcf99071c563c8d9"
+    },
+    {
+      "id": "ph:painted_wooden_bench",
+      "name": "Painted Wooden Bench",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/painted_wooden_bench",
+      "author": "Kirill Sannikov",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-15",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "painted_wooden_bench",
+        "resolution": "1k"
+      },
+      "dimensionsMm": [1165, 497, 889],
+      "path": "models/painted_wooden_bench.blend",
+      "sha256": "74295f32451202addcce0781c325a52565bd4a79d9f0959567c683f14c0ac17f"
+    },
+    {
+      "id": "ph:planter_box_01",
+      "name": "Planter Box 01",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/planter_box_01",
+      "author": "James Ray Cock",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-15",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "planter_box_01",
+        "resolution": "1k"
+      },
+      "dimensionsMm": [913, 414, 425],
+      "path": "models/planter_box_01.blend",
+      "sha256": "4faf3359faf8fc10d02f823c66be8c412e58153fb2fba43d7db400b976e3de2e"
+    },
+    {
+      "id": "ph:shrub_02",
+      "name": "Shrub 02",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/shrub_02",
+      "author": "Rico Cilliers",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-15",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "shrub_02",
+        "resolution": "1k"
+      },
+      "dimensionsMm": [5341, 2061, 2071],
+      "path": "models/shrub_02.blend",
+      "sha256": "e55f4cc5f3070c28ca3e90f45dfde81ad0c8c2346d8b7ef6cb4c4e86fb905daa"
+    },
+    {
+      "id": "ph:shrub_03",
+      "name": "Shrub 03",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/shrub_03",
+      "author": "Rico Cilliers",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-15",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "shrub_03",
+        "resolution": "1k"
+      },
+      "dimensionsMm": [1367, 151, 403],
+      "path": "models/shrub_03.blend",
+      "sha256": "122d68f1600d83c1f203e168ef4ce0cb7b93b16f6a05dfc948d691163fa2e6d8"
+    },
+    {
+      "id": "ph:shrub_04",
+      "name": "Shrub 04",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/shrub_04",
+      "author": "Rico Cilliers",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-15",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "shrub_04",
+        "resolution": "1k"
+      },
+      "dimensionsMm": [747, 187, 281],
+      "path": "models/shrub_04.blend",
+      "sha256": "f6edbd9648f88000c96778185efd38b8e9bd662b8e1c1fe254e0a0892e9f48ea"
+    },
+    {
+      "id": "ph:street_lamp_01",
+      "name": "Street Lamp 01",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/street_lamp_01",
+      "author": "Josh Dean",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-15",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "street_lamp_01",
+        "resolution": "1k",
+        "simplify": 0.5
+      },
+      "dimensionsMm": [704, 386, 3871],
+      "path": "models/street_lamp_01.blend",
+      "sha256": "5bfe443940934b60c32a11c5c865eb616651ea7ab874c7a357b9089029b9fb02"
+    },
+    {
+      "id": "ph:tree_small_02",
+      "name": "Tree Small 02",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/tree_small_02",
+      "author": "Rico Cilliers",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-15",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "tree_small_02",
+        "resolution": "1k",
+        "simplify": 0.03
+      },
+      "dimensionsMm": [2921, 4293, 4650],
+      "path": "models/tree_small_02.blend",
+      "sha256": "cf329c050f3dcbd3c3f70e8cad6c660e4bb6c8fa52a72bda0de44e995bb2c5a1"
+    },
+    {
+      "id": "ph:tree_stump_01",
+      "name": "Tree Stump 01",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/tree_stump_01",
+      "author": "Rob Tuytel",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-15",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "tree_stump_01",
+        "resolution": "1k",
+        "simplify": 0.4
+      },
+      "dimensionsMm": [1426, 1590, 573],
+      "path": "models/tree_stump_01.blend",
+      "sha256": "a05786d84489d60ddcc23177b6a6e22a6e1d8cefd35e3ca0d12686cab9cbff3d"
+    },
+    {
+      "id": "ph:wicker_basket_01",
+      "name": "Wicker Basket 01",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/wicker_basket_01",
+      "author": "Kuutti Siitonen",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-15",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "wicker_basket_01",
+        "resolution": "1k",
+        "simplify": 0.4
+      },
+      "dimensionsMm": [383, 295, 117],
+      "path": "models/wicker_basket_01.blend",
+      "sha256": "048a5fe7a670037e462f095ebb7ed39dcfbc784624004113be9fba0abf5d6dd4"
+    },
+    {
+      "id": "ph:wooden_picnic_table",
+      "name": "Wooden Picnic Table",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/wooden_picnic_table",
+      "author": "Ulan Cabanilla",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-15",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "wooden_picnic_table",
+        "resolution": "1k"
+      },
+      "dimensionsMm": [2241, 3022, 746],
+      "path": "models/wooden_picnic_table.blend",
+      "sha256": "08c6678868afbd1c5cd649cf99a15d2ff386d470dbd1b16299e6a7b76340f479"
+    },
+    {
+      "id": "ph:asphalt_02",
+      "name": "Asphalt 02",
+      "type": "texture",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/asphalt_02",
+      "author": "Rob Tuytel",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-15",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "asphalt_02",
+        "resolution": "1k"
+      },
+      "path": "textures/asphalt_02",
+      "sha256": "58edcf8b6e8d0344deefd406f92d92350cb191ffdb336e712969784f3511f7dd"
+    },
+    {
+      "id": "ph:coast_sand_01",
+      "name": "Coast Sand 01",
+      "type": "texture",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/coast_sand_01",
+      "author": "Rob Tuytel",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-15",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "coast_sand_01",
+        "resolution": "1k"
+      },
+      "path": "textures/coast_sand_01",
+      "sha256": "5ceaab990a6d2b0fe864bae02e517af2e094e1cb909db713632908339e236207"
+    },
+    {
+      "id": "ph:farm_soil",
+      "name": "Farm Soil",
+      "type": "texture",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/farm_soil",
+      "author": "Amal Kumar",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-15",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "farm_soil",
+        "resolution": "1k"
+      },
+      "path": "textures/farm_soil",
+      "sha256": "f8a0c70c79355688a285dc2e00b5e5a6f9e43de1804659405e64c48dd18c38ee"
+    },
+    {
+      "id": "ph:gravel_floor",
+      "name": "Gravel Floor",
+      "type": "texture",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/gravel_floor",
+      "author": "Jenelle van Heerden, Matterfield",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-15",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "gravel_floor",
+        "resolution": "1k"
+      },
+      "path": "textures/gravel_floor",
+      "sha256": "2f1c0317f89e7d0c0f57fc4775d26bda25c69c1ee2de0fc6ed7060bcd59006a8"
+    },
+    {
+      "id": "ph:leafy_grass",
+      "name": "Leafy Grass",
+      "type": "texture",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/leafy_grass",
+      "author": "Charlotte Baglioni",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-15",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "leafy_grass",
+        "resolution": "1k"
+      },
+      "path": "textures/leafy_grass",
+      "sha256": "f8f5195fe2e62e3c1470ae152312247693956e945d5721bfc6a85e4eb43f388d"
+    },
+    {
+      "id": "ph:park_dirt",
+      "name": "Park Dirt",
+      "type": "texture",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/park_dirt",
+      "author": "Christopher Melani",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-15",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "park_dirt",
+        "resolution": "1k"
+      },
+      "path": "textures/park_dirt",
+      "sha256": "8040136c3906e607f1f7e42b7a126bfaa090ae26c75a89918cdc5c7d38571541"
+    },
+    {
+      "id": "ph:kloofendal_48d_partly_cloudy_puresky",
+      "name": "Kloofendal 48d Partly Cloudy (Pure Sky)",
+      "type": "hdri",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+      "author": "Greg Zaal, Jarod Guest",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-15",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "kloofendal_48d_partly_cloudy_puresky",
+        "resolution": "2k"
+      },
+      "path": "hdri/kloofendal_48d_partly_cloudy_puresky.hdr",
+      "sha256": "a1224e247a93b345b162437d8a4f52ddb7620e5d577856c4ddbedbbde28831eb"
+    },
+    {
+      "id": "ph:kloppenheim_06_puresky",
+      "name": "Kloppenheim 06 (Pure Sky)",
+      "type": "hdri",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/kloppenheim_06_puresky",
+      "author": "Greg Zaal, Jarod Guest",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-15",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "kloppenheim_06_puresky",
+        "resolution": "2k"
+      },
+      "path": "hdri/kloppenheim_06_puresky.hdr",
+      "sha256": "7054368a5265a90d1efc2747c422db366400ace829439f3d2d82ef48d648d4ef"
+    },
+    {
+      "id": "ph:qwantani_dusk_2_puresky",
+      "name": "Qwantani Dusk 2 (Pure Sky)",
+      "type": "hdri",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/qwantani_dusk_2_puresky",
+      "author": "Greg Zaal, Jarod Guest",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-15",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "qwantani_dusk_2_puresky",
+        "resolution": "2k"
+      },
+      "path": "hdri/qwantani_dusk_2_puresky.hdr",
+      "sha256": "a25731d9acf5047f9d6ea9829c8eda6f461f0dc9f1bd6c9e90efe67c5f6f4587"
+    },
+    {
+      "id": "proc:blanket",
+      "name": "Picnic blanket",
+      "type": "model",
+      "store": "procedural",
+      "description": "A procedurally modelled picnic blanket with woven fabric patterns.",
+      "sourceUrl": "https://github.com/adrianeyre/spot-the-difference/tree/main/render/blender",
+      "author": "Spot the Difference contributors",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-15"
+    },
+    {
+      "id": "proc:lamp-light",
+      "name": "Lamp light",
+      "type": "model",
+      "store": "procedural",
+      "description": "The light and glowing glass of a lit lamp.",
+      "sourceUrl": "https://github.com/adrianeyre/spot-the-difference/tree/main/render/blender",
+      "author": "Spot the Difference contributors",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-15"
+    },
+    {
+      "id": "proc:parts",
+      "name": "Small parts",
+      "type": "model",
+      "store": "procedural",
+      "description": "Hats, glasses, bags, scarves, cups, books and birds added for detail differences.",
+      "sourceUrl": "https://github.com/adrianeyre/spot-the-difference/tree/main/render/blender",
+      "author": "Spot the Difference contributors",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-15"
+    },
+    {
+      "id": "proc:person",
+      "name": "Person",
+      "type": "model",
+      "store": "procedural",
+      "description": "Procedurally modelled people: realistic proportions and clothing, stylised faces (PRD 0003 AD2).",
+      "sourceUrl": "https://github.com/adrianeyre/spot-the-difference/tree/main/render/blender",
+      "author": "Spot the Difference contributors",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-15"
+    },
+    {
+      "id": "proc:puddle",
+      "name": "Puddle",
+      "type": "model",
+      "store": "procedural",
+      "description": "A procedurally shaped rain puddle with a water surface.",
+      "sourceUrl": "https://github.com/adrianeyre/spot-the-difference/tree/main/render/blender",
+      "author": "Spot the Difference contributors",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-15"
+    }
+  ]
+}

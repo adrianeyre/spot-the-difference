@@ -12,6 +12,7 @@ import type { Difference, Level } from '../../generator/types';
 import { SceneContent, VIEW_BOX } from '../../scene/SceneSvg';
 import { SceneDefs } from '../../scene/SceneDefs';
 import { areaIn, hitTest, toViewBox, type HitOutcome } from '../hitTest';
+import { imageUrl, type RenderedImage, type RenderedLevel } from '../../realistic/rendered';
 import styles from './Board.module.css';
 import { fitPanels } from './layout';
 import type { Feedback, Panel } from './feedback';
@@ -45,7 +46,8 @@ export function Board({
   hint = null,
   onClick,
 }: {
-  level: Level;
+  /** An SVG level, or a rendered one (PRD 0003): its images sit under the same SVG overlay. */
+  level: Level | RenderedLevel;
   found: ReadonlySet<number>;
   feedback: readonly Feedback[];
   /** Blurs and hides both images while paused (T3). */
@@ -148,10 +150,11 @@ export function Board({
         data-orientation={landscape ? 'landscape' : 'portrait'}
         aria-hidden={hidden || undefined}
       >
-        <SceneDefs />
+        {!('images' in level) && <SceneDefs />}
         <div className={styles.panel} style={{ width: size.w, height: size.h }}>
+          {'images' in level && <Photo level={level} image={level.images.original} />}
           <svg {...panelProps('original')}>
-            <SceneContent scene={level.original} />
+            {!('images' in level) && <SceneContent scene={level.original} />}
             <HintRing hint={hint} panel="original" />
             <Marks feedback={feedback} panel="original" />
             <Crosshair at={cursor} />
@@ -159,8 +162,9 @@ export function Board({
           <Floaters feedback={feedback} panel="original" />
         </div>
         <div className={styles.panel} style={{ width: size.w, height: size.h }}>
+          {'images' in level && <Photo level={level} image={level.images.altered} />}
           <svg {...panelProps('altered')}>
-            <SceneContent scene={level.altered} view={level.view} />
+            {!('images' in level) && <SceneContent scene={level.altered} view={level.view} />}
             <g data-testid="circles">
               {level.differences
                 .filter((d) => found.has(d.id))
@@ -197,6 +201,20 @@ export function Board({
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * A rendered image under the panel's SVG overlay: AVIF where the browser takes it, WebP
+ * otherwise, over its blurred placeholder until it arrives (PRD 0003 LI2). The overlay keeps
+ * clicks, rings, hints and the crosshair exactly as with SVG levels.
+ */
+function Photo({ level, image }: { level: RenderedLevel; image: RenderedImage }) {
+  return (
+    <picture className={styles.photo} style={{ backgroundImage: `url("${image.placeholder}")` }}>
+      <source type="image/avif" srcSet={imageUrl(level, image.avif)} />
+      <img src={imageUrl(level, image.webp)} alt="" draggable={false} decoding="async" />
+    </picture>
   );
 }
 
