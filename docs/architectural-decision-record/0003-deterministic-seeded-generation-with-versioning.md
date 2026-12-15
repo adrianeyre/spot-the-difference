@@ -20,6 +20,14 @@ With **Perspective mode** (PRD 0002, ADR-0014), a level is identified by its **m
 - Saved progress, best scores, stars and fingerprints are keyed by `(mode, level)`. A save written before modes existed migrates on load: everything in it becomes Classic progress, and nothing is lost.
 - There is still one `GENERATOR_VERSION`. Because fingerprints are per level, a change that only affects Perspective levels drops only Perspective best scores.
 
+### Amendment (December 2026): pre-rendered 3D scenes
+
+With realistic level images (PRD 0003, ADR-0015), a level is a 3D scene description generated from the seed and rendered offline:
+
+- Seeds and namespaces are unchanged. The generator now outputs a scene description (models, positions, materials, differences, views), and that is what the snapshot tests cover.
+- `GENERATOR_VERSION` also covers the asset set and the render settings. Fingerprints are computed from the scene description, not from the rendered images, which aren't byte-identical across machines.
+- The switch from SVG to rendered levels bumps `GENERATOR_VERSION` once, but keeps best scores and stars by level number instead of dropping them (PRD 0003 RO2). After that switch, the fingerprint check applies as before.
+
 ## Considered options
 
 - **Pre-generating levels to static JSON at build time.** This freezes content in data files instead of in tests. It was rejected because it adds a build step and duplicates the source of truth, and the snapshot tests give the same protection.

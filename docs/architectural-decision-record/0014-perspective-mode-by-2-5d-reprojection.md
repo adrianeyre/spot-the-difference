@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR-0015
 ---
 
 # Perspective mode re-projects the 2D SVG scene from a shifted camera (2.5D), rather than rendering levels in 3D

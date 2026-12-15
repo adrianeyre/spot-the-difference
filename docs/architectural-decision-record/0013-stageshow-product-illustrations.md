@@ -23,3 +23,7 @@ The pages that explain the game (Home below the fold, the How to play cards and 
 - New explanatory surfaces should use the same kit and `look.css`, and pass `film.mjs --gate` at both widths.
 - The vendored kit is updated by hand (`src/stageshow/README.md` lists the local changes).
 - `lucide-react` is a dependency because the kit's `Icon` part imports it and the kit is type-checked with the app. No scene uses those parts yet, so it is tree-shaken out of the build.
+
+## Amendment (December 2026): realistic level images
+
+With realistic level images (PRD 0003 LI8, ADR-0015), the illustrations stay 2D, but every picture in them is a flat image taken from a level's realistic render instead of SVG drawn by the generator. Rings, hints, misses and targets are still placed from the level's own exported hit areas, so a level change still moves the demo with it. The animation (cursor, rings, the "Another angle" crossfade) stays as 2D overlays.

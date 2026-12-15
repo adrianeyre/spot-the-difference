@@ -1,6 +1,7 @@
 # PRD: Spot the Difference (v1)
 
 - **Status:** Approved for build
+- **Amended by:** [PRD 0003: Realistic level images](0003-realistic-level-images.md), which replaces the level art (L9), the difficulty ramp (L5, L6) and the Game screen's performance target (N4), and amends N5 and N6.
 - **Repository:** https://github.com/adrianeyre/spot-the-difference
 - **Live URL:** https://spot-the-difference.adrianeyre.co.uk/
 - **Vocabulary:** terms in **bold** are defined in [`GLOSSARY.md`](../../GLOSSARY.md)

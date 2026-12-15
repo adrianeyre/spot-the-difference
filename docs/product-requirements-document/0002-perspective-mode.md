@@ -2,6 +2,7 @@
 
 - **Status:** Approved for build
 - **Extends:** [PRD 0001: Spot the Difference (v1)](0001-spot-the-difference.md). Everything in PRD 0001 still applies unless this document says otherwise.
+- **Amended by:** [PRD 0003: Realistic level images](0003-realistic-level-images.md) (December 2026). Scenes become pre-rendered 3D, so views can be totally different angles: V2, V3, V8, V9, PB6 and the non-goals below are rewritten, and the ramp in V4 follows PRD 0003 §4.3.
 - **Vocabulary:** terms in **bold** are defined in [`GLOSSARY.md`](../../GLOSSARY.md)
 
 ## 1. Summary
@@ -12,11 +13,11 @@ The game gains a second **mode**. **Classic mode** is the game as it is today. I
 
 1. A fresh challenge that tests spatial awareness, not just close comparison, built on the existing scenes and themes.
 2. A difficulty curve that adds **view shift** (how far the camera moves) to the four existing dimensions.
-3. No new backend, no 3D code on the Game screen, and Classic mode left exactly as it is (ADR-0002, ADR-0006, ADR-0014).
+3. No new backend and no 3D code on the Game screen (ADR-0002, ADR-0015).
 
 ## 3. Non-goals
 
-- A camera that orbits to the side or back of objects, or any rotation past about 40–45° (ADR-0014).
+- ~~A camera that orbits to the side or back of objects, or any rotation past about 40–45° (ADR-0014).~~ Removed by PRD 0003: views now range up to overhead and from behind (V3).
 - Moving the Original image's camera.
 - A second journey map.
 - Free camera control by the player during a level.
@@ -39,14 +40,14 @@ The game gains a second **mode**. **Classic mode** is the game as it is today. I
 | ID | Requirement |
 |----|-------------|
 | V1 | The Original image always shows the standard view, as in Classic mode. Only the Altered image's view is shifted. |
-| V2 | The shifted view is produced by 2.5D reprojection of the SVG scene: the camera may slide sideways, turn (yaw), change height or zoom. Objects stay front-facing (ADR-0014). |
-| V3 | **View shift** is a fifth difficulty dimension and ramps smoothly (tunable constants, indicative): Easy, a small slide or turn of about 10°; Medium, about 20° of turn; Hard, about 30° of turn plus a height change; Extremely Hard, about 40° of turn plus height and zoom changes. |
+| V2 | The shifted view is a second render of the level's 3D scene from another camera (ADR-0015). The camera may orbit the scene at any angle (yaw, 0–180°), rise to any elevation up to directly overhead (pitch, 0–90°), and zoom. Objects are seen from that angle, including their sides, tops and backs. |
+| V3 | **View shift** is a fifth difficulty dimension and ramps smoothly (tunable constants, indicative). The Original image is always straight on. **Easy**: a 15–30° turn to the side, same height. **Medium**: a 30–60° turn, or raised to a high three-quarter view. **Hard**: a 90° side view, or a steep 60–75° high angle, with directly overhead (top-down) first appearing here. **Extremely Hard**: directly overhead, or from behind (120–180°), as the common case. |
 | V4 | The four Classic dimensions (difference count, size, subtlety, clutter) follow the Classic curve set slightly easier per tier, because the view shift adds difficulty. The exact factors are tunable constants. |
 | V5 | Every Perspective level is generated deterministically from its own seed namespace, so Perspective level N is a different scene from Classic level N (ADR-0003). |
 | V6 | A difference is a change to the scene, never to the view. Differences may only be placed on objects that are at least 70% visible in **both** views. An object cropped by the frame or hidden behind another in either view never carries a difference. |
 | V7 | All Classic invariants apply in each view: minimum difference size (L5), colour differences change luminance (L7), hit areas never overlap within a view (L10) and are never smaller than 24 CSS px (L8, B9). |
-| V8 | Backdrop layers (sky, distant scenery) shift less than the ground (parallax), so the shifted view looks like one coherent scene. |
-| V9 | Classic level output is byte-identical before and after this work (snapshot tests, N5). |
+| V8 | Both views are renders of one 3D scene, so sky, distant scenery and lighting stay consistent between them. A change in shadows or reflections caused only by the camera is never a difference (V6). |
+| V9 | Each **difference kind** declares the views it can be seen from, and the generator only uses a kind where both views can show it (PRD 0003 DR4). |
 
 ### 4.3 Board and play
 
@@ -57,7 +58,7 @@ The game gains a second **mode**. **Classic mode** is the game as it is today. I
 | PB3 | A **miss** shows ✗ on the image that was clicked (B7). A click inside an already-found difference's hit area in that image is ignored (B8). |
 | PB4 | A **hint** rings the difference at its own position in each view. Hints are a single pool of 10 shared by both modes. |
 | PB5 | The HUD shows the mode alongside the level number and tier. Pausing blurs both images (T3). |
-| PB6 | Level generation and first render, including reprojection, take under 200 ms on a mid-range phone (N4). |
+| PB6 | The Game screen meets PRD 0003's load target: the first image is visible within 1.5 s, and the board is playable within 2.5 s, on a mid-range phone over fast 4G. |
 
 ### 4.4 Scoring
 
@@ -102,8 +103,8 @@ Unchanged from PRD 0001. In particular, N1: everything outside the board, includ
 ## 6. Success criteria / acceptance
 
 1. Completing Classic level 10 unlocks Perspective mode. Before then, every Perspective entry point is locked with an explanation.
-2. Every Perspective level's Altered image visibly shows the same scene from a shifted view, and the shift grows across the tiers.
-3. All 400 levels generate without error, pass the generator invariants in both views, and match their snapshots. Classic snapshots are unchanged.
+2. Every Perspective level's Altered image shows the same scene from a different angle, following the V3 ladder, from a modest turn in Easy to overhead and from behind in Extremely Hard.
+3. All 400 levels generate without error, pass validation in both views, and match their scene-description snapshots.
 4. In Perspective mode, clicking a difference in either image circles it on the Altered image only, and clicking elsewhere is a miss on the clicked image.
 5. Progress, scores and stars in one mode never affect the other, and both survive a reload. An old save loads as Classic progress.
 6. The journey map, level list and Home switch between modes and show the right progress for each.
@@ -111,5 +112,6 @@ Unchanged from PRD 0001. In particular, N1: everything outside the board, includ
 
 ## 7. Architectural decisions
 
-- [ADR-0014](../architectural-decision-record/0014-perspective-mode-by-2-5d-reprojection.md): Perspective mode re-projects the 2D SVG scene from a shifted camera (2.5D)
+- [ADR-0015](../architectural-decision-record/0015-levels-pre-rendered-offline-from-3d-scenes.md): levels are pre-rendered offline from 3D scenes (supersedes ADR-0014)
+- [ADR-0014](../architectural-decision-record/0014-perspective-mode-by-2-5d-reprojection.md) (superseded): Perspective mode re-projects the 2D SVG scene from a shifted camera (2.5D)
 - [ADR-0003](../architectural-decision-record/0003-deterministic-seeded-generation-with-versioning.md) (amended): seeds, snapshots and saves keyed by mode
