@@ -99,11 +99,15 @@ export function shiftedPoint(level: number): { x: number; y: number } | undefine
   return undefined;
 }
 
-/** A save where Classic level 10 is done, so Perspective mode is unlocked up to `highest`. */
+/**
+ * A save where Classic level 10 is done, so Perspective mode is unlocked up to `highest`, and
+ * both How to play introductions have been seen.
+ */
 export function perspectiveSave(highest = 1) {
   return {
     ...SEEN_HOW_TO,
     schemaVersion: 2,
+    flags: { howToPlaySeen: true, perspectiveHowToPlaySeen: true },
     highestUnlocked: 11,
     levels: Object.fromEntries(
       Array.from({ length: 10 }, (_, i) => [i + 1, { completed: true, bestScore: 800, stars: 2 }]),

@@ -100,3 +100,8 @@
   color: var(--color-text-muted);
   font-weight: 400;
 }
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}

@@ -6,13 +6,15 @@ Every screen of the game, taken from the production build by `pnpm screenshots` 
 
 ![Home: the 3D village, the logo puzzle and Continue](../images/home.png)
 
-The Home page for a returning player: a 3D village scene, the "spot the difference in our logo" puzzle, **Continue** to the next level, and your score and latest badge.
+The Home page for a returning player: a 3D village scene, the "spot the difference in our logo" puzzle, **Continue** to the next level, the Classic / Perspective mode switch, and your score and latest badge.
 
 | Home on a phone | How it plays |
 | --- | --- |
 | ![Home on a phone](../images/home-phone.png) | ![The showcase demo below the fold](../images/home-showcase.png) |
 
 ![The feature cards](../images/home-features.png)
+
+![The Perspective mode feature card](../images/home-perspective.png)
 
 ## Playing a level
 
@@ -23,6 +25,8 @@ Level 12: one difference found, ringed in white, and a hint ringed in amber.
 | How to play | A level on a phone |
 | --- | --- |
 | ![The How to play introduction](../images/how-to-play.png) | ![Level 7 stacked on a phone](../images/level-phone.png) |
+
+![The Perspective How to play](../images/how-to-play-perspective.png)
 
 ![Level Complete: score breakdown, stars and a new badge](../images/level-complete.png)
 

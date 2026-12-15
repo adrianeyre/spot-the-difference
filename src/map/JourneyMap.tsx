@@ -34,6 +34,7 @@ import {
   type CameraState,
 } from './camera';
 import type { AvatarConfig } from '../avatar/config';
+import type { Mode } from '../generator/types';
 import { MapAvatar } from './MapAvatar';
 import { FrameMonitor, QUALITY_SETTINGS, targetFrameMs, type Quality } from './quality';
 import styles from './JourneyMap.module.css';
@@ -61,6 +62,8 @@ export type MapNudge = 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight' | '+
 
 interface Props {
   stops: readonly StopInfo[];
+  /** The mode the stops show (PRD 0002 PX2); only their names and states depend on it. */
+  mode?: Mode;
   currentLevel: number;
   quality: Quality;
   mobile: boolean;
@@ -93,6 +96,7 @@ function groundAt(x: number, z: number): number {
  */
 export default function JourneyMap(props: Props) {
   const { stops, currentLevel, quality, reducedMotion, onSelect, handle } = props;
+  const label = props.mode === 'perspective' ? 'Perspective level' : 'Level';
   const settings = QUALITY_SETTINGS[quality];
   const container = useRef<HTMLDivElement>(null);
   const markerRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -201,10 +205,10 @@ export default function JourneyMap(props: Props) {
             tabIndex={s.level === focusLevel ? 0 : -1}
             aria-label={
               s.state === 'locked'
-                ? `Level ${s.level}, ${s.name}. Locked.`
+                ? `${label} ${s.level}, ${s.name}. Locked.`
                 : s.state === 'current'
-                  ? `Level ${s.level}, ${s.name}. Current level.`
-                  : `Level ${s.level}, ${s.name}. Completed, ${s.stars} of 3 stars.`
+                  ? `${label} ${s.level}, ${s.name}. Current level.`
+                  : `${label} ${s.level}, ${s.name}. Completed, ${s.stars} of 3 stars.`
             }
             onClick={() => onSelect(s.level)}
             onKeyDown={(e) => onMarkerKey(e, s.level)}
@@ -515,14 +519,18 @@ function MapScene({
   }, [gl, scene, invalidate]);
 
   // --- landmarks, built nearest-first a few per frame so the map is interactive at once ---
+  // They are built once per map visit, nearest the first current stop. Landmarks are shared by
+  // both modes, so a mode switch, which moves the current stop, never rebuilds them (PRD 0002
+  // PX2, JM12).
   const landmarkRoot = useRef<THREE.Group>(null);
   const built = useRef(new Map<number, THREE.Group>());
   const [readyCount, setReadyCount] = useState(0);
+  const [buildFrom] = useState(currentLevel);
   useEffect(() => {
     const root = landmarkRoot.current;
     if (!root) return;
     const order = Array.from({ length: LEVELS }, (_, i) => i + 1).sort(
-      (a, b) => Math.abs(a - currentLevel) - Math.abs(b - currentLevel),
+      (a, b) => Math.abs(a - buildFrom) - Math.abs(b - buildFrom),
     );
     let i = 0;
     let handle = 0;
@@ -545,6 +553,9 @@ function MapScene({
         markerHeights.current[level - 1] = Math.max(2, box.max.y - group.position.y);
         root.add(group);
         built.current.set(level, group);
+        // Counted for the tests that check a mode switch builds nothing (JM12).
+        const w = window as unknown as { __mapLandmarksBuilt?: number };
+        w.__mapLandmarksBuilt = (w.__mapLandmarksBuilt ?? 0) + 1;
       }
       setReadyCount(i);
       invalidate();
@@ -563,7 +574,7 @@ function MapScene({
       disposeGreyMaterials();
       disposeLandmarkMaterials();
     };
-  }, [currentLevel, invalidate, markerHeights]);
+  }, [buildFrom, invalidate, markerHeights]);
 
   // Stop states: locked stops are desaturated (JM8).
   useEffect(() => {

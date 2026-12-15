@@ -80,13 +80,13 @@ test.describe('Perspective routes and unlocking (PRD 0002 M3–M5, PX4)', () => 
       ),
     });
 
-    // Locked: Perspective routes go to the journey map, and the level list says how to unlock.
+    // Locked: Perspective routes go to the journey map, and the level list's mode switch says
+    // how to unlock.
     await page.goto('./#/perspective/play/1');
     await expect(page).toHaveURL(/#\/map$/);
     await page.goto('./#/levels');
-    await expect(page.getByTestId('perspective-locked')).toHaveText(
-      'Complete Classic level 10 to unlock',
-    );
+    await expect(page.getByRole('radio', { name: 'Perspective' })).toBeDisabled();
+    await expect(page.getByTestId('mode-locked')).toHaveText('Complete Classic level 10 to unlock');
     await expect(page.locator('a[data-perspective-level]')).toHaveCount(0);
 
     // Complete Classic level 10.
@@ -95,12 +95,18 @@ test.describe('Perspective routes and unlocking (PRD 0002 M3–M5, PX4)', () => 
 
     // Perspective level 1 is now open from the level list; level 2 is not.
     await page.goto('./#/levels');
+    await page.getByRole('radio', { name: 'Perspective' }).check();
     await page.locator('a[data-perspective-level="1"]').click();
     await expect(page).toHaveURL(/#\/perspective\/play\/1$/);
     await page.goto('./#/perspective/play/2');
     await expect(page).toHaveURL(/#\/map$/);
 
     await page.goto('./#/perspective/play/1');
+    // The first Perspective level opens with its How to play (PRD 0002 PX5).
+    await page
+      .getByRole('dialog', { name: 'Perspective How to play' })
+      .getByRole('button', { name: 'Skip' })
+      .click();
     await completePerspectiveLevel(page, 1);
     await expect(page.getByRole('heading', { name: 'Level complete!' })).toBeVisible();
     await expect(page.getByText('New best!')).toBeVisible();

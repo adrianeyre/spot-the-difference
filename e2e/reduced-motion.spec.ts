@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { completeLevel, HERO_CHOSEN, seedSave, SEEN_HOW_TO } from './helpers';
+import { completeLevel, HERO_CHOSEN, perspectiveSave, seedSave, SEEN_HOW_TO } from './helpers';
 
 /*
  * Issue #36 / H6 / WCAG 2.3.3: with `prefers-reduced-motion: reduce`, nothing on any screen
@@ -77,6 +77,11 @@ test('Home showcase demo and feature cards', async ({ page }) => {
   await expectStill(page);
   await page.locator('ul[aria-label="Features"]').scrollIntoViewIfNeeded();
   await expectStill(page);
+  // The Perspective tile shows its shifted view at once (PRD 0002 PX8).
+  const tile = page.getByTestId('perspective-tile');
+  await tile.scrollIntoViewIfNeeded();
+  await expect(tile.locator('[data-shifted="true"]')).toBeAttached();
+  await expectStill(page);
 });
 
 test('How to play cards', async ({ page }) => {
@@ -87,6 +92,17 @@ test('How to play cards', async ({ page }) => {
     await expect(dialog.locator(`[data-step="${step}"] .ss-stage`)).toBeVisible();
     await expectStill(page, [page.getByTestId('hud-time')]);
     if (step < 2) await dialog.getByRole('button', { name: 'Next' }).click();
+  }
+});
+
+test('Perspective How to play cards', async ({ page }) => {
+  await seedSave(page, { ...perspectiveSave(1), flags: { howToPlaySeen: true } });
+  await page.goto('./#/perspective/play/1');
+  const dialog = page.getByRole('dialog', { name: 'Perspective How to play' });
+  for (let step = 0; step < 2; step++) {
+    await expect(dialog.locator(`[data-step="${step}"] .ss-stage`)).toBeVisible();
+    await expectStill(page, [page.getByTestId('hud-time')]);
+    if (step < 1) await dialog.getByRole('button', { name: 'Next' }).click();
   }
 });
 

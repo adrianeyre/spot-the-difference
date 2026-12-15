@@ -20,6 +20,9 @@
 .hero {
   grid-column: span 2;
 }
+.wide {
+  grid-column: 1 / -1;
+}
 .copy {
   padding: var(--space-5) var(--space-5) var(--space-3);
 }

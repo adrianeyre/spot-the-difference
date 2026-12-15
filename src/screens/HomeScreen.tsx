@@ -1,6 +1,15 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useSave } from '../state/save';
-import { currentLevel, hasPlayedAny, totalScore, totalStars } from '../progress/progression';
+import {
+  currentLevel,
+  hasPlayedAny,
+  isModeUnlocked,
+  totalScore,
+  totalStars,
+} from '../progress/progression';
+import { useShownMode } from '../state/mode';
+import { levelHash } from '../router/router';
+import { ModeSwitch } from '../components/ModeSwitch';
 import { landmarkName } from '../world/landmarks';
 import { LinkButton } from '../components/Button';
 import { Icon } from '../components/Icon';
@@ -27,7 +36,11 @@ let heroPaused = false;
 export default function HomeScreen() {
   const save = useSave();
   const returning = hasPlayedAny(save);
-  const level = currentLevel(save);
+  // Continue and the stats line follow the mode switch, which starts on the last-played mode (PX1).
+  const [mode, setMode] = useShownMode(save);
+  const level = currentLevel(save, mode);
+  // The 3D backdrop stays where it first focused; a mode switch shouldn't rebuild it.
+  const [heroLevel] = useState(level);
   const [show3d, setShow3d] = useState(false);
   const [showcase, setShowcase] = useState(false);
   const [heroReady, setHeroReady] = useState(false);
@@ -68,7 +81,11 @@ export default function HomeScreen() {
               data-testid="home-hero"
             >
               <Suspense fallback={null}>
-                <HomeHero focusLevel={level} onReady={() => setHeroReady(true)} paused={paused} />
+                <HomeHero
+                  focusLevel={heroLevel}
+                  onReady={() => setHeroReady(true)}
+                  paused={paused}
+                />
               </Suspense>
             </div>
           )}
@@ -101,22 +118,30 @@ export default function HomeScreen() {
                 <LinkButton
                   variant="primary"
                   size="lg"
-                  href={`#/play/${level}`}
+                  href={levelHash('play', mode, level)}
                   className={styles.play}
                 >
-                  Continue: Level {level}
+                  Continue: {mode === 'perspective' ? 'Perspective' : 'Level'} {level}
                   <Icon name="arrow" size={20} />
                 </LinkButton>
+                <ModeSwitch
+                  mode={mode}
+                  onChange={setMode}
+                  perspectiveOpen={isModeUnlocked(save, 'perspective')}
+                />
                 <p className={styles.landmark}>
                   Next stop: <strong>{landmarkName(level)}</strong>
                 </p>
                 <p className={styles.stats} data-testid="home-stats">
+                  <span className="visually-hidden">
+                    {mode === 'perspective' ? 'Perspective mode: ' : 'Classic mode: '}
+                  </span>
                   <span>
-                    <strong>{totalScore(save).toLocaleString('en-GB')}</strong> points
+                    <strong>{totalScore(save, mode).toLocaleString('en-GB')}</strong> points
                   </span>
                   <span aria-hidden="true">·</span>
                   <span className={styles.starStat}>
-                    <strong>{totalStars(save)}</strong>
+                    <strong>{totalStars(save, mode)}</strong>
                     <svg viewBox="0 0 24 24" aria-hidden="true" className={styles.star}>
                       <path d="M12 2.6l2.41 6.68 7.1.23-5.61 4.36 1.98 6.82L12 16.7l-5.88 3.99 1.98-6.82-5.61-4.36 7.1-.23z" />
                     </svg>
@@ -127,15 +152,19 @@ export default function HomeScreen() {
                 </p>
               </>
             ) : (
-              <LinkButton
-                variant="primary"
-                size="lg"
-                href={save.avatar ? '#/play/1' : '#/hero/1'}
-                className={styles.play}
-              >
-                Play
-                <Icon name="arrow" size={20} />
-              </LinkButton>
+              <>
+                <LinkButton
+                  variant="primary"
+                  size="lg"
+                  href={save.avatar ? '#/play/1' : '#/hero/1'}
+                  className={styles.play}
+                >
+                  Play
+                  <Icon name="arrow" size={20} />
+                </LinkButton>
+                {/* Perspective mode is shown, locked, from the start (M3). */}
+                <ModeSwitch mode="classic" onChange={setMode} perspectiveOpen={false} />
+              </>
             )}
           </div>
           <nav aria-label="More" className={styles.secondary}>

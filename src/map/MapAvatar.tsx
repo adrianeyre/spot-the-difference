@@ -133,6 +133,23 @@ export function MapAvatar({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [avatar]);
 
+  // A mode switch moves the current stop (PRD 0002 PX2): the avatar goes straight there, ending
+  // any walk in progress, and idles.
+  const placedLevel = useRef(level);
+  useEffect(() => {
+    if (!avatar || placedLevel.current === level) return;
+    placedLevel.current = level;
+    const wasWalking = walk.current !== null || (walkFrom !== null && !done.current);
+    walk.current = null;
+    done.current = true;
+    place(standArc(level));
+    avatar.play('idle', { fade: 0.2 });
+    document.body.dataset.mapAvatar = 'idle';
+    if (wasWalking) onArrive();
+    invalidate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [level, avatar]);
+
   useFrame((_, delta) => {
     const g = group.current;
     if (!avatar || !g) return;

@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import GameplayDemo from './GameplayDemo';
-import { AvatarTile, BadgeTile, LevelsTile } from './tiles';
+import { AvatarTile, BadgeTile, LevelsTile, PerspectiveTile } from './tiles';
 import { HowToDemo } from './HowToDemos';
 import { NotFoundArt } from './NotFoundArt';
 
@@ -9,9 +9,12 @@ const DEMOS: Record<string, ComponentType> = {
   levels: LevelsTile,
   badge: BadgeTile,
   hero: AvatarTile,
+  perspective: PerspectiveTile,
   'howto-1': () => <HowToDemo step={0} />,
   'howto-2': () => <HowToDemo step={1} />,
   'howto-3': () => <HowToDemo step={2} />,
+  'howto-perspective-1': () => <HowToDemo step={0} mode="perspective" />,
+  'howto-perspective-2': () => <HowToDemo step={1} mode="perspective" />,
   'not-found': NotFoundArt,
 };
 

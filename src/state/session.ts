@@ -26,17 +26,20 @@ export function getLastAttempt(level: number, mode: Mode = 'classic'): Completed
 
 /**
  * A pending walk on the journey map (AV8): set when a completion unlocks a new stop, played the
- * next time the map is shown, and cleared once the avatar arrives.
+ * next time the map shows that mode, and cleared once the avatar arrives. The walk is in the mode
+ * just played (PRD 0002 PX2, JM11).
  */
-let walk: { from: number; to: number } | null = null;
+let walk: { from: number; to: number; mode: Mode } | null = null;
 
-export function setPendingWalk(from: number, to: number): void {
-  walk = { from, to };
+export function setPendingWalk(from: number, to: number, mode: Mode = 'classic'): void {
+  walk = { from, to, mode };
 }
 
-/** The stop the avatar should walk from to reach `current`, if a walk is pending. */
-export function pendingWalkFrom(current: number): number | null {
-  return walk && walk.to === current && walk.from < current ? walk.from : null;
+/** The stop the avatar should walk from to reach `current` in `mode`, if a walk is pending. */
+export function pendingWalkFrom(current: number, mode: Mode = 'classic'): number | null {
+  return walk && walk.mode === mode && walk.to === current && walk.from < current
+    ? walk.from
+    : null;
 }
 
 export function clearPendingWalk(): void {

@@ -154,3 +154,74 @@ export function AvatarTile() {
     </Stage>
   );
 }
+
+/* ---------- Perspective: one scene, two angles ---------- */
+
+// Perspective level 51, a park: the right-hand picture first shows the standard view, then
+// settles into the level's own view, about 16° round, so the camera's move is the subject.
+const PERSPECTIVE_LEVEL = generateLevel('perspective', 51);
+
+type AngleS = { shifted: boolean };
+
+async function angleScript(a: Act<AngleS>) {
+  await a.wait(900);
+  await a.set({ shifted: true });
+  await a.wait(3200);
+}
+
+export function PerspectiveTile() {
+  return (
+    <Stage
+      width={680}
+      height={290}
+      compact={{ below: 560, width: 358, height: 176 }}
+      initial={{ shifted: false }}
+      poster={{ shifted: true }}
+      script={angleScript}
+      play="once"
+      className="sd-look sd-angle"
+    >
+      {(s) => (
+        <>
+          <SceneDefs />
+          <div className="sd-angle__pair">
+            <figure className="sd-angle__shot">
+              <Picture
+                level={PERSPECTIVE_LEVEL}
+                which="original"
+                name="original"
+                marks={false}
+                className="sd-angle__pic"
+              />
+              <figcaption className="sd-angle__label">Original</figcaption>
+            </figure>
+            <figure className="sd-angle__shot">
+              <div className="sd-angle__stack" data-shifted={s.shifted}>
+                <Picture
+                  level={PERSPECTIVE_LEVEL}
+                  which="altered"
+                  name="standard"
+                  marks={false}
+                  standardView
+                  className="sd-angle__pic sd-angle__pic--standard"
+                />
+                <Picture
+                  level={PERSPECTIVE_LEVEL}
+                  which="altered"
+                  name="shifted"
+                  marks={false}
+                  className="sd-angle__pic sd-angle__pic--shifted"
+                />
+              </div>
+              <figcaption className="sd-angle__label">
+                <span className="sd-angle__chip" data-on={s.shifted}>
+                  Another angle
+                </span>
+              </figcaption>
+            </figure>
+          </div>
+        </>
+      )}
+    </Stage>
+  );
+}

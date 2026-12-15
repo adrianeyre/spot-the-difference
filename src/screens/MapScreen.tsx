@@ -2,7 +2,18 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useSave } from '../state/save';
 import { useAvatarConfig } from '../avatar/state';
 import { clearPendingWalk, pendingWalkFrom } from '../state/session';
-import { currentLevel, isPlayable, levelState, totalScore } from '../progress/progression';
+import {
+  currentLevel,
+  isModeUnlocked,
+  isPlayable,
+  levelState,
+  modeProgress,
+  totalScore,
+} from '../progress/progression';
+import { useShownMode } from '../state/mode';
+import { levelHash } from '../router/router';
+import type { Mode } from '../generator/types';
+import { ModeSwitch } from '../components/ModeSwitch';
 import { landmarkName } from '../world/landmarks';
 import { tierName, tierOf } from '../generator/difficulty';
 import { LEVEL_COUNT } from '../generator/constants';
@@ -42,7 +53,9 @@ let lastView: View | null = null;
 
 /**
  * Level-select hub: the 3D journey map, with a toggle to the accessible Level list (JM10).
- * Without WebGL the Level list is shown automatically.
+ * Without WebGL the Level list is shown automatically. One map serves both modes: the mode switch
+ * changes stop states, the current stop, stars and the avatar's stop, but never the landmarks
+ * (PRD 0002 PX2).
  */
 export default function MapScreen() {
   const save = useSave();
@@ -52,34 +65,51 @@ export default function MapScreen() {
   const mapRef = useRef<JourneyMapHandle>(null);
   const main = useRef<HTMLElement>(null);
   useArrivalFocus(main);
-  const current = currentLevel(save);
+  const [mode, chooseMode] = useShownMode(save);
+  const current = currentLevel(save, mode);
   const hints = useMemo(() => readDeviceHints(), []);
   const [quality, setQuality] = useState<Quality>(() =>
     getSessionQuality(() => initialQuality(hints)),
   );
   const reducedMotion = useMemo(() => prefersReducedMotion(), []);
   const avatar = useAvatarConfig();
-  // A walk to the stop a completion just unlocked (AV8), captured once per visit.
-  const [walkFrom] = useState(() => pendingWalkFrom(current));
+  // A walk to the stop a completion just unlocked, in the mode just played (AV8, JM11), captured
+  // once per visit. Switching to the other mode drops it.
+  const [walk, setWalk] = useState(() => ({ mode, from: pendingWalkFrom(current, mode) }));
+  const walkFrom = walk.mode === mode ? walk.from : null;
+  const setMode = (next: Mode) => {
+    if (next === mode) return;
+    if (walk.from !== null) {
+      setWalk({ mode, from: null });
+      clearPendingWalk();
+    }
+    chooseMode(next);
+  };
+  // After a switch, bring the new mode's current stop into view.
+  const shownMode = useRef(mode);
+  useEffect(() => {
+    if (shownMode.current === mode) return;
+    shownMode.current = mode;
+    mapRef.current?.flyTo(current);
+  }, [mode, current]);
 
   useEffect(() => {
     document.title = `${view === 'list' ? 'Levels' : 'Journey map'} · Spot the Difference`;
     lastView = view;
   }, [view]);
 
-  const stops: StopInfo[] = useMemo(
-    () =>
-      Array.from({ length: LEVEL_COUNT }, (_, i) => {
-        const level = i + 1;
-        return {
-          level,
-          state: levelState(save, level),
-          stars: save.levels[level]?.stars ?? 0,
-          name: landmarkName(level),
-        };
-      }),
-    [save],
-  );
+  const stops: StopInfo[] = useMemo(() => {
+    const records = modeProgress(save, mode).levels;
+    return Array.from({ length: LEVEL_COUNT }, (_, i) => {
+      const level = i + 1;
+      return {
+        level,
+        state: levelState(save, level, mode),
+        stars: records[level]?.stars ?? 0,
+        name: landmarkName(level),
+      };
+    });
+  }, [save, mode]);
 
   const header = (
     <header className={styles.bar}>
@@ -87,6 +117,12 @@ export default function MapScreen() {
         <span aria-hidden="true">←</span> Home
       </LinkButton>
       <h1 className={styles.title}>{view === 'map' ? 'Journey map' : 'Levels'}</h1>
+      <ModeSwitch
+        mode={mode}
+        onChange={setMode}
+        perspectiveOpen={isModeUnlocked(save, 'perspective')}
+        className={styles.modeSwitch}
+      />
       <div className={styles.tools}>
         <LinkButton href="#/avatar" size="sm" variant="plain">
           Avatar
@@ -125,7 +161,7 @@ export default function MapScreen() {
               Your browser can’t show the 3D map, so here’s the level list instead.
             </p>
           )}
-          <LevelListScreen embedded />
+          <LevelListScreen embedded mode={mode} />
         </main>
       </div>
     );
@@ -139,6 +175,7 @@ export default function MapScreen() {
           <JourneyMap
             handle={mapRef}
             stops={stops}
+            mode={mode}
             currentLevel={current}
             quality={quality}
             mobile={hints.mobile ?? false}
@@ -187,36 +224,43 @@ export default function MapScreen() {
         </div>
         <div className={styles.overlay}>
           <p className={styles.score}>
-            Total score <strong>{totalScore(save).toLocaleString('en-GB')}</strong>
+            {mode === 'perspective' ? 'Perspective total score' : 'Total score'}{' '}
+            <strong data-testid="map-total-score">
+              {totalScore(save, mode).toLocaleString('en-GB')}
+            </strong>
           </p>
           <Button variant="primary" onClick={() => mapRef.current?.flyTo(current)}>
             Jump to current level
           </Button>
         </div>
       </main>
-      {selected !== null && <StopCard level={selected} onClose={() => setSelected(null)} />}
+      {selected !== null && (
+        <StopCard level={selected} mode={mode} onClose={() => setSelected(null)} />
+      )}
     </div>
   );
 }
 
 /** Stop card (JM9): level, tier, landmark name, best score, stars and Play, or how to unlock. */
-function StopCard({ level, onClose }: { level: number; onClose: () => void }) {
+function StopCard({ level, mode, onClose }: { level: number; mode: Mode; onClose: () => void }) {
   const save = useSave();
-  const state = levelState(save, level);
-  const record = save.levels[level];
+  const state = levelState(save, level, mode);
+  const record = modeProgress(save, mode).levels[level];
   const name = landmarkName(level);
+  const playable = state !== 'locked' && isPlayable(save, level, mode);
   return (
     <Dialog title={name} onClose={onClose}>
       <p className={styles.cardMeta}>
-        Level {level} · {tierName(tierOf(level).id)}
+        {mode === 'perspective' ? 'Perspective level' : 'Level'} {level} ·{' '}
+        {tierName(tierOf(level).id)}
       </p>
-      {state === 'locked' || !isPlayable(save, level) ? (
+      {!playable ? (
         <p className={styles.cardLocked}>
           <svg width="16" height="18" viewBox="0 0 14 16" aria-hidden="true">
             <rect x="1" y="7" width="12" height="9" rx="2" fill="currentColor" />
             <path d="M4 7V5a3 3 0 0 1 6 0v2" stroke="currentColor" strokeWidth="2" fill="none" />
           </svg>
-          Complete level {level - 1} to unlock
+          Complete {mode === 'perspective' ? 'Perspective ' : ''}level {level - 1} to unlock
         </p>
       ) : (
         <>
@@ -232,8 +276,8 @@ function StopCard({ level, onClose }: { level: number; onClose: () => void }) {
         <Button variant="ghost" onClick={onClose}>
           Close
         </Button>
-        {state !== 'locked' && isPlayable(save, level) && (
-          <LinkButton variant="primary" href={`#/play/${level}`}>
+        {playable && (
+          <LinkButton variant="primary" href={levelHash('play', mode, level)}>
             {state === 'current' ? 'Play' : 'Play again'}
           </LinkButton>
         )}
