@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { generateLevel } from '../generator/level';
+import { generateLevel, levelFingerprint } from '../generator/level';
 import { themeOf, tierName } from '../generator/difficulty';
 import { LEVEL_COUNT } from '../generator/constants';
 import { Board, type Panel } from '../game/board/Board';
@@ -25,6 +25,12 @@ import { HowToPlay } from '../howto/HowToPlay';
 import { Loading } from '../components/Loading';
 import { loadThemeArt, useThemeArt } from '../scene/themes';
 import { useArrivalFocus } from '../components/useArrivalFocus';
+import {
+  prefetchRenderedLevel,
+  REALISTIC_LEVELS,
+  useRenderedLevel,
+  type RenderedLevel,
+} from '../realistic/rendered';
 import styles from './GameScreen.module.css';
 
 export default function GameScreen({ level, mode = 'classic' }: { level: number; mode?: Mode }) {
@@ -60,8 +66,22 @@ function ChooseHeroFirst({ level }: { level: number }) {
   return <Loading label="Choose your hero first" />;
 }
 
-/** Loads the level's theme art (code-split per theme) before the game, and its timer, start. */
+/**
+ * With realistic levels on (a build-time flag, PRD 0003 RO1), a level the render store holds is
+ * played from its renders; any other level (and every level with the flag off) is drawn as SVG.
+ */
 function ThemedGame({ level, mode }: { level: number; mode: Mode }) {
+  const rendered = useRenderedLevel(mode, level);
+  useEffect(() => {
+    if (REALISTIC_LEVELS && level < LEVEL_COUNT) prefetchRenderedLevel(mode, level + 1);
+  }, [level, mode]);
+  if (rendered === undefined) return <Loading label={`Loading level ${level}`} />;
+  if (rendered) return <Game level={level} mode={mode} rendered={rendered} />;
+  return <SvgGame level={level} mode={mode} />;
+}
+
+/** Loads the level's theme art (code-split per theme) before the game, and its timer, start. */
+function SvgGame({ level, mode }: { level: number; mode: Mode }) {
   const { art, error } = useThemeArt(themeOf(level));
   useEffect(() => {
     // Warm the next level's theme so moving on is instant.
@@ -83,13 +103,28 @@ function ThemedGame({ level, mode }: { level: number; mode: Mode }) {
   return <Game level={level} mode={mode} />;
 }
 
-function Game({ level, mode }: { level: number; mode: Mode }) {
+function Game({
+  level,
+  mode,
+  rendered = null,
+}: {
+  level: number;
+  mode: Mode;
+  rendered?: RenderedLevel | null;
+}) {
   const data = useMemo(() => {
     performance.mark(`level-${level}-generate-start`);
-    const generated = generateLevel(mode, level);
+    const generated = rendered
+      ? {
+          ...rendered,
+          // Progress stays tied to the level number through the switch to rendered levels
+          // (PRD 0003 RO2); the fingerprint and version rules for it are issue #36's.
+          fingerprint: levelFingerprint(level, mode),
+        }
+      : generateLevel(mode, level);
     performance.mark(`level-${level}-generate-end`);
     return generated;
-  }, [level, mode]);
+  }, [level, mode, rendered]);
   const save = useSave();
   const [found, setFound] = useState<ReadonlySet<number>>(() => new Set());
   const [misses, setMisses] = useState(0);

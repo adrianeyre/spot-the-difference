@@ -1,0 +1,121 @@
+# Rendering level images
+
+Realistic levels (PRD 0003) are pre-rendered offline from 3D scenes (ADR-0015). This page covers
+the pipeline: scene descriptions, assets, rendering, validation, the render store and the
+workflows. The game itself only ever downloads the finished images and a JSON file per level.
+
+The work is behind a build-time flag. With `VITE_REALISTIC_LEVELS` unset, the game is exactly
+as before and draws every level as SVG. With `VITE_REALISTIC_LEVELS=1`, every level the render
+store holds is played from its renders; the rest still use SVG.
+
+## The pipeline
+
+```
+scenegen/ (TypeScript)        render/blender/ (Python, Blender)      scripts/render/ (Node)
+  level → scene description  →  build the 3D scene, render ID     →  validate, encode AVIF/WebP,
+  (objects, differences,          passes and both images,             write the level JSON and
+   cameras, assets)               measure every difference            the store's index
+```
+
+1. **Scene descriptions** (`scenegen/`). For each level and mode, a seeded generator lays out a
+   believable scene from the theme's catalogue, picks the differences and both cameras, and
+   writes everything the renderer needs as plain JSON. Same level, mode and generator version →
+   byte-identical description. All the difficulty settings are tunable constants in
+   `scenegen/constants.ts`: the ramp (differences 3 → 10, objects 8 → about 120, smallest
+   difference 15% → 1.5% of the width, background busyness), the difference kinds per tier
+   (DR3) and the views each kind can be seen from (DR4), and the Perspective view ladder.
+2. **Rendering** (`render/blender/render_level.py`). Blender builds the scene from the asset
+   store, renders object-ID passes to measure each difference (how much of it is visible in
+   each view, its outline, and any change between the views that no difference declares), then
+   renders the Original and Altered images with Cycles.
+3. **Validation and encoding** (`scripts/render/`). Every level is checked (below); one that
+   fails is recomposed from the next seed in its fixed sequence and the attempt is recorded in
+   `scenegen/attempts.json` and `scenegen/snapshot.json`, so it stays deterministic. Valid
+   levels are encoded as 1600×1200 AVIF and WebP (each ≤ 250 KB) with a tiny blurred
+   placeholder, and the level JSON (hit areas per view, as outlines) is written to the store.
+
+### Validation
+
+A level is valid when, measured from its renders:
+
+- every difference is at least 70% visible in both views (LI6);
+- every difference is at least the tier's minimum size, its hit area at least 24 CSS px on the
+  smallest board, and no two hit areas overlap in either view (L8, L10, LI3);
+- every colour, material and light difference changes relative luminance by at least 0.08
+  (L7, LI7), and every shadow, reflection, light and texture (pattern) change shows in the
+  pixels;
+- nothing else differs between the two images (V6);
+- each image is 1600×1200 and at most 250 KB, and each placeholder at most 20 KB (LI2).
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `pnpm scenegen [ids…]` | Write scene descriptions to `render/out/scenes/` (all 400 by default) |
+| `pnpm scenegen:snapshot` | Rewrite the scene snapshot. Bump `SCENE_GENERATOR_VERSION` first. |
+| `pnpm render:assets` | Download and prepare the CC0 assets in the manifest (Poly Haven) into `render/assets/cc0/` |
+| `pnpm render:check-assets` | Fail naming any asset a scene uses that the manifest lacks, or any CC0 file that's missing or changed |
+| `pnpm render:levels [ids…]` | Render, validate and encode levels into `public/renders/`. Options: `--sample`, `--theme park`, `--mode classic`, `--quality full\|low`, `--store dir`, `--force`. Only levels whose render key changed are re-rendered. |
+| `pnpm render:publish <version>` | Pack `public/renders/` as a render store version and pin it |
+| `pnpm render:fetch` | Fetch the pinned render store version into `public/renders/`, checking every file |
+| `pnpm render:style-frames --theme park` | Render a theme's style frames and copy them, with a page, to `docs/images/style-frames/<theme>/` |
+| `pnpm site-check` | After a build: no model, scene or sky files in `dist/`, and the site under 1 GB |
+
+Rendering needs [Blender](https://www.blender.org/download/) 5.3 (`$BLENDER`, the macOS app or
+`blender` on the `PATH`). On a Mac with Apple silicon it renders on the GPU (Metal); set
+`RENDER_CPU=1` to force the CPU, as CI does.
+
+To try rendered levels locally:
+
+```sh
+pnpm render:assets                      # once
+pnpm render:levels classic-001 perspective-001
+VITE_REALISTIC_LEVELS=1 pnpm dev
+```
+
+## Assets
+
+Every model, texture and sky is listed in `render/assets/manifest.json` with its source,
+author, licence, the date it was acquired and its store (ADR-0016):
+
+- **CC0** assets live in the repository, prepared, under `render/assets/cc0/`.
+- **Bought** assets live in a private repository, never in this one. The render workflow checks
+  it out read-only when the `ASSET_STORE_REPO` variable and the `ASSET_STORE_TOKEN` secret are
+  set (a fine-grained token with read access to that repository only). Without them (forks and
+  their pull requests) scenes made only of CC0 assets still render; a scene that needs a private
+  asset fails naming it.
+- **Procedural** assets (people, puddles, detail parts) are made by the renderer's own code.
+
+Source model files never ship with the site: `pnpm site-check` fails the build if one does.
+Settings credits every asset the shipped levels use, from `renders/credits.json`, which the
+render pipeline generates from the manifest.
+
+## The render store
+
+Rendered levels are not kept in git. Each full render is published as a GitHub release,
+`renders-<version>`, holding `renders.tar.gz` and `renders-manifest.json` (every file with its
+size and SHA-256). `render/render-version.json` pins the version the site uses; the deploy
+fetches exactly that version and checks every file, so the same commit always deploys the same
+images.
+
+## Workflows
+
+- **Render levels** (`.github/workflows/render.yml`, run by hand): starts from the pinned store,
+  re-renders only what changed (per theme and mode, in parallel), validates everything,
+  publishes a new store version and opens a pull request pinning it. GitHub's hosted runners
+  render on the CPU; give the `runner` input a self-hosted GPU runner's label for full renders.
+- **CI** (`ci.yml`): every pull request renders the fixed sample of ten levels in
+  `scenegen/sample.ts` (all five themes, all tiers, both modes) at low quality and validates
+  them, and runs the site check.
+- **Deploy** (`deploy.yml`): with the `REALISTIC_LEVELS` repository variable set to `1`, fetches
+  the pinned render store and builds with the flag on. Otherwise nothing changes.
+
+## Style frames
+
+Before a theme is mass-rendered, one Easy and one Extremely Hard level are rendered in both
+modes at full quality, including an overhead view, and the product owner approves them on the
+theme's issue (AD3). `pnpm render:style-frames --theme <theme>` picks the theme's first level
+and its first Extremely Hard level with an overhead Perspective view; the **Style frames**
+workflow (`style-frames.yml`, run by hand) renders them and opens a pull request with them for
+review.
+Park's style frames are in [`docs/images/style-frames/park/`](../images/style-frames/park/).

@@ -1,0 +1,217 @@
+import { describe, expect, it, vi } from 'vitest';
+import { generateScene } from './generate.ts';
+import { allLevelIds, parseLevelId } from './ids.ts';
+import { levelRamp, tierOf } from './ramp.ts';
+import { buildSnapshot } from './snapshot.ts';
+import snapshot from './snapshot.json' with { type: 'json' };
+import {
+  KIND_VIEWS,
+  KINDS_BY_TIER,
+  RAMP,
+  SCENE_GENERATOR_VERSION,
+  VIEW_LADDER,
+  viewClassOf,
+} from './constants.ts';
+import { DIFFERENCE_KINDS, type DifferenceKind, type SceneDescription } from './types.ts';
+import { CATALOGUES } from './catalogue/index.ts';
+import manifest from '../render/assets/manifest.json' with { type: 'json' };
+
+const all = (): SceneDescription[] =>
+  allLevelIds().map((id) => {
+    const { mode, level } = parseLevelId(id);
+    return generateScene(mode, level);
+  });
+
+const scenes = all();
+const play = (s: SceneDescription) => s.objects.filter((o) => o.role === 'play');
+const tierStart = { easy: 1, medium: 51, hard: 101, extreme: 151 } as const;
+
+describe('scene descriptions (PRD 0003 LI1, LI5, N5)', () => {
+  it('are byte-identical when generated twice from scratch', async () => {
+    const ids = ['classic-001', 'perspective-001', 'classic-137', 'perspective-200'];
+    const first = ids.map((id) => JSON.stringify(scenes.find((s) => s.id === id)));
+    vi.resetModules();
+    const fresh = await import('./generate.ts');
+    const second = ids.map((id) => {
+      const { mode, level } = parseLevelId(id);
+      return JSON.stringify(fresh.generateScene(mode, level));
+    });
+    expect(second).toEqual(first);
+  });
+
+  it('match the snapshot; any change needs a generator version bump', () => {
+    const current = buildSnapshot();
+    if (current.generatorVersion !== snapshot.generatorVersion) {
+      throw new Error(
+        `SCENE_GENERATOR_VERSION is ${current.generatorVersion} but the snapshot is for ` +
+          `${snapshot.generatorVersion}: run pnpm scenegen:snapshot and commit it.`,
+      );
+    }
+    const changed = Object.keys(current.levels).filter(
+      (id) => current.levels[id] !== (snapshot.levels as Record<string, string>)[id],
+    );
+    // A level's scene may only change with a version bump (ADR-0003), or when the render
+    // pipeline recomposed it (its new attempt is then recorded in attempts.json and here).
+    expect(changed, 'scene output changed: bump SCENE_GENERATOR_VERSION').toEqual([]);
+  });
+
+  it('every asset a scene uses is in the manifest', () => {
+    const known = new Set(manifest.assets.map((a) => a.id));
+    const missing = new Set(scenes.flatMap((s) => s.assets.filter((a) => !known.has(a))));
+    expect([...missing]).toEqual([]);
+  });
+});
+
+describe('difficulty ramp (DR1, DR2)', () => {
+  it('level 1 is simple in both modes: 6–10 objects, 3 large obvious differences', () => {
+    for (const mode of ['classic', 'perspective'] as const) {
+      const s = generateScene(mode, 1);
+      expect(play(s).length).toBeGreaterThanOrEqual(6);
+      expect(play(s).length).toBeLessThanOrEqual(10);
+      expect(s.differences).toHaveLength(3);
+      expect(s.ramp.minDifferenceFraction).toBeCloseTo(RAMP.minDifferenceFraction.from);
+      expect(s.ramp.busyness).toBe(0);
+      for (const d of s.differences) expect(['add', 'remove', 'swap']).toContain(d.kind);
+    }
+  });
+
+  it('climbs smoothly to level 200', () => {
+    for (const mode of ['classic', 'perspective'] as const) {
+      let prev = levelRamp(1, mode);
+      for (let level = 2; level <= 200; level++) {
+        const r = levelRamp(level, mode);
+        expect(r.differences).toBeGreaterThanOrEqual(prev.differences);
+        expect(r.differences - prev.differences).toBeLessThanOrEqual(1);
+        expect(r.objects).toBeGreaterThanOrEqual(prev.objects);
+        expect(r.minDifferenceFraction).toBeLessThanOrEqual(prev.minDifferenceFraction);
+        expect(r.busyness).toBeGreaterThanOrEqual(prev.busyness);
+        prev = r;
+      }
+      expect(prev.differences).toBe(RAMP.differences.to);
+      expect(prev.objects).toBeCloseTo(RAMP.objects.to, -1);
+      expect(prev.minDifferenceFraction).toBeCloseTo(RAMP.minDifferenceFraction.to);
+    }
+  });
+
+  it('every level has its ramp’s number of differences', () => {
+    for (const s of scenes) expect(s.differences).toHaveLength(s.ramp.differences);
+  });
+});
+
+describe('difference kinds (DR3, DR4)', () => {
+  const allowed = (level: number) => {
+    const tiers = ['easy', 'medium', 'hard', 'extreme'] as const;
+    const upTo = tiers.slice(0, tiers.indexOf(tierOf(level).id) + 1);
+    return new Set<DifferenceKind>(upTo.flatMap((t) => KINDS_BY_TIER[t]));
+  };
+
+  it('uses only kinds from this and earlier tiers', () => {
+    for (const s of scenes)
+      for (const d of s.differences) expect(allowed(s.level).has(d.kind), s.id).toBe(true);
+  });
+
+  it('introduces each kind at the start of its tier, in its easy form', () => {
+    for (const mode of ['classic', 'perspective'] as const) {
+      for (const [tier, kinds] of Object.entries(KINDS_BY_TIER)) {
+        for (const kind of kinds) {
+          const first = scenes.find(
+            (s) => s.mode === mode && s.differences.some((d) => d.kind === kind),
+          )!;
+          // Within the first two levels of its tier (a tier may bring more kinds than an
+          // early level has differences).
+          expect(first.level, `${mode} ${kind}`).toBeGreaterThanOrEqual(
+            tierStart[tier as keyof typeof tierStart],
+          );
+          expect(first.level, `${mode} ${kind}`).toBeLessThanOrEqual(
+            tierStart[tier as keyof typeof tierStart] + 1,
+          );
+          const d = first.differences.find((x) => x.kind === kind)!;
+          expect(d.strength).toBeGreaterThan(0.95);
+        }
+      }
+    }
+  });
+
+  it('never uses a kind where one of the views can’t show it', () => {
+    for (const s of scenes)
+      for (const d of s.differences) {
+        expect(KIND_VIEWS[d.kind], `${s.id} ${d.kind}`).toContain(s.views.original.viewClass);
+        expect(KIND_VIEWS[d.kind], `${s.id} ${d.kind}`).toContain(s.views.altered.viewClass);
+      }
+  });
+
+  it('every kind declares its views', () => {
+    for (const k of DIFFERENCE_KINDS) expect(KIND_VIEWS[k].length).toBeGreaterThan(0);
+  });
+});
+
+describe('views (PRD 0002 V3, ADR-0014 amended)', () => {
+  it('the Original camera is always straight on', () => {
+    for (const s of scenes) {
+      expect(s.views.original.yaw).toBe(0);
+      expect(s.views.original.viewClass).toBe('front');
+    }
+  });
+
+  it('Classic levels show the Altered image from the same camera', () => {
+    for (const s of scenes.filter((x) => x.mode === 'classic'))
+      expect(s.views.altered).toEqual(s.views.original);
+  });
+
+  it('Perspective views follow the ladder for their tier', () => {
+    const per = scenes.filter((x) => x.mode === 'perspective');
+    for (const s of per) {
+      const cam = s.views.altered;
+      const ladder = VIEW_LADDER[s.tier];
+      const turn = Math.abs(cam.yaw);
+      const fits = ladder.some(
+        (m) =>
+          turn >= Math.min(m.yaw.from, m.yaw.to) - 0.5 &&
+          turn <= Math.max(m.yaw.from, m.yaw.to) + 0.5 &&
+          (m.pitch === null
+            ? Math.abs(cam.pitch - s.views.original.pitch) < 0.5
+            : cam.pitch >= m.pitch.from - 0.5 && cam.pitch <= m.pitch.to + 0.5),
+      );
+      expect(fits, `${s.id} yaw ${cam.yaw} pitch ${cam.pitch}`).toBe(true);
+      expect(cam.viewClass).toBe(viewClassOf(cam.yaw, cam.pitch));
+    }
+    const classes = (tier: string) =>
+      new Set(per.filter((s) => s.tier === tier).map((s) => s.views.altered.viewClass));
+    expect(classes('easy')).toEqual(new Set(['turned']));
+    expect(classes('medium').has('overhead')).toBe(false);
+    expect(classes('hard').has('overhead')).toBe(true);
+    expect(classes('extreme').has('overhead')).toBe(true);
+    expect(classes('extreme').has('behind')).toBe(true);
+    const ext = per.filter((s) => s.tier === 'extreme');
+    const overheadOrBehind = ext.filter((s) =>
+      ['overhead', 'behind'].includes(s.views.altered.viewClass),
+    );
+    expect(overheadOrBehind.length / ext.length).toBeGreaterThan(0.6);
+  });
+});
+
+describe('Park (issue #30)', () => {
+  it('the Park catalogue is final', () => {
+    expect(CATALOGUES.park.final).toBe(true);
+  });
+  it('Extremely Hard Park scenes are busy: about 120 objects', () => {
+    const s = generateScene('classic', 200);
+    expect(play(s).length).toBeGreaterThanOrEqual(100);
+    expect(s.objects.length).toBeGreaterThan(play(s).length);
+  });
+});
+
+it('the generator version is the one the snapshot records', () => {
+  expect(SCENE_GENERATOR_VERSION).toBe(snapshot.generatorVersion);
+});
+
+it('the generator’s material colours match the renderer’s presets', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { MATERIAL_ALBEDO } = await import('./generate.ts');
+  const py = readFileSync('render/blender/materials.py', 'utf8');
+  for (const [preset, color] of Object.entries(MATERIAL_ALBEDO)) {
+    const m = new RegExp(`"${preset}": \\{"color": (None|"(#[0-9a-f]{6})")`).exec(py);
+    expect(m, preset).not.toBeNull();
+    expect(m![2] ?? null, preset).toBe(color);
+  }
+});

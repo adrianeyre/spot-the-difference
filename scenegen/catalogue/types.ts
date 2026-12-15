@@ -1,0 +1,74 @@
+import type { DetailPart, MaterialPreset, ThemeId, TierId, Vec3 } from '../types.ts';
+
+/** One kind of object a theme's scenes are built from (models live in render/assets). */
+export interface KindDef {
+  id: string;
+  name: string;
+  /** Asset id in render/assets/manifest.json, or a procedural asset ('proc:person'). */
+  asset: string;
+  /** Number of variant objects in the asset file ("asset.0", "asset.1", …). */
+  variants: number;
+  /** Use only this variant (e.g. the inflated football, not the deflated one). */
+  variant?: number;
+  /** Real height in metres at scale 1; the renderer scales the model to it. */
+  height: number;
+  /** Half the larger side of its footprint, metres, at scale 1. */
+  radius: number;
+  /** Seeded scale range (natural variety); default [0.92, 1.08]. */
+  scale?: [number, number];
+  /** Relative frequency (default 1). */
+  weight?: number;
+  /** Doesn't appear before this tier (small props make Easy busy). */
+  fromTier?: TierId;
+  /** Turning it is clearly visible (rotate differences only use these). */
+  asymmetric: boolean;
+  /** The model faces the camera at rotation 0; scenes turn it within ± this many degrees. */
+  facing?: number;
+  /** Main colours of its tintable part; colour differences pick from these. */
+  colours?: readonly string[];
+  /** Finishes it can have; the first is its usual one (material differences). */
+  materials?: readonly MaterialPreset[];
+  /** It carries a pattern (texture differences) over about this many metres. */
+  patterns?: number;
+  /** It is a lamp that can be lit (light differences). */
+  lamp?: boolean;
+  /** Small parts that can be added or removed, with where they sit (local metres at scale 1). */
+  parts?: Partial<Record<DetailPart, Vec3>>;
+  /** Kinds it can be swapped with share a swap group. */
+  swapGroup?: string;
+  /** A procedurally modelled person. */
+  person?: 'adult' | 'child';
+}
+
+/** A theme's object set and environment (PRD 0003 §4.1). */
+export interface ThemeCatalogue {
+  id: ThemeId;
+  name: string;
+  /** False while the theme still uses the provisional shared set (its own issue builds it). */
+  final: boolean;
+  /** Objects that make up the scene and carry differences. */
+  kinds: readonly KindDef[];
+  /** Tall background objects ringed round the scene (trees, buildings), never differences. */
+  backdrop: readonly KindDef[];
+  /** Low ground clutter scattered by busyness, never differences. */
+  clutter: readonly KindDef[];
+  skies: readonly string[];
+  /** Evening skies (Extremely Hard scenes with lit lamps). */
+  duskSkies: readonly string[];
+  ground: string;
+  path: string | null;
+}
+
+/** Size of each detail part, metres (used to check a detail is big enough to see). */
+export const PART_SIZE: Record<DetailPart, number> = {
+  parasol: 2.0,
+  umbrella: 1.0,
+  hat: 0.3,
+  glasses: 0.16,
+  bag: 0.38,
+  scarf: 0.3,
+  cup: 0.12,
+  bird: 0.22,
+  book: 0.24,
+  ball: 0.22,
+};

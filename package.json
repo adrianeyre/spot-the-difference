@@ -25,7 +25,16 @@
     "avatar-budget": "node scripts/check-avatar-budget.mjs",
     "assets:avatar": "node scripts/build-avatar.mjs",
     "assets:scenery": "node scripts/build-scenery.mjs",
-    "assets:icons": "node scripts/build-icons.mjs"
+    "assets:icons": "node scripts/build-icons.mjs",
+    "site-check": "node scripts/render/check-site.mjs",
+    "render:assets": "node scripts/render/fetch-assets.mjs",
+    "render:check-assets": "node scripts/render/check-assets.mjs",
+    "render:levels": "node scripts/render/render-levels.mjs",
+    "render:fetch": "node scripts/render/fetch-renders.mjs",
+    "render:publish": "node scripts/render/publish-renders.mjs",
+    "scenegen": "node scenegen/cli.ts",
+    "scenegen:snapshot": "node scenegen/write-snapshot.ts",
+    "render:style-frames": "node scripts/render/style-frames.mjs"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.3.2",

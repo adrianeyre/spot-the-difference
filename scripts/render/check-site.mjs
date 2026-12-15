@@ -1,0 +1,44 @@
+/**
+ * Checks the built site (dist/) after `vite build` (ADR-0015, ADR-0016; issues #25, #26):
+ *
+ *   - no source model, scene or sky file from the render pipeline is in it: level assets (and
+ *     anything bought, from the private store) only ever ship as rendered images. The game's
+ *     own 3D files (the avatar's and the map's scenery, ADR-0007, ADR-0008) are allowed;
+ *   - the whole site is under 1 GB (PRD 0003 N6).
+ *
+ *   node scripts/render/check-site.mjs [dist]
+ */
+import { readdirSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+
+const dist = process.argv[2] ?? 'dist';
+const MODEL = /\.(blend|blend1|glb|gltf|fbx|obj|usd[az]?|hdr|exr|abc|max|ma|mb|c4d|3ds)$/i;
+const ALLOWED = [/^assets\/avatar\//, /^assets\/scenery\//];
+const MAX_BYTES = 1024 ** 3;
+
+let total = 0;
+const problems = [];
+const walk = (dir) => {
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    const st = statSync(p);
+    if (st.isDirectory()) {
+      walk(p);
+      continue;
+    }
+    total += st.size;
+    const rel = relative(dist, p).split('\\').join('/');
+    if (MODEL.test(rel) && !ALLOWED.some((r) => r.test(rel))) {
+      problems.push(`${rel}: a model, scene or sky file must not ship with the site`);
+    }
+  }
+};
+walk(dist);
+if (total >= MAX_BYTES) {
+  problems.push(`the site is ${(total / 1024 ** 2).toFixed(0)} MB, over the 1 GB limit (N6)`);
+}
+if (problems.length) {
+  console.error(`Site check failed:\n${problems.map((p) => `  - ${p}`).join('\n')}`);
+  process.exit(1);
+}
+console.log(`Site check OK: ${(total / 1024 ** 2).toFixed(1)} MB, no level source assets.`);

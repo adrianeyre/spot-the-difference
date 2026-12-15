@@ -10,3 +10,7 @@ blob-report
 scripts/.cache
 .impeccable/hook.cache.json
 all-blob-reports
+public/renders/
+render/out/
+render/assets/private/
+__pycache__/

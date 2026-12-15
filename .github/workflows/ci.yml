@@ -38,7 +38,8 @@ jobs:
   unit:
     name: Unit tests
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # The scene snapshot generates all 400 realistic scene descriptions (about two minutes).
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
@@ -67,6 +68,32 @@ jobs:
         run: pnpm bundle-check
       - name: Avatar asset budget (~4 MB total, every catalogue part present)
         run: pnpm avatar-budget
+      - name: Site check (no level model files, under 1 GB)
+        run: pnpm site-check
+
+  # The render pipeline on a fixed sample of about ten levels across every theme, tier and both
+  # modes, at low quality on the CPU (PRD 0003 N7, issue #26): every level must pass validation.
+  render-sample:
+    name: Render sample levels (low quality)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: pnpm render:check-assets
+      - uses: ./.github/actions/blender
+      - name: Render and validate the sample
+        env:
+          RENDER_CPU: '1'
+        run: pnpm render:levels --sample --quality low --store render/out/sample
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: render-sample
+          path: |
+            render/out/sample
+            render/out/report.json
+          retention-days: 7
 
   e2e:
     name: End-to-end and visual tests (${{ matrix.shard }}/${{ strategy.job-total }})

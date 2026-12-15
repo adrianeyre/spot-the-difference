@@ -72,8 +72,17 @@ export interface Difference {
    * Altered image's shifted view. `bounds` and `hitArea` above are then the Original view's.
    * Absent in Classic mode, where one hit area serves both images (B4).
    */
-  altered?: { bounds: Rect; hitArea: Rect };
+  altered?: { bounds: Rect; hitArea: Rect; outline?: Outline };
+  /**
+   * Realistic levels only (PRD 0003 LI3): the hit area as it follows the object's rendered
+   * outline, a convex polygon in viewBox units, already including the hit margin. `hitArea` is
+   * then its bounding box.
+   */
+  outline?: Outline;
 }
+
+/** A convex polygon, [x, y] points in viewBox units. */
+export type Outline = [number, number][];
 
 export interface LevelParams {
   level: number;

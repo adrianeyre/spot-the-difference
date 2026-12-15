@@ -40,7 +40,7 @@ export default tseslint.config(
   },
   {
     // The generator must be deterministic (ADR-0003).
-    files: ['src/generator/**/*.ts', 'src/map/landmarks/**/*.ts'],
+    files: ['src/generator/**/*.ts', 'src/map/landmarks/**/*.ts', 'scenegen/**/*.ts'],
     rules: {
       'no-restricted-properties': [
         'error',
@@ -57,7 +57,7 @@ export default tseslint.config(
   },
   {
     // The release scripts run in Node, in CI (.github/workflows/release.yml).
-    files: ['release/**/*.ts'],
+    files: ['release/**/*.ts', 'scenegen/cli.ts'],
     languageOptions: { globals: globals.node },
   },
   {
