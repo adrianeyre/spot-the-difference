@@ -1,3 +1,9 @@
+## [1.4.0](https://github.com/adrianeyre/spot-the-difference/compare/v1.3.0...v1.4.0) (2026-12-15)
+
+### Features
+
+* realistic level pipeline with Park, behind a build-time flag ([7ebae3a](https://github.com/adrianeyre/spot-the-difference/commit/7ebae3ad1237533ff88d86fb8d63532bdd567344))
+
 ## [1.3.0](https://github.com/adrianeyre/spot-the-difference/compare/v1.2.0...v1.3.0) (2026-12-15)
 
 ### Features
