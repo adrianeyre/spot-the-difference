@@ -226,10 +226,17 @@ then commit `render/render-version.json`, `scenegen/attempts.json` and `scenegen
     no self-hosted runner is needed; raise `shards` if a job comes close. A self-hosted GPU
     runner (give its label as `runner`, with `shards: 1`) or a local GPU render published by
     hand (above) is much faster when one is to hand.
-  - **The pull request.** GitHub only lets the workflow open it when the repository allows
-    Actions to create pull requests (Settings → Actions → General); otherwise the run's summary
-    links to open it. A pull request the workflow opens doesn't start CI (GitHub's rule for its
-    token): close and reopen it to run the checks.
+  - **The pull request.** The pin (`render/render-version.json` and the recomposed levels'
+    records) is always kept as the run's `render-pin` artifact. GitHub only lets the workflow
+    open the pull request when the repository allows Actions to create pull requests (Settings
+    → Actions → General); otherwise the run's summary links to open it. Run from a branch that
+    changes workflow files, the pin branch can't be pushed at all (the workflow's token can't
+    touch workflows): commit the `render-pin` artifact's files instead. A pull request the
+    workflow opens doesn't start CI (GitHub's rule for its token): close and reopen it to run
+    the checks.
+  - **Merging the shards.** Each job uploads its theme and mode's store folder and records;
+    the publish job takes from each only the levels it rendered or reused, leaves out any that
+    failed, and takes only the records each job changed (`scripts/render/merge-shards.mjs`).
   - **Recomposed levels.** A level recomposed during the render has its attempt recorded in
     `scenegen/attempts.json` and `scenegen/snapshot.json` on the pin branch. Merge the pin pull
     request before the next render, so that render starts from the same compositions and reuses

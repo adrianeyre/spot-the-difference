@@ -153,12 +153,7 @@ jobs:
           path: render/out/shards
       - name: Merge the shards
         run: |
-          for shard in render/out/shards/*/; do
-            cp -R "$shard"public/renders/. public/renders/
-            node scripts/render/merge-attempts.mjs "$shard"scenegen
-          done
-          node scripts/render/drop-failed.mjs render/out/shards/*/render/out/report.json \
-            | tee -a "$GITHUB_STEP_SUMMARY"
+          node scripts/render/merge-shards.mjs render/out/shards | tee -a "$GITHUB_STEP_SUMMARY"
           pnpm render:levels --index-only
       - name: Pack
         id: pack
@@ -180,11 +175,24 @@ jobs:
           --title "Level renders ${{ steps.pack.outputs.version }}"
           --notes "Render store version ${{ steps.pack.outputs.version }} (run ${{ github.run_id }})."
           --prerelease
-      # The pin goes to a branch off the one this run started from. GitHub only lets the
-      # workflow open the pull request itself when the repository allows Actions to create pull
-      # requests (Settings → Actions → General); otherwise the run's summary links to open it.
-      # A pull request opened by the workflow doesn't trigger CI (GitHub's rule for its token):
-      # close and reopen it to run the checks, including the deploy build with the new renders.
+      # The pin (render-version.json and the recomposed levels' records) is also kept as the
+      # run's `render-pin` artifact, so it is never lost once the release is published.
+      - name: Keep the pin
+        run: pnpm exec prettier --write scenegen/attempts.json scenegen/snapshot.json render/render-version.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: render-pin
+          path: |
+            render/render-version.json
+            scenegen/attempts.json
+            scenegen/snapshot.json
+          retention-days: 90
+      # The pin goes to a branch off the one this run started from. GitHub refuses that push
+      # when the branch changes workflow files that main doesn't have (the workflow token can't
+      # touch workflows), and only lets the workflow open the pull request itself when the
+      # repository allows Actions to create pull requests (Settings → Actions → General). Either
+      # way the run's summary says what to do. A pull request opened by the workflow doesn't
+      # trigger CI (GitHub's rule for its token): close and reopen it to run the checks.
       - name: Pull request pinning the new version
         env:
           GH_TOKEN: ${{ github.token }}
@@ -196,10 +204,17 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           git switch -c "$branch"
-          pnpm exec prettier --write scenegen/attempts.json scenegen/snapshot.json render/render-version.json
           git add render/render-version.json scenegen/attempts.json scenegen/snapshot.json
           git commit -m "$title"
-          git push origin "$branch"
+          if ! out="$(git push origin "$branch" 2>&1)"; then
+            echo "$out"
+            echo "::warning::Could not push $branch; the pin is in the render-pin artifact"
+            {
+              echo "Render store $VERSION is published, but the pin branch could not be pushed:"
+              echo "copy the three files from this run's \`render-pin\` artifact into $BASE and commit them."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           body="Pins the level images rendered by run ${{ github.run_id }} (release renders-$VERSION)."
           if url="$(gh pr create --base "$BASE" --head "$branch" --title "$title" --body "$body" 2>&1)"; then
             echo "Opened $url" | tee -a "$GITHUB_STEP_SUMMARY"
