@@ -5,12 +5,16 @@
  *     anything bought, from the private store) only ever ship as rendered images. The game's
  *     own 3D files (the avatar's and the map's scenery, ADR-0007, ADR-0008) are allowed;
  *   - the whole site is under 1 GB (PRD 0003 N6). While only some levels are rendered, the check
- *     also projects the size with all 400 levels (800 images), from the rendered levels' average.
+ *     also projects the size with all 400 levels (800 images), from the rendered levels' average;
+ *   - the worst case with all 400 levels is under 1 GB too: render validation caps every image
+ *     file (LI2), so 800 images in both formats at that cap, plus each level's JSON, bound the
+ *     renders whatever the scenes turn out to be.
  *
  *   node scripts/render/check-site.mjs [dist]
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { LIMITS } from './validate.mjs';
 
 const dist = process.argv[2] ?? 'dist';
 const MODEL = /\.(blend|blend1|glb|gltf|fbx|obj|usd[az]?|hdr|exr|abc|max|ma|mb|c4d|3ds)$/i;
@@ -18,9 +22,14 @@ const ALLOWED = [/^assets\/avatar\//, /^assets\/scenery\//];
 const MAX_BYTES = 1024 ** 3;
 
 const LEVELS = 400;
+/** Each level ships both views in both formats (AVIF and WebP), each capped by validation. */
+const IMAGE_FILES_PER_LEVEL = 4;
+/** A level's JSON (hit areas and two inline placeholders) when none is rendered to measure. */
+const JSON_ALLOWANCE = 64 * 1024;
 
 let total = 0;
 let renders = 0;
+let renderJson = 0;
 const problems = [];
 const walk = (dir) => {
   for (const name of readdirSync(dir)) {
@@ -32,7 +41,10 @@ const walk = (dir) => {
     }
     total += st.size;
     const rel = relative(dist, p).split('\\').join('/');
-    if (rel.startsWith('renders/')) renders += st.size;
+    if (rel.startsWith('renders/')) {
+      renders += st.size;
+      if (/^renders\/(classic|perspective)\/[^/]+\.json$/.test(rel)) renderJson += st.size;
+    }
     if (MODEL.test(rel) && !ALLOWED.some((r) => r.test(rel))) {
       problems.push(`${rel}: a model, scene or sky file must not ship with the site`);
     }
@@ -57,8 +69,19 @@ if (levels > 0 && levels < LEVELS) {
     );
   }
 }
+// The bound with every level at the validation cap. Measured JSON (when there is any) with a
+// margin stands in for the levels not rendered yet.
+const jsonPerLevel =
+  levels > 0 ? Math.max(JSON_ALLOWANCE, (renderJson / levels) * 2) : JSON_ALLOWANCE;
+const worst =
+  total - renders + LEVELS * (IMAGE_FILES_PER_LEVEL * LIMITS.maxImageBytes + jsonPerLevel);
+if (worst >= MAX_BYTES) {
+  problems.push(`with all ${LEVELS} levels at the image size cap the site could be ${mb(worst)}`);
+}
 if (problems.length) {
   console.error(`Site check failed:\n${problems.map((p) => `  - ${p}`).join('\n')}`);
   process.exit(1);
 }
-console.log(`Site check OK: ${mb(total)}${projection}, no level source assets.`);
+console.log(
+  `Site check OK: ${mb(total)}${projection}; at most ${mb(worst)} with all ${LEVELS} levels at the image size cap; no level source assets.`,
+);

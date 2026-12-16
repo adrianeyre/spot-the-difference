@@ -21,4 +21,4 @@ for (const id of Object.keys(theirs.levels)) {
 }
 const sorted = Object.fromEntries(Object.entries(attempts).sort(([a], [b]) => a.localeCompare(b)));
 writeFileSync(join(mine, 'attempts.json'), `${JSON.stringify(sorted, null, 2)}\n`);
-writeFileSync(join(mine, 'snapshot.json'), `${JSON.stringify(snapshot, null, 1)}\n`);
+writeFileSync(join(mine, 'snapshot.json'), `${JSON.stringify(snapshot, null, 2)}\n`);

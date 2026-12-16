@@ -16,7 +16,11 @@
  *    size, hit areas apart, no undeclared changes). A level that fails is recomposed from the
  *    next seed in its fixed sequence, and the attempt is recorded in scenegen/attempts.json, the
  *    scene snapshot's record, so the result stays deterministic (#27).
- * 3. Renders both images, measures luminance and pixel changes, encodes AVIF, WebP and a
+ * 3. At full quality, first renders both images at low quality and validates their luminance and
+ *    pixel changes: a composition that fails them is recomposed without paying for a full
+ *    render (on a hosted runner's CPU a full render takes many minutes, and Hard levels often
+ *    need several compositions). The low render finds the same problems as the full one.
+ * 4. Renders both images, measures luminance and pixel changes, encodes AVIF, WebP and a
  *    placeholder, validates everything again and writes the level JSON and images to the store.
  *
  * Writes a report of timings and sizes to render/out/report.json. Exits non-zero if any level
@@ -84,7 +88,7 @@ export function renderKey(desc) {
   return hashString(stableStringify({ desc, assets, rendererHash, quality }));
 }
 
-function blender(scenePath, outDir, measureOnly) {
+function blender(scenePath, outDir, measureOnly, renderQuality = quality) {
   execFileSync(
     blenderBinary(),
     [
@@ -105,7 +109,7 @@ function blender(scenePath, outDir, measureOnly) {
       '--private',
       STORES.private,
       '--quality',
-      quality,
+      renderQuality,
       ...(measureOnly ? ['--measure-only'] : []),
       ...(process.env.RENDER_CPU ? ['--cpu'] : []),
     ],
@@ -150,12 +154,22 @@ async function renderOne(id) {
     writeFileSync(scenePath, `${JSON.stringify(desc, null, 1)}\n`);
     const quick = blender(scenePath, dir, true);
     let problems = validateMeasurements(desc, quick, 'measure');
+    let probe = null;
+    if (!problems.length && quality !== 'low') {
+      probe = blender(scenePath, dir, false, 'low');
+      problems = validateMeasurements(desc, probe, 'full');
+    }
     let full = null;
     if (!problems.length) {
       full = blender(scenePath, dir, false);
       problems = validateMeasurements(desc, full, 'full');
     }
-    report.attempts.push({ attempt: desc.attempt, problems, seconds: (full ?? quick).seconds });
+    report.attempts.push({
+      attempt: desc.attempt,
+      problems,
+      seconds: (full ?? probe ?? quick).seconds,
+      ...(probe && !full ? { stage: 'low-quality probe' } : {}),
+    });
     if (problems.length) {
       console.log(`  ${id} attempt ${desc.attempt}: ${problems.length} problem(s), recomposing`);
       for (const p of problems.slice(0, 4)) console.log(`    - ${p}`);
@@ -203,7 +217,7 @@ for (const id of ids) {
     Object.entries(attempts).sort(([a], [b]) => a.localeCompare(b)),
   );
   writeFileSync(ATTEMPTS, `${JSON.stringify(sorted, null, 2)}\n`);
-  writeFileSync(SNAPSHOT, `${JSON.stringify(snapshot, null, 1)}\n`);
+  writeFileSync(SNAPSHOT, `${JSON.stringify(snapshot, null, 2)}\n`);
 }
 writeIndex();
 writeCredits();
@@ -217,6 +231,8 @@ if (failed.length) process.exit(1);
 
 /** The store's index: which levels it holds (the game only uses rendered levels it lists). */
 function writeIndex() {
+  // A shard can be given no levels (more shards than levels), and the store may not exist yet.
+  mkdirSync(store, { recursive: true });
   const levels = {};
   for (const mode of ['classic', 'perspective']) {
     const dir = join(store, mode);
