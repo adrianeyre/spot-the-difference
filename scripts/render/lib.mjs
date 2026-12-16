@@ -38,20 +38,8 @@ export function blenderBinary() {
   return existsSync(mac) && !process.env.CI ? mac : 'blender';
 }
 
-/** Credits for a set of asset ids: name, author, licence and source, sorted by name. */
-export function creditsFor(manifest, ids) {
-  return manifest.assets
-    .filter((a) => ids.has(a.id))
-    .map((a) => ({
-      id: a.id,
-      name: a.name,
-      author: a.author,
-      licence: a.licence,
-      licenceUrl: a.licenceUrl,
-      sourceUrl: a.sourceUrl,
-    }))
-    .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
-}
+/** Credits for a set of asset ids (see asset-checks.mjs). */
+export { creditsFor } from './asset-checks.mjs';
 
 /**
  * An asset's recorded hash: sha256 over the hex sha256 of each of its files, in name order (a
