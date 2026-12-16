@@ -10,6 +10,7 @@ export default tseslint.config(
     // src/stageshow is vendored from benjitaylor/skills (MIT); see src/stageshow/README.md.
     ignores: [
       'dist',
+      'dist-e2e',
       'coverage',
       'playwright-report',
       'test-results',
