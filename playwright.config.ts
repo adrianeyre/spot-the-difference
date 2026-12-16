@@ -5,13 +5,17 @@ const PORT = Number(process.env.E2E_PORT ?? 4173);
 const BASE = `http://localhost:${PORT}/`;
 
 /**
- * End-to-end tests run against the production build served by `vite preview` as deployed, so missing assets (404s) are caught too.
+ * End-to-end tests run against a production build served by `vite preview` as deployed, so missing assets (404s) are caught too.
+ * The build has realistic levels on (`pnpm build:e2e`, into dist-e2e/), and its render store is a
+ * fixture store of every level (e2e/fixtures/renders.ts), so the suite plays rendered levels
+ * (PRD 0003, ADR-0015). The global setup fills the store if the build didn't.
  *
  * Visual (screenshot) tests are tagged @visual; their baselines are platform-specific and are
  * generated on Linux in CI's Playwright container (see docs/guide/development.md), so other platforms skip them.
  */
 export default defineConfig({
   testDir: 'e2e',
+  globalSetup: './e2e/global-setup.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
@@ -62,7 +66,7 @@ export default defineConfig({
       : []),
   ],
   webServer: {
-    command: `pnpm preview --port ${PORT} --strictPort`,
+    command: `pnpm preview --outDir dist-e2e --port ${PORT} --strictPort`,
     url: BASE,
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
