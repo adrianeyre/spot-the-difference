@@ -88,6 +88,8 @@ Levels are generated in code from their level number (ADR-0001, ADR-0003), and a
 
 Players' best scores are dropped only on levels whose fingerprint actually changed.
 
+Realistic levels have their own `GENERATOR_VERSION` (`src/realistic/version.ts`), which also covers the asset set and render settings. A save from the SVG levels keeps all its progress through the switch to them: see [Rendering level images](rendering.md#versions-fingerprints-and-saved-progress).
+
 ## TypeScript versions
 
 Type-checking and building use **TypeScript 7** (the `typescript-7` package alias). The `typescript` package itself stays on 6.x only because typescript-eslint needs the TypeScript JS compiler API, which TypeScript 7 doesn't ship. Dependabot skips that one major update.

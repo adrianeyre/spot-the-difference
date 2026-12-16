@@ -11,7 +11,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { SCENE_GENERATOR_VERSION } from '../../scenegen/constants.ts';
+import { GENERATOR_VERSION } from '../../scenegen/constants.ts';
 import { nonRenderFiles } from './asset-checks.mjs';
 import { FILE_MANIFEST, listFiles, PIN, sha256, STORE_DIR, TARBALL } from './store.mjs';
 
@@ -42,7 +42,7 @@ const bytes = Object.values(files).reduce((s, f) => s + f.bytes, 0);
 const manifest = {
   schema: 1,
   version,
-  generatorVersion: SCENE_GENERATOR_VERSION,
+  generatorVersion: GENERATOR_VERSION,
   levels: Object.keys(index.levels).length,
   bytes,
   files,
