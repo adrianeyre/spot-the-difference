@@ -1,3 +1,9 @@
+## [1.8.0](https://github.com/adrianeyre/spot-the-difference/compare/v1.7.0...v1.8.0) (2026-12-16)
+
+### Features
+
+* **render:** enforce asset manifest, private store and credits rules ([10b6720](https://github.com/adrianeyre/spot-the-difference/commit/10b672079e3c56725c759933c653517a58e830bb)), references [#25](https://github.com/adrianeyre/spot-the-difference/issues/25)
+
 ## [1.7.0](https://github.com/adrianeyre/spot-the-difference/compare/v1.6.0...v1.7.0) (2026-12-16)
 
 ### Features
