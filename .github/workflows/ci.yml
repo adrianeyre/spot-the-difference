@@ -107,6 +107,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
+      # CI never reads the private asset store (ADR-0016): the sample renders as a fork or a
+      # contributor without the secret would, from CC0 and procedural assets only.
+      - name: Which private assets are here (none in CI)
+        run: node scripts/render/check-assets.mjs --private-report
       - run: pnpm render:check-assets
       - uses: ./.github/actions/blender
       - name: Render and validate the sample
