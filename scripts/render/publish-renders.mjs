@@ -12,6 +12,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SCENE_GENERATOR_VERSION } from '../../scenegen/constants.ts';
+import { nonRenderFiles } from './asset-checks.mjs';
 import { FILE_MANIFEST, listFiles, PIN, sha256, STORE_DIR, TARBALL } from './store.mjs';
 
 const args = process.argv.slice(2);
@@ -29,7 +30,7 @@ if (!existsSync(join(STORE_DIR, 'index.json'))) {
 
 const files = listFiles(STORE_DIR);
 // Only renders are ever published: images and their JSON, never a model or texture (ADR-0016).
-const notRenders = Object.keys(files).filter((f) => !/\.(avif|webp|json)$/.test(f));
+const notRenders = nonRenderFiles(Object.keys(files));
 if (notRenders.length) {
   console.error(
     `Not publishing: the store holds files that are not renders:\n  ${notRenders.join('\n  ')}`,

@@ -25,7 +25,7 @@
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { hashString, stableStringify } from '../../src/generator/hash.ts';
 import { generateScene } from '../../scenegen/generate.ts';
 import { allLevelIds, parseLevelId } from '../../scenegen/ids.ts';
@@ -42,7 +42,7 @@ const opt = (name, fallback) => {
 };
 const flag = (name) => argv.includes(`--${name}`);
 const quality = opt('quality', 'full');
-const store = join(ROOT, opt('store', 'public/renders'));
+const store = resolve(ROOT, opt('store', 'public/renders'));
 const theme = opt('theme');
 const onlyMode = opt('mode');
 const maxRecompose = Number(opt('recompose', '8'));
