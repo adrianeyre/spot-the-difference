@@ -91,9 +91,11 @@ author, licence, the date it was acquired and its store (ADR-0016):
   at a checkout. `priv:store-test`, a copy of a CC0 stone that no scene uses, proves the store
   can be read.
 - **Procedural** assets (people, puddles, detail parts, beach umbrellas, deckchairs,
-  sandcastles, surfboards, beach balls, the City's buildings and the sea) are made by the
-  renderer's own code (`render/blender/procedural.py`, `people.py`). People are built on Blender
-  Studio's CC0 human base meshes (`bs:human-base-meshes`), posed with an automatic rig.
+  sandcastles, surfboards, beach balls, the City's buildings and the sea, and Underwater's reef
+  life, anchor, diving helmet, beacons, divers' gear and the water itself) are made by the
+  renderer's own code (`render/blender/procedural.py`, `underwater.py`, `people.py`). People are
+  built on Blender Studio's CC0 human base meshes (`bs:human-base-meshes`), posed with an
+  automatic rig.
 
 To add a Poly Haven model, texture or sky, `pnpm render:add-asset <id> [--simplify 0.5] [--join]`
 appends its manifest entry from Poly Haven's API, then `pnpm render:assets` prepares it.
@@ -137,7 +139,7 @@ and its first Extremely Hard level with an overhead Perspective view; the **Styl
 workflow (`style-frames.yml`, run by hand) renders them and opens a pull request with them for
 review.
 The style frames are in [`docs/images/style-frames/`](../images/style-frames/): Park, City
-Street and Beach.
+Street, Beach and Underwater.
 
 ## Themes
 
@@ -153,5 +155,14 @@ the scene, the ground clutter, the skies, the ground and the path.
 - **Beach** (`beach.ts`): sand running down to the sea (`sea` in the catalogue: damp sand,
   surf, open water beyond the scene, never anything standing in it), with beach umbrellas,
   deckchairs, towels, sandcastles, surfboards, lanterns, rocks, driftwood and people.
-- **Farm** and **Underwater** still use the Park's models on their own ground until their
-  issues build them.
+- **Underwater** (`underwater.ts`): a sandy seabed strewn with rubble, shells and sea grass, with
+  brain and branching corals, sea fans, tube sponges, anemones, giant clams, starfish and fish,
+  a wreck's cannon, anchor, chests, barrels, crates and pottery, a brass diving helmet, bronze
+  statues (an underwater sculpture garden), beacon lamps and divers in wetsuits, masks, fins and
+  air tanks. Kelp and reefs ring the scene. The water (`render/blender/underwater.py`, PRD 0003
+  AD4) has depth haze (a scattering, absorbing volume from the seabed up to the surface, denser
+  in busier scenes), caustics (a sheet under the surface that only shadow rays see, so the sun
+  throws a web of light over the seabed and shafts through the water) and suspended particles
+  in front of both cameras. Its evening scenes are deep blue, with the beacons lit. There is no
+  still water to reflect in, so the theme has no reflection differences (`excludedKinds`).
+- **Farm** still uses the Park's models on its own ground until its issue builds them.

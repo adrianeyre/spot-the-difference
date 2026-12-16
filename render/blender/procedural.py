@@ -120,6 +120,36 @@ def part(name, kind, colors, size_hint=None):
     elif kind == "ball":
         _sphere(bm, 0.11, 0, 0, 0.11, mi=0, segs=24, rings=14)
         mats = [mat("ball", c0, roughness=0.4)]
+    elif kind == "fish":
+        # A small reef fish hanging in the water, side on, with a tail and a dark stripe.
+        _sphere(bm, 1.0, 0, 0, 0.0, sx=0.13, sy=0.035, sz=0.06, mi=0, segs=20, rings=12)
+        _box(bm, 0.02, 0.072, 0.12, 0.02, 0, 0, mi=1)
+        res = bmesh.ops.create_cone(bm, cap_ends=True, segments=3, radius1=0.06, radius2=0.0, depth=0.08, matrix=Matrix.Translation((-0.15, 0, 0)) @ Matrix.Rotation(-math.pi / 2, 4, "Y") @ Matrix.Diagonal((1, 0.15, 1, 1)))
+        _mi(res["verts"], 0)
+        mats = [mat("fish", c0, roughness=0.3, coat=0.4), mat("stripe", c1, roughness=0.4)]
+    elif kind == "starfish":
+        # A small starfish lying on a surface.
+        pts = []
+        for s in range(40):
+            a = math.tau * s / 40
+            r = 0.03 + 0.08 * (0.5 + 0.5 * math.cos(5 * a)) ** 1.8
+            pts.append((math.cos(a) * r, math.sin(a) * r))
+        lo = [bm.verts.new((x, y, 0.0)) for x, y in pts]
+        hi = [bm.verts.new((x * 0.7, y * 0.7, 0.025)) for x, y in pts]
+        for i in range(40):
+            bm.faces.new((lo[i], lo[(i + 1) % 40], hi[(i + 1) % 40], hi[i]))
+        bm.faces.new(hi)
+        mats = [mat("starfish-part", c0, roughness=0.7)]
+    elif kind == "torch":
+        # A diver's torch held in the hand, its lens forward.
+        m = Matrix.Rotation(math.pi / 2, 4, "X")
+        res = bmesh.ops.create_cone(bm, cap_ends=True, segments=16, radius1=0.028, radius2=0.028, depth=0.2, matrix=Matrix.Translation((0, -0.05, 0)) @ m)
+        _mi(res["verts"], 0)
+        res = bmesh.ops.create_cone(bm, cap_ends=True, segments=16, radius1=0.042, radius2=0.03, depth=0.07, matrix=Matrix.Translation((0, -0.18, 0)) @ m)
+        _mi(res["verts"], 0)
+        res = bmesh.ops.create_cone(bm, cap_ends=True, segments=16, radius1=0.036, radius2=0.036, depth=0.006, matrix=Matrix.Translation((0, -0.216, 0)) @ m)
+        _mi(res["verts"], 1)
+        mats = [mat("torch", c0, roughness=0.35, metallic=0.5), mat("lens", c1, roughness=0.05, emission=2.0)]
     else:
         raise ValueError(f"unknown part {kind}")
     return _finish(name, bm, mats)

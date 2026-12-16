@@ -102,3 +102,39 @@ export const blanket: KindDef = {
   },
   swapGroup: 'blanket',
 };
+
+/** Wetsuits: mostly black neoprene, some navy, charcoal or graphite. */
+export const NEOPRENE = ['#16181b', '#1c1f24', '#1f2a44', '#2b2e33'];
+/** Wetsuit tops (the diver's colour): black, navy, royal blue, red, teal, yellow, orange, grey. */
+export const WETSUIT = [
+  '#16181b',
+  '#1f2a44',
+  '#2f5fb3',
+  '#c23b3b',
+  '#2a9d8f',
+  '#e3c13a',
+  '#e07a1f',
+  '#8b8e92',
+] as const;
+/** Fins: black, yellow, blue, white, red. */
+export const FINS = ['#17191c', '#e3c13a', '#2f5fb3', '#e9e6df', '#c23b3b'];
+/** Air tanks: yellow, silver, white, red, blue. */
+export const TANKS = ['#e3b23a', '#b9bcc0', '#e9e6df', '#b8392f', '#2f5fb3'];
+
+/** A scuba diver standing on the seabed (Underwater): realistic gear, a stylised face (AD2). */
+export const diver: KindDef = {
+  ...person,
+  id: 'diver',
+  name: 'diver',
+  // Fins reach forward past the toes.
+  radius: 0.4,
+  // The fins widen its box more than its silhouette.
+  fill: 0.85,
+  weight: 2.2,
+  colours: WETSUIT,
+  materials: ['leather', 'fabric'],
+  patterns: 0.55,
+  parts: { bag: [0.26, 0, 0.98], torch: [0.2, -0.1, 0.85] },
+  swapGroup: 'person',
+  diver: true,
+};

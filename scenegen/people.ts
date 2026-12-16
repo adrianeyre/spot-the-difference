@@ -5,14 +5,19 @@
  */
 import { round } from '../src/generator/hash.ts';
 import type { Rng } from '../src/generator/prng.ts';
-import { HAIR, LEGWEAR, SHOES, SKIN } from './catalogue/shared.ts';
+import { FINS, HAIR, LEGWEAR, NEOPRENE, SHOES, SKIN, TANKS } from './catalogue/shared.ts';
 import type { PersonParams } from './types.ts';
 
 const STYLES: PersonParams['hairStyle'][] = ['short', 'long', 'bun', 'bald', 'curly'];
 
-export function personParams(rng: Rng, height: number, child: boolean): PersonParams {
+export function personParams(
+  rng: Rng,
+  height: number,
+  child: boolean,
+  diver = false,
+): PersonParams {
   const style = rng.pick(child ? STYLES.filter((s) => s !== 'bald') : STYLES);
-  return {
+  const p: PersonParams = {
     height: round(height, 3),
     build: round(rng.range(child ? 0.2 : 0.1, child ? 0.5 : 0.9), 2),
     skin: rng.pick(SKIN),
@@ -22,5 +27,16 @@ export function personParams(rng: Rng, height: number, child: boolean): PersonPa
     bottom: rng.pick(LEGWEAR),
     shoes: rng.pick(SHOES),
     skirt: !child && rng.chance(0.25),
+  };
+  if (!diver) return p;
+  // A diver stands on the seabed in a wetsuit and fins (drawn after the rest, so everyone
+  // else's look is unchanged).
+  return {
+    ...p,
+    pose: 'stand',
+    skirt: false,
+    bottom: rng.pick(NEOPRENE),
+    shoes: rng.pick(FINS),
+    wetsuit: { tank: rng.pick(TANKS) },
   };
 }

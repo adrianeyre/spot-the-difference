@@ -122,6 +122,12 @@ def render_ids(builder, state, view, tmp, solo=None):
             if obj.type == "MESH" and obj.pass_index not in solo and not obj.hide_render:
                 obj.hide_render = True
                 hidden.append(obj)
+    # Underwater, a single-sample camera ray may scatter in the water before it reaches a
+    # surface, leaving random holes in the ID pass: measure what stands there, without the water.
+    water = bpy.data.objects.get("sea-water")
+    if water is not None:
+        water.hide_render = True
+        hidden.append(water)
     set_camera(builder, view, overscan)
     path = os.path.join(tmp, f"ids-{state}-{view}-{'solo' if solo is not None else 'all'}.exr")
     scene.render.filepath = path

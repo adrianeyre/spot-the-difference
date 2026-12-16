@@ -145,7 +145,9 @@ function makeObject(
   if (kind.materials) obj.material = kind.materials[0];
   if (kind.patterns) obj.pattern = 'plain';
   if (kind.lamp) obj.lit = false;
-  if (kind.person) obj.person = personParams(rng, obj.height, kind.person === 'child');
+  if (kind.person) {
+    obj.person = personParams(rng, obj.height, kind.person === 'child', kind.diver);
+  }
   return obj;
 }
 
@@ -215,7 +217,9 @@ function layOut(ramp: LevelRamp, cat: ThemeCatalogue, rng: Rng, dusk: boolean) {
   const required = requiredKinds(ramp);
   if (required.includes('material')) {
     // Objects whose finishes visibly differ in brightness (a dark painted post, bare metal).
-    const two = kinds.filter((k) => materialOptions(k, k.colours?.[0] ?? '#808080').length);
+    const two = kinds.filter(
+      (k) => materialOptions(k, k.colours?.[0] ?? '#808080', undefined, cat).length,
+    );
     forced.push(...two.slice(0, 4));
   }
   if (required.includes('texture')) {
@@ -403,6 +407,17 @@ function environmentFor(
     pathAngle: hasPath ? round(rng.range(-25, 25), 1) : 0,
     // The shoreline runs across beyond the back of the scene, the sea past it.
     sea: cat.sea ? { shore: round(area.d + rng.range(5, 8), 2), sand: cat.sea.sand } : null,
+    // Underwater, the water hazes more as scenes get busier and deeper (DR2).
+    ...(cat.underwater && {
+      water: {
+        surface: round(rng.range(...cat.underwater.surface), 2),
+        haze: round(
+          cat.underwater.haze[0] +
+            (cat.underwater.haze[1] - cat.underwater.haze[0]) * ramp.busyness,
+          4,
+        ),
+      },
+    }),
   };
 }
 
@@ -475,13 +490,18 @@ const albedoOf = (preset: MaterialPreset, color: string) => MATERIAL_ALBEDO[pres
  * The finishes an object can change to that visibly change its brightness (LI7), from its
  * current finish (by default its usual one, the first).
  */
-function materialOptions(def: KindDef, color: string, from = def.materials?.[0]): MaterialPreset[] {
+function materialOptions(
+  def: KindDef,
+  color: string,
+  from = def.materials?.[0],
+  cat?: ThemeCatalogue,
+): MaterialPreset[] {
   if (!from || !def.materials || def.materials.length < 2) return [];
   return def.materials.filter(
     (m) =>
       m !== from &&
       luminanceShift(albedoOf(from, color), albedoOf(m, color)) >=
-        MIN_LUMINANCE_DELTA * LUMINANCE_MARGIN,
+        MIN_LUMINANCE_DELTA * LUMINANCE_MARGIN * (cat?.luminanceMargin ?? 1),
   );
 }
 
@@ -535,20 +555,30 @@ function unitsPerMetre(v: ObjectView, o: SceneObject): number {
 }
 
 /** How big the changed region of a difference kind on this object is, viewBox units. */
-function changedSize(kind: DifferenceKind, o: SceneObject, v: ObjectView, part?: DetailPart) {
+function changedSize(
+  kind: DifferenceKind,
+  o: SceneObject,
+  v: ObjectView,
+  part?: DetailPart,
+  fill = 1,
+) {
   const upm = unitsPerMetre(v, o);
   if (kind === 'detail' && part) return PART_SIZE[part] * upm;
   // A lit lamp at dusk throws a pool of light about this wide.
   if (kind === 'light') return 3.5 * upm;
-  // Everything else, a new pattern included, is measured on the object's whole silhouette.
-  return Math.max(v.width, v.height);
+  // Everything else, a new pattern included, is measured on the object's whole silhouette (which
+  // an open or slender object only partly fills).
+  return Math.max(v.width, v.height) * fill;
 }
+
+/** The share of its box an object's silhouette fills (KindDef.fill). */
+const fillOf = (plan: Plan, o: SceneObject) => kindOf(plan.cat, o.kind).fill ?? 1;
 
 function clearView(plan: Plan, o: SceneObject, kind: DifferenceKind, part?: DetailPart) {
   return plan.cams.every((_, i) => {
     const v = plan.views[i]!.results.get(o.id);
     if (!v?.bounds || v.visible < plan.planned) return false;
-    if (changedSize(kind, o, v, part) < minSizeFor(plan, kind)) return false;
+    if (changedSize(kind, o, v, part, fillOf(plan, o)) < minSizeFor(plan, kind)) return false;
     return !plan.taken[i]!.some((r) => hitsClash(r, spread(v.bounds!, kind), plan.gap));
   });
 }
@@ -645,7 +675,9 @@ function tryDifference(plan: Plan, kind: DifferenceKind, rng: Rng): DifferenceSp
         const k = others.length ? rng.pick(others) : def.person ? def : null;
         if (!k) break;
         const next = makeObject(rng, k, 500 + id, o.x, o.y, 'play');
-        if (k.person) next.person = personParams(rng, next.height, k.person === 'child');
+        if (k.person) {
+          next.person = personParams(rng, next.height, k.person === 'child', k.diver);
+        }
         if (!isClear(next, plan.objects, 0, o.id)) break;
         change = { op: 'swap', object: next };
         break;
@@ -658,12 +690,18 @@ function tryDifference(plan: Plan, kind: DifferenceKind, rng: Rng): DifferenceSp
         let to: string | null;
         if (kind === 'colour-large') {
           const options = def.colours.filter(
-            (c) => luminanceShift(from, c) >= LARGE_LUMINANCE_DELTA + 0.08 + 0.05 * strength,
+            (c) =>
+              luminanceShift(from, c) >=
+              (LARGE_LUMINANCE_DELTA + 0.08 + 0.05 * strength) * (plan.cat.luminanceMargin ?? 1),
           );
           to = options.length ? rng.pick(options) : null;
         } else {
           // Shading and texture dull a colour change on screen: aim well above the minimum.
-          to = shade(from, MIN_LUMINANCE_DELTA * SMALL_COLOUR_MARGIN + 0.06 * strength);
+          to = shade(
+            from,
+            (MIN_LUMINANCE_DELTA * SMALL_COLOUR_MARGIN + 0.06 * strength) *
+              (plan.cat.luminanceMargin ?? 1),
+          );
         }
         if (to) change = { op: 'colour', from, to };
         break;
@@ -697,7 +735,7 @@ function tryDifference(plan: Plan, kind: DifferenceKind, rng: Rng): DifferenceSp
         break;
       case 'material': {
         if (!o.material) break;
-        const options = materialOptions(def, o.color ?? '#808080', o.material);
+        const options = materialOptions(def, o.color ?? '#808080', o.material, plan.cat);
         if (!options.length) break;
         change = { op: 'material', from: o.material, to: rng.pick(options) };
         break;
@@ -747,7 +785,7 @@ function tryDifference(plan: Plan, kind: DifferenceKind, rng: Rng): DifferenceSp
 function fits(plan: Plan, o: SceneObject, kind: DifferenceKind, views: ObjectView[]): boolean {
   return views.every((v, i) => {
     if (!v?.bounds || v.visible < plan.planned) return false;
-    if (changedSize(kind, o, v) < minSizeFor(plan, kind)) return false;
+    if (changedSize(kind, o, v, undefined, fillOf(plan, o)) < minSizeFor(plan, kind)) return false;
     return !plan.taken[i]!.some((r) => hitsClash(r, spread(v.bounds!, kind), plan.gap));
   });
 }
@@ -828,15 +866,18 @@ function requiredKinds(ramp: LevelRamp): DifferenceKind[] {
   const tier = tierOf(ramp.level);
   const offset = ramp.level - tier.first;
   if (offset > 1) return [];
-  const fresh = KINDS_BY_TIER[tier.id];
+  const excluded = CATALOGUES[ramp.theme].excludedKinds ?? [];
+  const fresh = KINDS_BY_TIER[tier.id].filter((k) => !excluded.includes(k));
   const per = Math.ceil(fresh.length / 2);
   return fresh.slice(offset * per, offset * per + per).slice(0, ramp.differences);
 }
 
 function planDifferences(plan: Plan, rng: Rng): DifferenceSpec[] | string {
   const classes = plan.cams.map((c) => c.viewClass);
+  const excluded = plan.cat.excludedKinds ?? [];
   const allowed = (Object.keys(plan.ramp.kindWeights) as DifferenceKind[]).filter(
     (k) =>
+      !excluded.includes(k) &&
       classes.every((v) => KIND_VIEWS[k].includes(v)) &&
       // Lamps only show lit at dusk. Shadows and reflections need the sun, and in the evening
       // light a new colour, finish or pattern is too dim to see.
@@ -1046,6 +1087,7 @@ export function compose(mode: Mode, level: number, attempt: number): SceneDescri
     assets.add(o.asset);
     // People are built on Blender Studio's base meshes (credited, ADR-0016).
     if (o.asset === 'proc:person') assets.add('bs:human-base-meshes');
+    if (o.person?.wetsuit) assets.add('proc:dive-gear');
     if (o.parts?.length) assets.add('proc:parts');
     if (o.lit) assets.add('proc:lamp-light');
   }

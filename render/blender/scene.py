@@ -16,9 +16,15 @@ import bpy
 import materials as M
 import people
 import procedural as P
+import underwater as U
+
+PROPS = {**P.PROPS, **U.PROPS}
 
 PART_INDEX_BASE = 10000
-PART_ORDER = ["parasol", "umbrella", "hat", "glasses", "bag", "scarf", "cup", "bird", "book", "ball"]
+PART_ORDER = [
+    "parasol", "umbrella", "hat", "glasses", "bag", "scarf", "cup", "bird", "book", "ball",
+    "fish", "starfish", "torch",
+]
 PART_COLOURS = {
     "parasol": ("#e9e2d0", "#d8d2c4"),
     "umbrella": ("#1f2a44", "#2a2a2a"),
@@ -30,6 +36,9 @@ PART_COLOURS = {
     "bird": ("#6e6a64", "#d6a23a"),
     "book": ("#2b4f8a", "#2b4f8a"),
     "ball": ("#f2f0ea", "#f2f0ea"),
+    "fish": ("#e3c13a", "#1f2a44"),
+    "starfish": ("#e07a1f", "#e07a1f"),
+    "torch": ("#1c1d20", "#f4f1e6"),
 }
 
 
@@ -65,8 +74,8 @@ class Builder:
 
     def template(self, asset_id, variant):
         key = (asset_id, variant)
-        if key not in self.templates and asset_id in P.PROPS:
-            self.templates[key] = P.PROPS[asset_id](variant)
+        if key not in self.templates and asset_id in PROPS:
+            self.templates[key] = PROPS[asset_id](variant)
         if key not in self.templates:
             path = self.asset_file(asset_id)
             with bpy.data.libraries.load(path, link=False) as (src, dst):
@@ -155,7 +164,11 @@ class Builder:
         p = o["person"]
         top_key = ("top", o.get("color"), o.get("material"), o.get("pattern"))
         if top_key not in self.material_cache:
-            base = M.cloth(f"top-{o['id']}", o.get("color", "#1f2a44"), "cotton")
+            # A diver's wetsuit is neoprene; everyone else's top is woven cotton.
+            if p.get("wetsuit"):
+                base = M.neoprene(f"top-{o['id']}", o.get("color", "#16181b"))
+            else:
+                base = M.cloth(f"top-{o['id']}", o.get("color", "#1f2a44"), "cotton")
             self.material_cache[top_key] = M.restyle(
                 base, "proc:person", o.get("color"), o.get("material"), o.get("pattern")
             )
@@ -205,6 +218,10 @@ class Builder:
 
     def build_world(self):
         env = self.desc["environment"]
+        if env.get("water"):
+            # Underwater: light down through the water, haze, caustics and particles (AD4).
+            U.build_water(self.desc)
+            return self.build_ground(env)
         world = bpy.data.worlds.new("sky")
         world.use_nodes = True
         nt = world.node_tree
@@ -220,7 +237,12 @@ class Builder:
         # At dusk the sky is dim, so lit lamps light their surroundings (light differences).
         bg.inputs["Strength"].default_value = 0.2 if env["dusk"] else 1.0
         bpy.context.scene.world = world
+        ground = self.build_ground(env)
+        if env.get("sea"):
+            self.build_sea(env["sea"])
+        return ground
 
+    def build_ground(self, env):
         ground_folder = self.asset_file(env["ground"])
         bpy.ops.mesh.primitive_plane_add(size=2000, location=(0, 0, 0))
         ground = bpy.context.active_object
@@ -239,8 +261,6 @@ class Builder:
                 M.textured_ground("path", self.asset_file(env["path"]), tile=1.5, variation=False)
             )
             path.pass_index = 0
-        if env.get("sea"):
-            self.build_sea(env["sea"])
         return ground
 
     def build_sea(self, sea):

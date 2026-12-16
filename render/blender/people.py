@@ -11,7 +11,9 @@ simple skeleton and automatic weights. Each person is built from their parameter
   or a skirt, shoes; clothing sits a few millimetres proud of the skin and has woven cloth
   materials (materials.cloth);
 - hair (a sculpted cap, long hair or a bun) and plain dark eyes: the face has no skin detail, so
-  it reads as stylised.
+  it reads as stylised;
+- a diver (Underwater) wears a full wetsuit of neoprene instead, a hood, a mask, fins and an air
+  tank on their back.
 
 The same parameters and seed always build the same person, so a person is identical in the
 Original and Altered scenes unless a difference changes them.
@@ -25,7 +27,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 
-from materials import cloth, simple
+from materials import cloth, neoprene, simple
 
 _mats = {}
 _bodies = {}
@@ -41,7 +43,7 @@ def _mat(name, color, **kw):
 def _cloth(name, color, kind):
     key = ("cloth", name, color, kind)
     if key not in _mats:
-        _mats[key] = cloth(f"{name}-{color}", color, kind)
+        _mats[key] = cloth(f"{name}-{color}", color, kind) if kind != "neoprene" else neoprene(f"{name}-{color}", color)
     return _mats[key]
 
 
@@ -168,7 +170,7 @@ def _append(bm, other, mi):
     bpy.data.meshes.remove(me)
 
 
-SKIN, TOP, BOTTOM, SHOES, HAIR, EYES = range(6)
+SKIN, TOP, BOTTOM, SHOES, HAIR, EYES, TANK, GLASS, RUBBER = range(9)
 
 
 def person(name, p, top_material, seed, bodies_path):
@@ -184,6 +186,11 @@ def person(name, p, top_material, seed, bodies_path):
     walk = p["pose"] == "walk"
     swing = math.radians(rnd.uniform(15, 22)) if walk else 0.0
     long_sleeves = rnd.random() < 0.6
+    wet = p.get("wetsuit")
+    if wet:
+        # A full wetsuit and a hood: no skirt, sleeves to the wrist, hair under the hood.
+        long_sleeves = True
+        style = "short"
 
     # Pose a copy of the skeleton and evaluate the body through it.
     rig = t["rig"].copy()
@@ -211,7 +218,7 @@ def person(name, p, top_material, seed, bodies_path):
     h0 = t["body"]["dimensions"][2]
     waist = 0.6 * h0
 
-    cuff = 0.85 if long_sleeves else 0.12
+    cuff = (1.01 if wet else 0.85) if long_sleeves else 0.12
 
     def region(i):
         g = dom[i]
@@ -255,6 +262,8 @@ def person(name, p, top_material, seed, bodies_path):
         rs = [regions[v.index] for v in f.verts]
         f.material_index = max(set(rs), key=rs.count)
         f.smooth = True
+    # How far back the torso reaches (a diver's tank sits behind it), while indices still match.
+    back = bm_torso_back(bm, regions, waist) if wet else 0.0
     # Shoes: the feet are replaced by a rounded shoe with a flat sole, round each foot.
     doomed = [v for v in bm.verts if regions[v.index] == SHOES]
     bmesh.ops.delete(bm, geom=doomed, context="VERTS")
@@ -263,6 +272,8 @@ def person(name, p, top_material, seed, bodies_path):
     for a in ankles:
         z = max(0.032, a.z - 0.06)
         _ellipsoid(bm, (a.x, a.y - foot * 0.32, z), (0.045, foot * 0.62, 0.05), SHOES, segs=24, rings=12, flat=0.004 + (z - 0.032))
+        if wet:
+            _fin(bm, a.x, a.y - foot * 0.6, foot)
 
     # Head: the skull's extent, for hair and parts.
     head_pts = np.array([rest[i].co[:] for i in range(len(rest)) if dom[i] == "head"])
@@ -292,7 +303,16 @@ def person(name, p, top_material, seed, bodies_path):
             v.co.x += math.cos(a) * 0.012 * down * math.sin(folds * a + phase)
             v.co.y += math.sin(a) * 0.012 * down * math.sin(folds * a + phase)
         _append(bm, sk, BOTTOM)
-    if style != "bald":
+    if wet:
+        _dive_gear(bm, back, hc, hr, waist, j)
+    if wet:
+        # The hood: neoprene over the head, ears and neck, open round the face.
+        def open_face(co):
+            return co.y < hc.y - hr.y * 0.2 and abs(co.x - hc.x) < hr.x * 0.82 and hc.z - hr.z * 0.85 < co.z < hc.z + hr.z * 0.3
+
+        _ellipsoid(bm, (hc.x, hc.y + hr.y * 0.04, hc.z), (hr.x * 1.07, hr.y * 1.07, hr.z * 1.06), HAIR, segs=32, rings=20, cut=open_face)
+        _ellipsoid(bm, (hc.x, hc.y + hr.y * 0.1, hc.z - hr.z * 1.0), (hr.x * 0.72, hr.y * 0.78, hr.z * 0.45), HAIR, segs=24, rings=12)
+    elif style != "bald":
         jitter = 0.05 if style == "curly" else 0.006
         grow = 1.1 if style == "curly" else 1.035
         hairline = hc.z + hr.z * (0.42 + 0.1 * rnd.random())
@@ -329,13 +349,17 @@ def person(name, p, top_material, seed, bodies_path):
     bm.to_mesh(mesh)
     bm.free()
     top_kind = "knit" if rnd.random() < 0.3 else "cotton"
+    legs = "denim" if rnd.random() < 0.5 else "twill"
     mats = [
         _mat("skin", p["skin"], roughness=0.5, subsurface=0.2),
         top_material,
-        _cloth("bottom", p["bottom"], "denim" if rnd.random() < 0.5 else "twill"),
-        _mat("shoe", p["shoes"], roughness=0.55, coat=0.1),
-        hair_material(p["hair"]),
+        _cloth("bottom", p["bottom"], "neoprene" if wet else legs),
+        _mat("fin" if wet else "shoe", p["shoes"], roughness=0.4 if wet else 0.55, coat=0.1),
+        _cloth("hood", p["bottom"], "neoprene") if wet else hair_material(p["hair"]),
         _mat("eye", "#1a1512", roughness=0.08),
+        _mat("tank", wet["tank"] if wet else "#b9bcc0", roughness=0.3, metallic=0.4, coat=0.5),
+        _mat("glass-mask", "#24343a", roughness=0.03, metallic=0.3),
+        _mat("rubber", "#141516", roughness=0.6),
     ]
     for mt in mats:
         mesh.materials.append(mt)
@@ -355,7 +379,54 @@ def person(name, p, top_material, seed, bodies_path):
         "bag": at((j["hip"].x + 0.17, 0.0, waist - 0.05)),
         "scarf": at((0, 0.0, j["neck"].z - 0.02)),
         "umbrella": at((hand_r.x, hand_r.y, hand_r.z + 0.05)),
+        "torch": at((hand_r.x, hand_r.y - 0.03, hand_r.z - 0.02)),
         "head_r": head_r,
         "neck_r": head_r * 0.5,
     }
     return obj, anchors
+
+
+def bm_torso_back(bm, regions, waist):
+    """How far back (+y) the torso reaches between the waist and the shoulders."""
+    ys = [v.co.y for v in bm.verts if regions[v.index] == TOP and v.co.z > waist and abs(v.co.x) < 0.15]
+    return max(ys) if ys else 0.12
+
+
+def _fin(bm, x, toe_y, foot):
+    """A diving fin: a flat blade running forward from the foot pocket, tapering to a wide tip."""
+    rows = []
+    n = 6
+    for k in range(n + 1):
+        t = k / n
+        y = toe_y + foot * 0.25 - t * 0.5
+        w = 0.05 + 0.06 * t
+        z = 0.012 + 0.012 * t
+        rows.append([bm.verts.new((x + sx * w, y, z)) for sx in (-1, 1)] + [bm.verts.new((x + sx * w, y, z + 0.012)) for sx in (1, -1)])
+    for r0, r1 in zip(rows, rows[1:]):
+        for i in range(4):
+            f = bm.faces.new((r0[i], r0[(i + 1) % 4], r1[(i + 1) % 4], r1[i]))
+            f.material_index = SHOES
+    for r, order in ((rows[0], (0, 3, 2, 1)), (rows[-1], (0, 1, 2, 3))):
+        f = bm.faces.new([r[i] for i in order])
+        f.material_index = SHOES
+
+
+def _dive_gear(bm, back, hc, hr, waist, j):
+    """An air tank on the back with its valve, and a mask over the eyes."""
+    top = j["neck"].z - 0.04
+    bottom = waist - 0.08
+    ty = back + 0.095
+    _ellipsoid(bm, (0, ty, (top + bottom) / 2), (0.09, 0.09, (top - bottom) / 2 + 0.03), TANK, segs=28, rings=14)
+    tank = bmesh.new()
+    bmesh.ops.create_cone(tank, cap_ends=True, segments=28, radius1=0.09, radius2=0.09, depth=(top - bottom) * 0.8, matrix=Matrix.Translation((0, ty, (top + bottom) / 2)))
+    _append(bm, tank, TANK)
+    _ellipsoid(bm, (0, ty, top + 0.045), (0.022, 0.022, 0.035), RUBBER, segs=12, rings=8)
+    # A harness plate between the tank and the back.
+    _ellipsoid(bm, (0, back + 0.01, (top + bottom) / 2), (0.14, 0.02, (top - bottom) / 2), RUBBER, segs=16, rings=8)
+    # The mask: a rubber skirt and a glass front over the eyes.
+    my = hc.y - hr.y * 0.92
+    mz = hc.z + hr.z * 0.06
+    _ellipsoid(bm, (hc.x, my + 0.005, mz), (hr.x * 0.78, hr.y * 0.16, hr.z * 0.34), RUBBER, segs=24, rings=12)
+    _ellipsoid(bm, (hc.x, my - 0.012, mz), (hr.x * 0.66, hr.y * 0.08, hr.z * 0.27), GLASS, segs=24, rings=12)
+    # The regulator's mouthpiece.
+    _ellipsoid(bm, (hc.x, hc.y - hr.y * 1.0, hc.z - hr.z * 0.45), (0.03, 0.03, 0.025), RUBBER, segs=12, rings=8)

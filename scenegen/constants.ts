@@ -10,7 +10,7 @@ import type { DifferenceKind, TierId, ViewClass } from './types.ts';
  * purpose, then refresh the snapshot (`pnpm scenegen:snapshot`). It is separate from the SVG
  * generator's GENERATOR_VERSION until the switch-over (PRD 0003 RO1).
  */
-export const SCENE_GENERATOR_VERSION = 2;
+export const SCENE_GENERATOR_VERSION = 3;
 
 /** Render size of every level image (PRD 0003 LI2). */
 export const IMAGE_WIDTH = 1600;
