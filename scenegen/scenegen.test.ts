@@ -3,12 +3,15 @@ import { generateScene } from './generate.ts';
 import { allLevelIds, parseLevelId } from './ids.ts';
 import { levelRamp, tierOf } from './ramp.ts';
 import { buildSnapshot } from './snapshot.ts';
+import { hashString, stableStringify } from '../src/generator/hash.ts';
+import { GENERATOR_VERSION as SVG_GENERATOR_VERSION } from '../src/generator/constants.ts';
+import { LAST_SVG_GENERATOR_VERSION } from '../src/realistic/version.ts';
 import snapshot from './snapshot.json' with { type: 'json' };
 import {
   KIND_VIEWS,
   KINDS_BY_TIER,
   RAMP,
-  SCENE_GENERATOR_VERSION,
+  GENERATOR_VERSION,
   VIEW_LADDER,
   viewClassOf,
 } from './constants.ts';
@@ -43,7 +46,7 @@ describe('scene descriptions (PRD 0003 LI1, LI5, N5)', () => {
     const current = buildSnapshot();
     if (current.generatorVersion !== snapshot.generatorVersion) {
       throw new Error(
-        `SCENE_GENERATOR_VERSION is ${current.generatorVersion} but the snapshot is for ` +
+        `GENERATOR_VERSION is ${current.generatorVersion} but the snapshot is for ` +
           `${snapshot.generatorVersion}: run pnpm scenegen:snapshot and commit it.`,
       );
     }
@@ -52,7 +55,29 @@ describe('scene descriptions (PRD 0003 LI1, LI5, N5)', () => {
     );
     // A level's scene may only change with a version bump (ADR-0003), or when the render
     // pipeline recomposed it (its new attempt is then recorded in attempts.json and here).
-    expect(changed, 'scene output changed: bump SCENE_GENERATOR_VERSION').toEqual([]);
+    expect(changed, 'scene output changed: bump GENERATOR_VERSION').toEqual([]);
+  });
+
+  it('GENERATOR_VERSION covers the asset set and the render settings (ADR-0003, ADR-0015)', () => {
+    const current = buildSnapshot();
+    expect(current.assets, 'the asset set changed: bump GENERATOR_VERSION').toBe(snapshot.assets);
+    expect(current.render, 'the render settings changed: bump GENERATOR_VERSION').toBe(
+      snapshot.render,
+    );
+  });
+
+  it('fingerprints come from the scene description alone, not the generator version', () => {
+    const s = generateScene('classic', 7);
+    const { fingerprint, generatorVersion, ...scene } = s;
+    // Unchanged by the version: a bump keeps best scores on levels whose scene is the same.
+    expect(fingerprint).toBe(hashString(stableStringify(scene)));
+    expect(fingerprint).not.toBe(hashString(stableStringify({ ...scene, generatorVersion })));
+    // ...and changed by any change to the scene.
+    const moved = {
+      ...scene,
+      objects: scene.objects.map((o, i) => (i ? o : { ...o, x: o.x + 1 })),
+    };
+    expect(hashString(stableStringify(moved))).not.toBe(fingerprint);
   });
 
   it('every asset a scene uses is in the manifest', () => {
@@ -291,7 +316,13 @@ it('the renderer knows every detail part the generator can add', async () => {
 });
 
 it('the generator version is the one the snapshot records', () => {
-  expect(SCENE_GENERATOR_VERSION).toBe(snapshot.generatorVersion);
+  expect(GENERATOR_VERSION).toBe(snapshot.generatorVersion);
+});
+
+it('the generator version is above the SVG levels’ (PRD 0003 RO2)', () => {
+  // Saves from the SVG levels are recognised by their version, so this must stay above it.
+  expect(GENERATOR_VERSION).toBeGreaterThan(LAST_SVG_GENERATOR_VERSION);
+  expect(LAST_SVG_GENERATOR_VERSION).toBe(SVG_GENERATOR_VERSION);
 });
 
 it('the generator’s material colours match the renderer’s presets', async () => {

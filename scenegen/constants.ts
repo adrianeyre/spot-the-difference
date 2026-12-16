@@ -6,11 +6,11 @@
 import type { DifferenceKind, TierId, ViewClass } from './types.ts';
 
 /**
- * Bump whenever generated scene descriptions, the asset set or the render settings change on
- * purpose, then refresh the snapshot (`pnpm scenegen:snapshot`). It is separate from the SVG
- * generator's GENERATOR_VERSION until the switch-over (PRD 0003 RO1).
+ * GENERATOR_VERSION (src/realistic/version.ts): bump it whenever generated scene descriptions,
+ * the asset set or the render settings change on purpose, then refresh the snapshot
+ * (`pnpm scenegen:snapshot`). The app checks saves against the same number.
  */
-export const SCENE_GENERATOR_VERSION = 3;
+export { GENERATOR_VERSION } from '../src/realistic/version.ts';
 
 /** Render size of every level image (PRD 0003 LI2). */
 export const IMAGE_WIDTH = 1600;

@@ -1,5 +1,6 @@
 import type { Stars } from '../game/scoring';
 import type { Mode } from '../generator/types';
+import { crossesSwitch } from '../realistic/version';
 
 /**
  * Bump when the stored shape changes, and add a migration below (ADR-0002).
@@ -225,14 +226,68 @@ function normalise(data: Record<string, unknown>, generatorVersion: number): Sav
 }
 
 /**
+ * The current fingerprint of a level in a mode (ADR-0003), or undefined when it isn't known
+ * (a level the render store doesn't hold yet): such a level's results are left as they are.
+ */
+export type CurrentFingerprint = (level: number, mode: Mode) => string | undefined;
+
+/**
+ * Checks a save from another generator version against the current levels (ADR-0003), and marks
+ * it checked against `generatorVersion`:
+ *
+ * - across the one-off switch from SVG to rendered levels, every result is kept by level number
+ *   and rebound to the rendered level's fingerprint (PRD 0003 RO2, `keepThroughSwitch`);
+ * - otherwise, best scores and stars on levels whose content changed are dropped
+ *   (`invalidateStale`).
+ */
+export function checkGeneratorVersion(
+  save: SaveData,
+  currentFingerprint: CurrentFingerprint,
+  generatorVersion: number,
+): SaveData {
+  return crossesSwitch(save.generatorVersion, generatorVersion)
+    ? keepThroughSwitch(save, currentFingerprint, generatorVersion)
+    : invalidateStale(save, currentFingerprint, generatorVersion).save;
+}
+
+/**
+ * The switch from SVG to rendered levels (PRD 0003 RO2, ADR-0003 amendment): the generator
+ * version is bumped, but progress is kept by level number. Every unlock, completion, best score,
+ * star and badge stays; each kept result's fingerprint becomes its rendered level's, so a later
+ * change to that level's scene drops it as before. A level whose current fingerprint isn't
+ * known keeps its record unchanged.
+ */
+export function keepThroughSwitch(
+  save: SaveData,
+  currentFingerprint: CurrentFingerprint,
+  generatorVersion: number,
+): SaveData {
+  const rebind = (records: Record<string, LevelRecord>, mode: Mode) => {
+    const levels: Record<string, LevelRecord> = {};
+    for (const [k, r] of Object.entries(records)) {
+      const current = r.fingerprint === null ? undefined : currentFingerprint(Number(k), mode);
+      levels[k] = current === undefined ? r : { ...r, fingerprint: current };
+    }
+    return levels;
+  };
+  return {
+    ...save,
+    levels: rebind(save.levels, 'classic'),
+    perspective: { ...save.perspective, levels: rebind(save.perspective.levels, 'perspective') },
+    generatorVersion,
+  };
+}
+
+/**
  * Drops best scores and stars whose level fingerprint no longer matches the current generator
  * output, in both modes. Completion, unlocks and badges are kept (P4, BG6, ADR-0003). Because
  * fingerprints are per (mode, level), a change to Perspective levels only drops Perspective
- * results. `dropped` lists Classic levels, `droppedPerspective` Perspective ones.
+ * results. A level whose current fingerprint isn't known is left as it is. `dropped` lists
+ * Classic levels, `droppedPerspective` Perspective ones.
  */
 export function invalidateStale(
   save: SaveData,
-  currentFingerprint: (level: number, mode: Mode) => string,
+  currentFingerprint: CurrentFingerprint,
   generatorVersion: number,
 ): { save: SaveData; dropped: number[]; droppedPerspective: number[] } {
   const check = (records: Record<string, LevelRecord>, mode: Mode) => {
@@ -240,7 +295,8 @@ export function invalidateStale(
     const levels: Record<string, LevelRecord> = {};
     for (const [k, r] of Object.entries(records)) {
       const level = Number(k);
-      if (r.fingerprint !== null && r.fingerprint !== currentFingerprint(level, mode)) {
+      const current = r.fingerprint === null ? undefined : currentFingerprint(level, mode);
+      if (current !== undefined && r.fingerprint !== current) {
         dropped.push(level);
         levels[k] = dropBest(r);
       } else {
