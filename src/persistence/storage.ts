@@ -1,12 +1,16 @@
-import { GENERATOR_VERSION } from '../generator/constants';
+import { GENERATOR_VERSION as SVG_GENERATOR_VERSION } from '../generator/constants';
 import type { Mode } from '../generator/types';
+import { REALISTIC_LEVELS } from '../realistic/flag';
+import { renderedFingerprints } from '../realistic/rendered';
+import { GENERATOR_VERSION as RENDERED_GENERATOR_VERSION } from '../realistic/version';
 import {
+  checkGeneratorVersion,
   dropBest,
   emptySave,
   FutureSchemaError,
-  invalidateStale,
   migrate,
   STORAGE_KEY,
+  type CurrentFingerprint,
   type SaveData,
 } from './schema';
 
@@ -16,23 +20,40 @@ export interface StorageLike {
   removeItem(key: string): void;
 }
 
-/** The current fingerprint of a level in a mode (ADR-0003). */
-export type Fingerprint = (level: number, mode: Mode) => string;
+/** The current fingerprint of a level in a mode (ADR-0003); undefined if it isn't known. */
+export type Fingerprint = CurrentFingerprint;
 
 export interface StoreOptions {
   storage?: StorageLike | null;
   /**
    * The current fingerprint of a level in a mode (ADR-0003), checked when a save from another
-   * generator version loads. Defaults to the generator's, loaded on demand: the generator stays
-   * off the Game screen's path (PRD 0003, ADR-0015), and is only fetched for a save that needs it.
+   * generator version loads. Without it, `loadFingerprint` is used.
    */
   fingerprint?: Fingerprint;
+  /**
+   * Loads the current fingerprints when a save from another generator version needs them.
+   * Defaults to the levels' own, loaded on demand so they stay off the Game screen's path
+   * (PRD 0003, ADR-0015): the render store's index with realistic levels on, the SVG
+   * generator's otherwise. Until it resolves the save is kept as it was.
+   */
+  loadFingerprint?: () => Promise<Fingerprint>;
+  /** Defaults to the levels' generator version: the rendered levels' or the SVG levels'. */
   generatorVersion?: number;
 }
 
-/** The generator's fingerprints, in their own chunk. */
-const loadGeneratorFingerprint = (): Promise<Fingerprint> =>
-  import('../generator/level').then((m) => m.levelFingerprint);
+/** The generator version the app's levels come from (ADR-0003; PRD 0003 RO1, RO2). */
+export const APP_GENERATOR_VERSION = REALISTIC_LEVELS
+  ? RENDERED_GENERATOR_VERSION
+  : SVG_GENERATOR_VERSION;
+
+/**
+ * The levels' fingerprints: the rendered levels' (from the render store's index) with realistic
+ * levels on, otherwise the SVG generator's, in its own chunk.
+ */
+const loadLevelFingerprint = (): Promise<Fingerprint> =>
+  REALISTIC_LEVELS
+    ? renderedFingerprints()
+    : import('../generator/level').then((m) => m.levelFingerprint);
 
 function defaultStorage(): StorageLike | null {
   try {
@@ -51,6 +72,7 @@ export class SaveStore {
   private readonly listeners = new Set<() => void>();
   private storage: StorageLike | null;
   private readonly fingerprint: Fingerprint | null;
+  private readonly loadFingerprint: () => Promise<Fingerprint>;
   private readonly generatorVersion: number;
   /** True when progress can't be saved; the UI shows a one-time notice. */
   storageUnavailable = false;
@@ -62,7 +84,8 @@ export class SaveStore {
   constructor(opts: StoreOptions = {}) {
     this.storage = opts.storage === undefined ? defaultStorage() : opts.storage;
     this.fingerprint = opts.fingerprint ?? null;
-    this.generatorVersion = opts.generatorVersion ?? GENERATOR_VERSION;
+    this.loadFingerprint = opts.loadFingerprint ?? loadLevelFingerprint;
+    this.generatorVersion = opts.generatorVersion ?? APP_GENERATOR_VERSION;
     this.data = this.load();
   }
 
@@ -101,10 +124,11 @@ export class SaveStore {
     }
     if (save.generatorVersion !== this.generatorVersion) {
       if (this.fingerprint) {
-        save = invalidateStale(save, this.fingerprint, this.generatorVersion).save;
+        save = checkGeneratorVersion(save, this.fingerprint, this.generatorVersion);
       } else {
-        // Checked as soon as the generator's fingerprints arrive; until then the save is kept
-        // as it was (and not rewritten), so nothing is lost if the page closes first.
+        // Checked as soon as the levels' fingerprints arrive; until then the save is kept as
+        // it was (and not rewritten), so nothing is lost if the page closes first, or if they
+        // can't be loaded (it is checked again next time).
         this.invalidateWhenLoaded();
         return save;
       }
@@ -113,16 +137,16 @@ export class SaveStore {
     return save;
   }
 
-  /** Resolves once a stale save has been checked against the generator's fingerprints. */
+  /** Resolves once a save from another generator version has been checked (or couldn't be). */
   ready: Promise<void> = Promise.resolve();
 
   private invalidateWhenLoaded(): void {
-    this.ready = loadGeneratorFingerprint()
+    this.ready = this.loadFingerprint()
       .then((fingerprint) =>
         this.update((d) =>
           d.generatorVersion === this.generatorVersion
             ? d
-            : invalidateStale(d, fingerprint, this.generatorVersion).save,
+            : checkGeneratorVersion(d, fingerprint, this.generatorVersion),
         ),
       )
       .catch(() => {});
@@ -158,9 +182,12 @@ export class SaveStore {
 
   /**
    * Validates one level's best score against its current fingerprint (ADR-0003), which the
-   * caller has: the level it is about to play.
+   * caller has: the level it is about to play. A save not yet checked against this generator
+   * version is left alone: across the switch to rendered levels its results are kept by level
+   * number (PRD 0003 RO2), not dropped because the fingerprints differ.
    */
   revalidateLevel(level: number, mode: Mode, current: string): void {
+    if (this.data.generatorVersion !== this.generatorVersion) return;
     const records = mode === 'classic' ? this.data.levels : this.data.perspective.levels;
     const r = records[level];
     if (!r || r.fingerprint === null || r.fingerprint === current) return;
