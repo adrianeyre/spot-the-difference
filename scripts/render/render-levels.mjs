@@ -154,6 +154,9 @@ async function renderOne(id) {
       console.log(`  ${id} attempt ${desc.attempt}: ${problems.length} problem(s), recomposing`);
       for (const p of problems.slice(0, 4)) console.log(`    - ${p}`);
       desc = generateScene(mode, level, { attempt: desc.attempt + 1 });
+      // Record the next attempt now: a run that is interrupted (Blender killed, the GPU out of
+      // memory) resumes the level from here instead of re-rendering the failed compositions.
+      record(id, desc);
       continue;
     }
     const { level: json, files } = await encodeLevel(desc, full, dir, join(store, mode));
@@ -165,15 +168,26 @@ async function renderOne(id) {
     json.renderKey = key;
     json.quality = quality;
     writeFileSync(jsonPath, `${JSON.stringify(json)}\n`);
-    if (desc.attempt !== (attempts[id] ?? 0)) {
-      // A recomposed level is recorded in attempts.json and the scene snapshot (PRD 0003 N5).
-      attempts[id] = desc.attempt;
-      snapshot.levels[id] = `${desc.attempt}:${desc.fingerprint}`;
-    }
+    record(id, desc);
     return { ...report, attempt: desc.attempt, files, seconds: full.seconds };
   }
   report.error = [`no valid composition after ${maxRecompose + 1} renders`];
   return report;
+}
+
+/**
+ * Records the attempt a level is on in attempts.json and the scene snapshot (PRD 0003 N5),
+ * written at once so an interrupted run loses nothing.
+ */
+function record(id, desc) {
+  if (desc.attempt === (attempts[id] ?? 0)) return;
+  attempts[id] = desc.attempt;
+  snapshot.levels[id] = `${desc.attempt}:${desc.fingerprint}`;
+  const sorted = Object.fromEntries(
+    Object.entries(attempts).sort(([a], [b]) => a.localeCompare(b)),
+  );
+  writeFileSync(ATTEMPTS, `${JSON.stringify(sorted, null, 2)}\n`);
+  writeFileSync(SNAPSHOT, `${JSON.stringify(snapshot, null, 1)}\n`);
 }
 
 if (flag('index-only')) {
@@ -192,12 +206,6 @@ for (const id of ids) {
   console.log(
     `${id}: ${r.error ? `FAILED ${r.error.join('; ')}` : r.reused ? 'reused' : `rendered (attempt ${r.attempt})`} ${((Date.now() - t) / 1000).toFixed(1)}s`,
   );
-  // Keep the record current as we go, so an interrupted run loses nothing.
-  const sorted = Object.fromEntries(
-    Object.entries(attempts).sort(([a], [b]) => a.localeCompare(b)),
-  );
-  writeFileSync(ATTEMPTS, `${JSON.stringify(sorted, null, 2)}\n`);
-  writeFileSync(SNAPSHOT, `${JSON.stringify(snapshot, null, 1)}\n`);
 }
 writeIndex();
 writeCredits();
