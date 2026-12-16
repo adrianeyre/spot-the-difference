@@ -243,7 +243,7 @@ def person(name, p, top_material, seed, bodies_path):
     bm.verts.ensure_lookup_table()
     # Cloth hides anatomy: smooth clothed parts (and shoes, heavily) and let them stand proud
     # of the skin, so they read as fabric and leather, not paint.
-    for reg, passes, proud in ((TOP, 14, 0.012), (BOTTOM, 12, 0.009), (SHOES, 30, 0.014)):
+    for reg, passes, proud in ((TOP, 18, 0.016), (BOTTOM, 16, 0.014), (SHOES, 30, 0.014)):
         verts = [v for v in bm.verts if regions[v.index] == reg]
         inner = [v for v in verts if all(regions[n.index] == reg for e in v.link_edges for n in e.verts)]
         for _ in range(passes):
@@ -255,6 +255,9 @@ def person(name, p, top_material, seed, bodies_path):
         rs = [regions[v.index] for v in f.verts]
         f.material_index = max(set(rs), key=rs.count)
         f.smooth = True
+    # The body itself (never the arms that hang beside the hips), for fitting a skirt; read
+    # while vertex indices still match the base mesh.
+    body_pts = np.array([v.co[:] for v in bm.verts if dom[v.index].startswith(("pelvis", "spine", "thigh"))])
     # Shoes: the feet are replaced by a rounded shoe with a flat sole, round each foot.
     doomed = [v for v in bm.verts if regions[v.index] == SHOES]
     bmesh.ops.delete(bm, geom=doomed, context="VERTS")
@@ -276,27 +279,51 @@ def person(name, p, top_material, seed, bodies_path):
         hem = j["knee"].z + 0.07
         top_z = waist + 0.02
         sk = bmesh.new()
-        waist_pts = np.array([v.co[:] for v in bm.verts if abs(v.co.z - top_z) < 0.03 and regions[v.index] != SKIN and abs(v.co.x) < 0.25])
-        hipw = float(np.abs(waist_pts[:, 0]).max()) + 0.015
+
+        def band(z0, z1):
+            """Half-width, and front and back, of the body between two heights."""
+            pts = body_pts[(body_pts[:, 2] > z0) & (body_pts[:, 2] < z1)]
+            return float(np.abs(pts[:, 0]).max()), float(pts[:, 1].min()), float(pts[:, 1].max())
+
+        wx, wy0, wy1 = band(top_z - 0.03, top_z + 0.03)
+        hx, hy0, hy1 = band(top_z - 0.2, top_z)
+        lx, ly0, ly1 = band(hem, top_z)
+        cy = (hy0 + hy1) / 2
+        hip_d = (hy1 - hy0) / 2
+        # A-line: snug at the waist, clear of the hips and (mid-stride) the legs, a little flare
+        # at the hem, but never a barrel.
+        r_top = wx + 0.012
+        r_hem = max(hx * 1.12, lx) + 0.02
+        d_top = (wy1 - wy0) / 2 + 0.012
+        d_hem = min(max(hip_d * 1.12, ly1 - cy, cy - ly0) + 0.02, hip_d * 1.7)
         bmesh.ops.create_cone(
-            sk, cap_ends=False, segments=48, radius1=hipw * 1.1, radius2=hipw * 0.98,
-            depth=top_z - hem, matrix=Matrix.Translation((0, 0.0, (top_z + hem) / 2)) @ Matrix.Diagonal((1, 0.72, 1, 1)),
+            sk, cap_ends=False, segments=48, radius1=1.0, radius2=1.0,
+            depth=top_z - hem, matrix=Matrix.Translation((0, cy, (top_z + hem) / 2)),
         )
-        bmesh.ops.subdivide_edges(sk, edges=[e for e in sk.edges if abs(e.verts[0].co.z - e.verts[1].co.z) > 1e-4], cuts=6)
+        bmesh.ops.subdivide_edges(sk, edges=[e for e in sk.edges if abs(e.verts[0].co.z - e.verts[1].co.z) > 1e-4], cuts=8)
+        for v in sk.verts:
+            f = (v.co.z - hem) / (top_z - hem)  # 0 at the hem, 1 at the waist
+            # Hips fill out quickly below the waist; the skirt falls straight from them.
+            g = min(1.0, (1 - f) * 2.2)
+            rx = r_top + (r_hem - r_top) * g
+            ry = d_top + (d_hem - d_top) * g
+            v.co.x *= rx
+            v.co.y = cy + (v.co.y - cy) * ry
         # Soft folds that deepen towards the hem.
         folds = rnd.randint(7, 11)
         phase = rnd.uniform(0, math.tau)
         for v in sk.verts:
             down = (top_z - v.co.z) / (top_z - hem)
-            a = math.atan2(v.co.y, v.co.x)
+            a = math.atan2(v.co.y - cy, v.co.x)
             v.co.x += math.cos(a) * 0.012 * down * math.sin(folds * a + phase)
             v.co.y += math.sin(a) * 0.012 * down * math.sin(folds * a + phase)
         _append(bm, sk, BOTTOM)
     if style != "bald":
-        jitter = 0.05 if style == "curly" else 0.006
-        grow = 1.1 if style == "curly" else 1.035
-        hairline = hc.z + hr.z * (0.42 + 0.1 * rnd.random())
-        nape = hc.z - hr.z * (0.6 if style in ("long", "bun") else 0.42)
+        jitter = 0.05 if style == "curly" else 0.018
+        grow = 1.1 if style == "curly" else 1.06
+        # Hair comes down to the forehead and over the back of the head (higher, it reads as a cap).
+        hairline = hc.z + hr.z * (0.3 + 0.1 * rnd.random())
+        nape = hc.z - hr.z * (0.62 if style in ("long", "bun") else 0.55)
 
         def face(co):
             # The forehead and face (in front of the ears), and below the nape.

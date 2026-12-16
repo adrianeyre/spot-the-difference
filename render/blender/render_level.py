@@ -305,6 +305,16 @@ def measure(builder, desc, tmp):
     return result, ids
 
 
+# The smallest visible change in a pixel, in display values (about 6 of 255 levels).
+PIXEL_CHANGE = 0.025
+
+
+def encoded(lum):
+    """Relative luminance encoded as the display shows it (the sRGB transfer curve)."""
+    lum = np.clip(lum, 0.0, 1.0)
+    return np.where(lum <= 0.0031308, lum * 12.92, 1.055 * lum ** (1 / 2.4) - 0.055)
+
+
 def smooth(img):
     """A 3 × 3 box blur (render noise is per pixel; a real change covers an area)."""
     pad = np.pad(img, 1, mode="edge")
@@ -320,7 +330,10 @@ def beauty_masks(desc, result, images):
             mask = obj.copy()
             if d["change"]["op"] in ("shadow", "reflection", "light", "texture"):
                 # A 3 × 3 box blur, then a threshold: what really changed, not render noise.
-                changed = smooth(np.abs(a - b)) > 0.02
+                # Judged on display (sRGB-encoded) values, as a player sees them: a reflection
+                # gone from a dark puddle or a soft shadow on grey paving is plain to see but
+                # moves linear luminance very little.
+                changed = smooth(np.abs(encoded(a) - encoded(b))) > PIXEL_CHANGE
                 bx = bounds(obj)
                 if bx:
                     near = np.zeros((H, W), bool)
