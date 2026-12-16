@@ -1,3 +1,9 @@
+## [1.7.0](https://github.com/adrianeyre/spot-the-difference/compare/v1.6.0...v1.7.0) (2026-12-16)
+
+### Features
+
+* keep progress through the switch to rendered levels ([6e9f600](https://github.com/adrianeyre/spot-the-difference/commit/6e9f600baa4fb7cdd83db97127d103486726d8a5)), closes [#36](https://github.com/adrianeyre/spot-the-difference/issues/36)
+
 ## [1.6.0](https://github.com/adrianeyre/spot-the-difference/compare/v1.5.0...v1.6.0) (2026-12-16)
 
 ### Features
