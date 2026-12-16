@@ -1,3 +1,19 @@
+## [1.6.0](https://github.com/adrianeyre/spot-the-difference/compare/v1.5.0...v1.6.0) (2026-12-16)
+
+### Features
+
+* Game screen loads rendered images and per-view hit areas ([9bd3e91](https://github.com/adrianeyre/spot-the-difference/commit/9bd3e918847729b5e49c159c691db4761e328b9f)), closes [#35](https://github.com/adrianeyre/spot-the-difference/issues/35), references [#35](https://github.com/adrianeyre/spot-the-difference/issues/35)
+
+## [1.5.0](https://github.com/adrianeyre/spot-the-difference/compare/v1.4.0...v1.5.0) (2026-12-16)
+
+### Features
+
+* City Street and Beach themes, realistic people, private asset store ([b8eca76](https://github.com/adrianeyre/spot-the-difference/commit/b8eca767f32f5e8dff55afc2dbbd58ca60356e0f)), references [#31](https://github.com/adrianeyre/spot-the-difference/issues/31) [#32](https://github.com/adrianeyre/spot-the-difference/issues/32) [#30](https://github.com/adrianeyre/spot-the-difference/issues/30) [#25](https://github.com/adrianeyre/spot-the-difference/issues/25) [#26](https://github.com/adrianeyre/spot-the-difference/issues/26)
+
+### Bug Fixes
+
+* evening light, unshaded city square, Park style frames ([83e8aea](https://github.com/adrianeyre/spot-the-difference/commit/83e8aeaa41005deaa2a32bb5d1b3a4d53e343bdf))
+
 ## [1.4.0](https://github.com/adrianeyre/spot-the-difference/compare/v1.3.0...v1.4.0) (2026-12-15)
 
 ### Features
