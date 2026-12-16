@@ -1,7 +1,7 @@
 /**
  * The Beach theme (PRD 0003 §4.1, issue #32): a sandy beach with the sea beyond, beach
  * umbrellas, deckchairs, towels, sandcastles and surfboards (procedural), driftwood, rocks,
- * lanterns and beach finds from Poly Haven (render/assets/manifest.json), and procedural people.
+ * lanterns, promenade lamps and beach finds from Poly Haven (render/assets/manifest.json), and procedural people.
  */
 import { park } from './park.ts';
 import { blanket, child, person } from './shared.ts';
@@ -146,10 +146,10 @@ const kinds: KindDef[] = [
     facing: 40,
     colours: WEATHERED,
     materials: ['wood', 'painted-wood'],
-    lamp: true,
+    // Too low and small to light the sand around it: the promenade lamps are the beach's lamps.
     swapGroup: 'post',
   },
-  { ...park.kinds.find((k) => k.id === 'lamp-post')!, name: 'promenade lamp', weight: 0.6 },
+  { ...park.kinds.find((k) => k.id === 'lamp-post')!, name: 'promenade lamp', weight: 0.8 },
   {
     id: 'barrel',
     name: 'barrel',

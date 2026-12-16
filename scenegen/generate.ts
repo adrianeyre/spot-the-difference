@@ -443,6 +443,15 @@ const NEW_KIND_SIZE_MARGIN = 1.5;
  * small colour shifts and material swaps aim at this multiple of the validated minimum (LI7).
  */
 const LUMINANCE_MARGIN = 2.75;
+/** Kinds that need daylight to show (never planned at dusk). */
+const DAYLIGHT_KINDS = new Set<DifferenceKind>([
+  'shadow',
+  'reflection',
+  'colour-large',
+  'colour-small',
+  'material',
+  'texture',
+]);
 /** A small colour change (a top, a bin) loses more to texture and shading than a large one. */
 const SMALL_COLOUR_MARGIN = 3.75;
 
@@ -829,8 +838,9 @@ function planDifferences(plan: Plan, rng: Rng): DifferenceSpec[] | string {
   const allowed = (Object.keys(plan.ramp.kindWeights) as DifferenceKind[]).filter(
     (k) =>
       classes.every((v) => KIND_VIEWS[k].includes(v)) &&
-      // Lamps only show lit at dusk; shadows and reflections need the sun.
-      (k === 'light' ? plan.dusk : !(plan.dusk && (k === 'shadow' || k === 'reflection'))),
+      // Lamps only show lit at dusk. Shadows and reflections need the sun, and in the evening
+      // light a new colour, finish or pattern is too dim to see.
+      (k === 'light' ? plan.dusk : !(plan.dusk && DAYLIGHT_KINDS.has(k))),
   );
   const out: DifferenceSpec[] = [];
   const required = requiredKinds(plan.ramp);

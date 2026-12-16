@@ -137,7 +137,9 @@ class Builder:
         obj.location = (o["x"], o["y"], 0)
         obj.rotation_euler = (0, 0, math.radians(o["rotation"]))
         obj.pass_index = o["id"] + 1
-        if o.get("noShadow"):
+        # The backdrop buildings don't shade the square: every object there keeps its own shadow
+        # (shadow differences) and the scene stays evenly lit.
+        if o.get("noShadow") or o["asset"] == "proc:building":
             obj.visible_shadow = False
         if o.get("noReflection"):
             obj.visible_glossy = False
@@ -192,7 +194,7 @@ class Builder:
     def make_lamp_light(self, o, host, collection, state):
         dusk = self.desc["environment"]["dusk"]
         data = bpy.data.lights.new(f"{state}-{o['id']}-light", "POINT")
-        data.energy = 600 if dusk else 150
+        data.energy = 1500 if dusk else 150
         data.color = (1.0, 0.82, 0.6)
         data.shadow_soft_size = 0.15
         light = bpy.data.objects.new(data.name, data)
@@ -216,7 +218,7 @@ class Builder:
         nt.links.new(mapping.outputs["Vector"], tex.inputs["Vector"])
         nt.links.new(tex.outputs["Color"], bg.inputs["Color"])
         # At dusk the sky is dim, so lit lamps light their surroundings (light differences).
-        bg.inputs["Strength"].default_value = 0.3 if env["dusk"] else 1.0
+        bg.inputs["Strength"].default_value = 0.2 if env["dusk"] else 1.0
         bpy.context.scene.world = world
 
         ground_folder = self.asset_file(env["ground"])

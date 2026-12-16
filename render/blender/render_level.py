@@ -339,7 +339,9 @@ def beauty_masks(desc, result, images):
             if d["kind"] in ("colour-large", "colour-small", "material", "light"):
                 sel = obj
                 if d["change"]["op"] == "light" and v.get("pixelArea"):
-                    sel = changed
+                    # The area the lamp visibly lights, not the faint edge of its pool.
+                    lit = changed & (smooth(np.abs(a - b)) > 0.06)
+                    sel = lit if lit.sum() >= 120 else changed
                 elif obj.sum():
                     # A colour or finish changes the object's painted part (a coat, a bench's
                     # slats), not its skin, glass or frame: measure the part that changed, as
