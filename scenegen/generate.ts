@@ -37,7 +37,7 @@ import {
   MIN_LUMINANCE_DELTA,
   ORIGINAL_CAMERA,
   PLANNED_VISIBLE,
-  SCENE_GENERATOR_VERSION,
+  GENERATOR_VERSION,
   VIEW_WIDTH,
 } from './constants.ts';
 import { levelRamp, strengthOf, tierOf } from './ramp.ts';
@@ -1028,7 +1028,7 @@ export function compose(mode: Mode, level: number, attempt: number): SceneDescri
 
   const content = {
     schema: 1 as const,
-    generatorVersion: SCENE_GENERATOR_VERSION,
+    generatorVersion: GENERATOR_VERSION,
     id: sceneId(mode, level),
     mode,
     level,
@@ -1064,5 +1064,8 @@ export function compose(mode: Mode, level: number, attempt: number): SceneDescri
     kinds[o.kind] = def.parts ? { height: def.height, parts: def.parts } : { height: def.height };
   }
   const withAssets = { ...content, kinds, assets: [...assets].sort() };
-  return { ...withAssets, fingerprint: hashString(stableStringify(withAssets)) };
+  // The fingerprint is the scene's, not the version's (ADR-0003): a bump that leaves a level's
+  // scene as it was keeps its players' best scores.
+  const scene = stableStringify({ ...withAssets, generatorVersion: undefined });
+  return { ...withAssets, fingerprint: hashString(scene) };
 }

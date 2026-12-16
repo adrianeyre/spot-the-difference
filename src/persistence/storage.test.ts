@@ -79,13 +79,15 @@ describe('fingerprint invalidation (P4, ADR-0003, BG6)', () => {
     expect(out.generatorVersion).toBe(2);
   });
 
+  // Versions after the switch to rendered levels (2 → 3); a save from the SVG levels (1) keeps its
+  // results through the switch instead (switch.test.ts, PRD 0003 RO2).
   it('runs on load when the generator version changed', () => {
     const storage = new MemoryStorage();
-    storage.setItem(STORAGE_KEY, JSON.stringify(save));
-    const store = new SaveStore({ storage, fingerprint: fp, generatorVersion: 2 });
+    storage.setItem(STORAGE_KEY, JSON.stringify({ ...save, generatorVersion: 2 }));
+    const store = new SaveStore({ storage, fingerprint: fp, generatorVersion: 3 });
     expect(store.getSnapshot().levels[2]?.bestScore).toBeNull();
     expect(store.getSnapshot().levels[1]?.bestScore).toBe(900);
-    expect(saved(storage).generatorVersion).toBe(2);
+    expect(saved(storage).generatorVersion).toBe(3);
   });
 
   it('revalidates a single level on demand', () => {
@@ -104,17 +106,18 @@ describe('fingerprint invalidation (P4, ADR-0003, BG6)', () => {
     const { levelFingerprint } = await import('../generator/level');
     const stale = {
       ...save,
+      generatorVersion: 2,
       levels: { ...save.levels, 1: { ...save.levels[1], fingerprint: levelFingerprint(1) } },
     };
     const storage = new MemoryStorage();
     storage.setItem(STORAGE_KEY, JSON.stringify(stale));
-    const store = new SaveStore({ storage, generatorVersion: 2 });
+    const store = new SaveStore({ storage, generatorVersion: 3 });
     // Kept as it was until the fingerprints arrive.
-    expect(saved(storage).generatorVersion).toBe(1);
+    expect(saved(storage).generatorVersion).toBe(2);
     await store.ready;
     expect(store.getSnapshot().levels[1]?.bestScore).toBe(900);
     expect(store.getSnapshot().levels[2]).toMatchObject({ completed: true, bestScore: null });
-    expect(saved(storage).generatorVersion).toBe(2);
+    expect(saved(storage).generatorVersion).toBe(3);
   });
 });
 

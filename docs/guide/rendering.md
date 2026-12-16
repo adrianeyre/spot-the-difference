@@ -52,7 +52,7 @@ A level is valid when, measured from its renders:
 | Command | What it does |
 | --- | --- |
 | `pnpm scenegen [ids…]` | Write scene descriptions to `render/out/scenes/` (all 400 by default) |
-| `pnpm scenegen:snapshot` | Rewrite the scene snapshot. Bump `SCENE_GENERATOR_VERSION` first. |
+| `pnpm scenegen:snapshot` | Rewrite the scene snapshot. Bump `GENERATOR_VERSION` (`src/realistic/version.ts`) first. |
 | `pnpm render:assets` | Download and prepare the CC0 assets in the manifest (Poly Haven) into `render/assets/cc0/` |
 | `pnpm render:check-assets` | Fail naming any asset a scene uses that the manifest lacks, or any CC0 file that's missing or changed |
 | `pnpm render:levels [ids…]` | Render, validate and encode levels into `public/renders/`. Options: `--sample`, `--theme park`, `--mode classic`, `--quality full\|low`, `--store dir`, `--force`, `--shard i/n` (every n-th level from the i-th, for parallel jobs). Only levels whose render key changed are re-rendered. |
@@ -131,6 +131,33 @@ clicks against their hit areas (`src/realistic/rendered.ts`, `src/game/board/Boa
 
 The end-to-end tests play rendered levels from a fixture store (`e2e/fixtures/renders.ts`), so
 they run without Blender or the real store: see [Development](development.md).
+
+## Versions, fingerprints and saved progress
+
+Rendered levels have one generator version, `GENERATOR_VERSION` in `src/realistic/version.ts`
+(re-exported by `scenegen/constants.ts`). It covers the scene generator, the asset set and the
+render settings (ADR-0003, as amended by ADR-0015). The scene snapshot (`scenegen/snapshot.json`)
+records every level's fingerprint and a hash of the asset set (the manifest, without its credit
+fields) and of the render settings (`render/blender/*.py` and `scripts/render/encode.mjs`), so
+`pnpm test` fails when any of them changes without a bump. To make such a change:
+
+1. Bump `GENERATOR_VERSION` in `src/realistic/version.ts`.
+2. Run `pnpm scenegen:snapshot` and commit `scenegen/snapshot.json`.
+
+A level's **fingerprint** is a hash of its scene description, without the generator version, so
+it doesn't depend on the rendered pixels or on the version number. Each saved best score records
+the fingerprint of the level it was earned on. When a save from another generator version loads,
+the app fetches the render store's index (which lists each level's fingerprint) and drops the best
+score and stars of any level whose fingerprint changed; the level stays unlocked and complete, and
+badges are never touched. Opening a level checks it again.
+
+**The switch from SVG levels** (PRD 0003 RO2) is the one exception. A save checked against the SVG
+levels (generator version 1, `LAST_SVG_GENERATOR_VERSION`) that loads in a build with realistic
+levels keeps every unlock, best score, star and badge by level number: each kept result is
+rebound to its rendered level's fingerprint, so from then on later scene changes drop it as above
+(`keepThroughSwitch` in `src/persistence/schema.ts`). Until the index has loaded, the save is
+kept exactly as it was and isn't rewritten, so a page closed early or a failed fetch loses
+nothing; it is checked again next time.
 
 ## The render store
 
