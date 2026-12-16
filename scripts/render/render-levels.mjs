@@ -84,7 +84,26 @@ export function renderKey(desc) {
   return hashString(stableStringify({ desc, assets, rendererHash, quality }));
 }
 
+/**
+ * Runs Blender on one scene. A run that dies (a GPU out of memory, or a signal, which happens
+ * when several renders share one machine) is retried in place, up to BLENDER_TRIES times in all
+ * (default 3), so a level's recompose sequence carries on rather than starting again.
+ */
 function blender(scenePath, outDir, measureOnly) {
+  const tries = Math.max(1, Number(process.env.BLENDER_TRIES ?? 3));
+  for (let t = 1; ; t++) {
+    try {
+      return blenderOnce(scenePath, outDir, measureOnly);
+    } catch (err) {
+      if (t >= tries) throw err;
+      const why = err.signal ?? `exit ${err.status}`;
+      console.warn(`  Blender failed (${why}); retrying (${t + 1}/${tries})`);
+      execFileSync('sleep', ['10']);
+    }
+  }
+}
+
+function blenderOnce(scenePath, outDir, measureOnly) {
   execFileSync(
     blenderBinary(),
     [

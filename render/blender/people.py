@@ -171,8 +171,12 @@ def _append(bm, other, mi):
 SKIN, TOP, BOTTOM, SHOES, HAIR, EYES = range(6)
 
 
-def person(name, p, top_material, seed, bodies_path):
-    """A person standing or walking, facing -y, feet on z = 0. Returns (object, anchors)."""
+def person(name, p, top_material, seed, bodies_path, summer=False):
+    """A person standing or walking, facing -y, feet on z = 0. Returns (object, anchors).
+
+    `summer` (the Beach) dresses them for the heat: short sleeves or none, and shorts (or a
+    knee-length skirt) with bare legs below.
+    """
     rnd = random.Random(seed)
     H = p["height"]
     child = H < 1.45
@@ -184,6 +188,10 @@ def person(name, p, top_material, seed, bodies_path):
     walk = p["pose"] == "walk"
     swing = math.radians(rnd.uniform(15, 22)) if walk else 0.0
     long_sleeves = rnd.random() < 0.6
+    # Summer: a T-shirt's sleeve ends part way down the upper arm, a vest's at the shoulder.
+    sleeve = (0.0 if rnd.random() < 0.3 else 0.55) if summer else None
+    if summer:
+        long_sleeves = False
 
     # Pose a copy of the skeleton and evaluate the body through it.
     rig = t["rig"].copy()
@@ -212,6 +220,15 @@ def person(name, p, top_material, seed, bodies_path):
     waist = 0.6 * h0
 
     cuff = 0.85 if long_sleeves else 0.12
+    # Shorts end a hand's width above the knee.
+    shorts_hem = j["knee"].z + 0.11 * h0 / 1.69
+
+    def along(co, a, b):
+        """How far co lies along the left/right limb from joint a to joint b (0 at a, 1 at b)."""
+        sx = 1 if co.x > 0 else -1
+        a = Vector((sx * j[a].x, j[a].y, j[a].z))
+        b = Vector((sx * j[b].x, j[b].y, j[b].z))
+        return (co - a).dot(b - a) / (b - a).length_squared
 
     def region(i):
         g = dom[i]
@@ -223,16 +240,20 @@ def person(name, p, top_material, seed, bodies_path):
             # The top's hem: a level line round the waist.
             return BOTTOM if z < waist else TOP
         if g.startswith(("thigh", "shin", "foot")):
-            return SKIN if p["skirt"] else BOTTOM
+            if p["skirt"] or (summer and z < shorts_hem):
+                return SKIN
+            return BOTTOM
         if g.startswith("upper_arm"):
-            return BOTTOM if z < waist else TOP
+            if z < waist:
+                return BOTTOM
+            if sleeve is not None and along(co, "shoulder", "elbow") > sleeve:
+                return SKIN
+            return TOP
         if g.startswith("forearm"):
+            if sleeve is not None:
+                return SKIN
             # How far along the forearm, elbow to wrist: the sleeve ends at the cuff.
-            sx = 1 if co.x > 0 else -1
-            e = Vector((sx * j["elbow"].x, j["elbow"].y, j["elbow"].z))
-            w = Vector((sx * j["wrist"].x, j["wrist"].y, j["wrist"].z))
-            f = (co - e).dot(w - e) / (w - e).length_squared
-            return TOP if f < cuff else SKIN
+            return TOP if along(co, "elbow", "wrist") < cuff else SKIN
         return SKIN
 
     regions = [region(i) for i in range(len(rest))]
@@ -279,7 +300,8 @@ def person(name, p, top_material, seed, bodies_path):
         waist_pts = np.array([v.co[:] for v in bm.verts if abs(v.co.z - top_z) < 0.03 and regions[v.index] != SKIN and abs(v.co.x) < 0.25])
         hipw = float(np.abs(waist_pts[:, 0]).max()) + 0.015
         bmesh.ops.create_cone(
-            sk, cap_ends=False, segments=48, radius1=hipw * 1.1, radius2=hipw * 0.98,
+            # An A-line: snug at the waist, flaring to the hem.
+            sk, cap_ends=False, segments=48, radius1=hipw * 1.18, radius2=hipw * 0.98,
             depth=top_z - hem, matrix=Matrix.Translation((0, 0.0, (top_z + hem) / 2)) @ Matrix.Diagonal((1, 0.72, 1, 1)),
         )
         bmesh.ops.subdivide_edges(sk, edges=[e for e in sk.edges if abs(e.verts[0].co.z - e.verts[1].co.z) > 1e-4], cuts=6)
@@ -289,8 +311,8 @@ def person(name, p, top_material, seed, bodies_path):
         for v in sk.verts:
             down = (top_z - v.co.z) / (top_z - hem)
             a = math.atan2(v.co.y, v.co.x)
-            v.co.x += math.cos(a) * 0.012 * down * math.sin(folds * a + phase)
-            v.co.y += math.sin(a) * 0.012 * down * math.sin(folds * a + phase)
+            v.co.x += math.cos(a) * 0.02 * down * math.sin(folds * a + phase)
+            v.co.y += math.sin(a) * 0.02 * down * math.sin(folds * a + phase)
         _append(bm, sk, BOTTOM)
     if style != "bald":
         jitter = 0.05 if style == "curly" else 0.006

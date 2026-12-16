@@ -63,7 +63,9 @@ A level is valid when, measured from its renders:
 
 Rendering needs [Blender](https://www.blender.org/download/) 5.3 (`$BLENDER`, the macOS app or
 `blender` on the `PATH`). On a Mac with Apple silicon it renders on the GPU (Metal); set
-`RENDER_CPU=1` to force the CPU, as CI does.
+`RENDER_CPU=1` to force the CPU, as CI does. A Blender run that dies (the GPU out of memory, or
+killed by a signal, as happens when several renders share one machine) is retried in place, up
+to `BLENDER_TRIES` times in all (default 3), so the level's recompose sequence carries on.
 
 To try rendered levels locally:
 
@@ -132,12 +134,13 @@ images.
 
 Before a theme is mass-rendered, one Easy and one Extremely Hard level are rendered in both
 modes at full quality, including an overhead view, and the product owner approves them on the
-theme's issue (AD3). `pnpm render:style-frames --theme <theme>` picks the theme's first level
-and its first Extremely Hard level with an overhead Perspective view; the **Style frames**
+theme's issue (AD3). `pnpm render:style-frames --theme <theme>` picks the theme's first level,
+its first Extremely Hard level with an overhead Perspective view, and its last level (the
+busiest scene, about 120 objects); the **Style frames**
 workflow (`style-frames.yml`, run by hand) renders them and opens a pull request with them for
 review.
-The style frames are in [`docs/images/style-frames/`](../images/style-frames/): Park, City
-Street and Beach.
+The style frames are in [`docs/images/style-frames/`](../images/style-frames/): Park and
+Beach so far.
 
 ## Themes
 
@@ -152,6 +155,7 @@ the scene, the ground clutter, the skies, the ground and the path.
   procedural buildings round it that face the square.
 - **Beach** (`beach.ts`): sand running down to the sea (`sea` in the catalogue: damp sand,
   surf, open water beyond the scene, never anything standing in it), with beach umbrellas,
-  deckchairs, towels, sandcastles, surfboards, lanterns, rocks, driftwood and people.
+  deckchairs, towels, sandcastles, surfboards, lanterns, rocks, driftwood and people dressed
+  for summer (short sleeves or none, shorts or a knee-length skirt).
 - **Farm** and **Underwater** still use the Park's models on their own ground until their
   issues build them.

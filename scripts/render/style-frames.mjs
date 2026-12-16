@@ -5,8 +5,8 @@
  *
  *   node scripts/render/style-frames.mjs --theme park [--quality full]
  *
- * Picks the theme's first level, and its first Extremely Hard level whose Perspective view is
- * directly overhead; renders them (reusing the store's renders when they are current); and
+ * Picks the theme's first level, its first Extremely Hard level whose Perspective view is
+ * directly overhead, and its last level (the busiest scene, about 120 objects); renders them (reusing the store's renders when they are current); and
  * copies the images, with a page listing them, to docs/images/style-frames/<theme>/ for review.
  */
 import { execFileSync } from 'node:child_process';
@@ -32,7 +32,9 @@ const extremes = levels.filter((l) => tierOf(l).id === 'extreme');
 const extreme =
   extremes.find((l) => generateScene('perspective', l).views.altered.viewClass === 'overhead') ??
   extremes[0];
-const ids = [easy, extreme].flatMap((l) => [levelId('classic', l), levelId('perspective', l)]);
+const busiest = levels[levels.length - 1];
+const picked = [...new Set([easy, extreme, busiest])];
+const ids = picked.flatMap((l) => [levelId('classic', l), levelId('perspective', l)]);
 
 console.log(`Style frames for ${theme}: ${ids.join(', ')}`);
 execFileSync(
