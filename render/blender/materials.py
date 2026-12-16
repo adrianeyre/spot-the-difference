@@ -23,6 +23,20 @@ TINT_ONLY = {
     "proc:surfboard": ("board",),
     "proc:beachball": ("ball",),
     "proc:building": ("wall",),
+    "proc:cow": ("coat",),
+    "proc:sheep": ("coat",),
+    "proc:pig": ("coat",),
+    "proc:chicken": ("coat",),
+    "proc:bale": ("hay", "wrap"),
+    "proc:tractor": ("paint",),
+    "proc:wheelbarrow": ("tray",),
+    "proc:trough": ("tank",),
+    "proc:churn": ("churn",),
+    "proc:fence": ("fence",),
+    "proc:pumpkin": ("skin",),
+    "proc:barn": ("wall",),
+    "proc:silo": ("silo-steel",),
+    "ph:compost_bags": ("compost",),
 }
 NEVER_TINT = ("glass", "bulb", "mugs", "props", "trunk", "branches", "base")
 LAMP_GLOW = ("glass", "bulb")
@@ -260,8 +274,9 @@ def glow(mat, strength):
 
 
 # Ground textures recoloured for their theme (asset id → hex): Poly Haven's leafy grass is
-# a dry, leaf-strewn ground; a park lawn is green.
-GROUND_TINT = {"ph:leafy_grass": "#5a8a3c"}
+# a dry, leaf-strewn ground, and its sparse grass mostly dark earth; a park lawn and a farm's
+# pasture are green. A darker texture takes a brightness gain with its tint: (hex, gain).
+GROUND_TINT = {"ph:leafy_grass": "#5a8a3c", "ph:sparse_grass": ("#6f9238", 5.5)}
 
 
 def textured_ground(name, folder, tile=2.5, variation=True, tint=None):
@@ -319,8 +334,10 @@ def textured_ground(name, folder, tile=2.5, variation=True, tint=None):
         tinted.blend_type = "MULTIPLY"
         tinted.inputs[0].default_value = 1
         nt.links.new(bw.outputs["Val"], tinted.inputs[6])
+        tint, gain = tint if isinstance(tint, tuple) else (tint, 1.0)
         r, g, b, _ = hex_rgba(tint)
-        tinted.inputs[7].default_value = (r * 3.2, g * 3.2, b * 3.2, 1)
+        k = 3.2 * gain
+        tinted.inputs[7].default_value = (r * k, g * k, b * k, 1)
         blend = nt.nodes.new("ShaderNodeMix")
         blend.data_type = "RGBA"
         blend.inputs[0].default_value = 0.8

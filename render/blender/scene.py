@@ -13,9 +13,12 @@ import zlib
 
 import bpy
 
+import farm
 import materials as M
 import people
 import procedural as P
+
+PROPS = {**P.PROPS, **farm.PROPS}
 
 PART_INDEX_BASE = 10000
 PART_ORDER = ["parasol", "umbrella", "hat", "glasses", "bag", "scarf", "cup", "bird", "book", "ball"]
@@ -65,8 +68,8 @@ class Builder:
 
     def template(self, asset_id, variant):
         key = (asset_id, variant)
-        if key not in self.templates and asset_id in P.PROPS:
-            self.templates[key] = P.PROPS[asset_id](variant)
+        if key not in self.templates and asset_id in PROPS:
+            self.templates[key] = PROPS[asset_id](variant)
         if key not in self.templates:
             path = self.asset_file(asset_id)
             with bpy.data.libraries.load(path, link=False) as (src, dst):
@@ -139,7 +142,7 @@ class Builder:
         obj.pass_index = o["id"] + 1
         # The backdrop buildings don't shade the square: every object there keeps its own shadow
         # (shadow differences) and the scene stays evenly lit.
-        if o.get("noShadow") or o["asset"] == "proc:building":
+        if o.get("noShadow") or o["asset"] in ("proc:building", "proc:barn", "proc:silo"):
             obj.visible_shadow = False
         if o.get("noReflection"):
             obj.visible_glossy = False

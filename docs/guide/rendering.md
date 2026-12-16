@@ -91,8 +91,11 @@ author, licence, the date it was acquired and its store (ADR-0016):
   at a checkout. `priv:store-test`, a copy of a CC0 stone that no scene uses, proves the store
   can be read.
 - **Procedural** assets (people, puddles, detail parts, beach umbrellas, deckchairs,
-  sandcastles, surfboards, beach balls, the City's buildings and the sea) are made by the
-  renderer's own code (`render/blender/procedural.py`, `people.py`). People are built on Blender
+  sandcastles, surfboards, beach balls, the City's buildings, the sea, and the Farm's animals,
+  bales, tractor, yard kit and buildings) are made by the renderer's own code
+  (`render/blender/procedural.py`, `farm.py`, `people.py`). No CC0 library has realistic farm
+  animals, so cows, sheep, pigs and hens are built from overlapping primitives fused into one
+  smooth surface by a voxel remesh, then coated by region. People are built on Blender
   Studio's CC0 human base meshes (`bs:human-base-meshes`), posed with an automatic rig.
 
 To add a Poly Haven model, texture or sky, `pnpm render:add-asset <id> [--simplify 0.5] [--join]`
@@ -137,7 +140,7 @@ and its first Extremely Hard level with an overhead Perspective view; the **Styl
 workflow (`style-frames.yml`, run by hand) renders them and opens a pull request with them for
 review.
 The style frames are in [`docs/images/style-frames/`](../images/style-frames/): Park, City
-Street and Beach.
+Street, Beach and Farm.
 
 ## Themes
 
@@ -153,5 +156,8 @@ the scene, the ground clutter, the skies, the ground and the path.
 - **Beach** (`beach.ts`): sand running down to the sea (`sea` in the catalogue: damp sand,
   surf, open water beyond the scene, never anything standing in it), with beach umbrellas,
   deckchairs, towels, sandcastles, surfboards, lanterns, rocks, driftwood and people.
-- **Farm** and **Underwater** still use the Park's models on their own ground until their
-  issues build them.
+- **Farm** (`farm.ts`): a farmyard on pasture crossed by a muddy track, with cows, sheep, pigs
+  and hens, round, stacked and silage bales, tractors, wheelbarrows, troughs, milk churns,
+  fences, pumpkins, feed sacks, drums, tyres and farmers, and barns, a farmhouse, silos and
+  trees round the yard.
+- **Underwater** still uses the Park's models on its own ground until its issue builds it.
