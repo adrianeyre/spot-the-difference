@@ -35,9 +35,17 @@ jobs:
         continue-on-error: true
         with:
           repository: ${{ vars.ASSET_STORE_REPO }}
-          token: ${{ secrets.ASSET_STORE_TOKEN }}
+          ssh-key: ${{ secrets.ASSET_STORE_KEY }}
+          token: ${{ secrets.ASSET_STORE_TOKEN || github.token }}
           path: render/assets/private
           persist-credentials: false
+      - name: Which private assets are here
+        shell: bash # -o pipefail, so tee keeps a failure
+        run: >-
+          node scripts/render/check-assets.mjs --private-report
+          ${{ vars.ASSET_STORE_REPO != '' && '--expect-private' || '' }}
+          | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: pnpm render:check-assets
       - name: Render the style frames
         env:
           RENDER_CPU: ${{ inputs.runner == 'ubuntu-latest' && '1' || '' }}
