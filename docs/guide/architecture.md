@@ -19,7 +19,7 @@ A client-only single-page app: no backend, no account, no tracking.
 
 - **Levels are code, not files.** Each level's picture and differences come from its level number through a deterministic generator. A `GENERATOR_VERSION` and per-level fingerprints keep saved scores honest when the generator changes.
 - **Two modes, one generator.** Classic and Perspective levels share the scenes, themes and difficulty curve. A Perspective level adds a **view**: the Altered image's camera, which re-projects each object from its ground position (ADR-0014). Classic levels use the identity view, so their output is unchanged. Progress, best scores, stars and fingerprints are saved per mode.
-- **3D stays off the game path.** The journey map, the Home hero, avatars and badges use three.js, but the Game screen's bundle has no 3D code. `pnpm bundle-check` enforces this.
+- **3D stays off the game path.** The journey map, the Home hero, avatars and badges use three.js, but the Game screen's bundle has no 3D code. With realistic levels (ADR-0015) it has no scene generator either: it shows a level's two rendered images and tests clicks against their hit areas, and works without WebGL. `pnpm bundle-check` enforces this.
 - **Everything works without 3D.** The Level list mirrors the journey map, and the Home page has a 2D fallback scene.
 - **Accessible by default.** The target is WCAG 2.2 AA, with automated axe, keyboard and reduced-motion tests.
 
