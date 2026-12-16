@@ -9,9 +9,11 @@
  *
  * For each level:
  *
- * 1. Generates its scene description (scenegen/) and its render key: a hash of the description
- *    (which covers the generator version), the files of every asset it uses, the renderer's code
- *    and the quality. A level already in the store with the same key is reused.
+ * 1. Generates its scene description (scenegen/) and its render key (render-key.mjs): a hash
+ *    of the scene, the files of every asset it uses, the render settings and the quality. A
+ *    level already in the store with the same key is reused (its JSON taking the current
+ *    generator version and fingerprint), so a generator version bump only re-renders the levels
+ *    whose scene, assets or render settings changed.
  * 2. Runs Blender to measure the scene from object-ID passes and validates that (visibility,
  *    size, hit areas apart, no undeclared changes). A level that fails is recomposed from the
  *    next seed in its fixed sequence, and the attempt is recorded in scenegen/attempts.json, the
@@ -26,16 +28,16 @@
  * Writes a report of timings and sizes to render/out/report.json. Exits non-zero if any level
  * could not be made valid.
  */
-import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { hashString, stableStringify } from '../../src/generator/hash.ts';
 import { generateScene } from '../../scenegen/generate.ts';
+import { renderSettingsHash } from '../../scenegen/inputs.ts';
 import { allLevelIds, parseLevelId } from '../../scenegen/ids.ts';
 import { sampleLevelIds } from '../../scenegen/sample.ts';
 import { themeOf } from '../../scenegen/ramp.ts';
 import { encodeLevel } from './encode.mjs';
+import { refreshedLevel, renderKey as keyOf } from './render-key.mjs';
 import { assetPath, blenderBinary, creditsFor, readManifest, ROOT, STORES } from './lib.mjs';
 import { validateImages, validateMeasurements } from './validate.mjs';
 
@@ -71,21 +73,14 @@ const SNAPSHOT = join(ROOT, 'scenegen/snapshot.json');
 const snapshot = JSON.parse(readFileSync(SNAPSHOT, 'utf8'));
 const OUT = join(ROOT, 'render/out');
 
-/** The renderer's own code: a change to it re-renders everything. */
-const rendererHash = (() => {
-  const dir = join(ROOT, 'render/blender');
-  const h = createHash('sha256');
-  for (const f of readdirSync(dir)
-    .filter((f) => f.endsWith('.py'))
-    .sort()) {
-    h.update(f).update(readFileSync(join(dir, f)));
-  }
-  return h.digest('hex').slice(0, 16);
-})();
+/**
+ * The render settings (the renderer's and encoder's code): a change to them re-renders
+ * everything. GENERATOR_VERSION covers them too (scenegen/inputs.ts).
+ */
+const renderSettings = renderSettingsHash();
 
 export function renderKey(desc) {
-  const assets = desc.assets.map((id) => `${id}:${assetById.get(id)?.sha256 ?? 'procedural'}`);
-  return hashString(stableStringify({ desc, assets, rendererHash, quality }));
+  return keyOf(desc, (id) => assetById.get(id)?.sha256, renderSettings, quality);
 }
 
 function blender(scenePath, outDir, measureOnly, renderQuality = quality) {
@@ -144,6 +139,8 @@ async function renderOne(id) {
       const prev = JSON.parse(readFileSync(jsonPath, 'utf8'));
       const files = Object.values(prev.images).flatMap((i) => [i.avif, i.webp]);
       if (prev.renderKey === key && files.every((f) => existsSync(join(store, mode, f)))) {
+        const refreshed = refreshedLevel(prev, desc);
+        if (refreshed) writeFileSync(jsonPath, `${JSON.stringify(refreshed)}\n`);
         return { ...report, reused: true, attempt: desc.attempt };
       }
     }

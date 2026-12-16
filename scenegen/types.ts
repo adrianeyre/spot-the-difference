@@ -228,6 +228,6 @@ export interface SceneDescription {
   kinds: Record<string, { height: number; parts?: Partial<Record<DetailPart, Vec3>> }>;
   /** Every asset the scene uses, sorted (manifest check, incremental renders). */
   assets: string[];
-  /** Hash of everything above; best scores are tied to it (ADR-0003). */
+  /** Hash of everything above but the generator version; best scores are tied to it (ADR-0003). */
   fingerprint: string;
 }
