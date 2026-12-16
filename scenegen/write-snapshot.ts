@@ -1,4 +1,4 @@
-/** Rewrites scenegen/snapshot.json (pnpm scenegen:snapshot). Bump SCENE_GENERATOR_VERSION first. */
+/** Rewrites scenegen/snapshot.json (pnpm scenegen:snapshot). Bump GENERATOR_VERSION first. */
 import { writeFileSync } from 'node:fs';
 import { buildSnapshot } from './snapshot.ts';
 

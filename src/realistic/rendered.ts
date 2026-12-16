@@ -1,16 +1,14 @@
 import { useEffect, useState } from 'react';
 import type { Difference, Mode, ThemeId, TierId } from '../generator/types';
+import { REALISTIC_LEVELS } from './flag';
+
+export { REALISTIC_LEVELS };
 
 /**
  * Realistic levels (PRD 0003, ADR-0015): each level is a pair of pre-rendered images and a JSON
  * file of hit areas, made offline by the render pipeline (scripts/render/render-levels.mjs) and
- * served from `renders/` (the render store).
- *
- * Built behind a build-time flag (PRD 0003 RO1): with VITE_REALISTIC_LEVELS unset, nothing
- * changes for players and the SVG levels are used. With it set to 1, any level the render
- * store holds is played from its renders; levels it doesn't hold yet still use SVG.
+ * served from `renders/` (the render store), behind a build-time flag (./flag.ts).
  */
-export const REALISTIC_LEVELS = import.meta.env.VITE_REALISTIC_LEVELS === '1';
 
 export interface RenderedImage {
   avif: string;
@@ -44,18 +42,40 @@ export interface RenderedLevel {
 
 const base = () => `${import.meta.env.BASE_URL}renders/`;
 
-let index: Promise<Set<string>> | null = null;
+/** The render store's index (renders/index.json): every level it holds, by id. */
+type RenderIndex = Record<string, { fingerprint: string }>;
 
-/** The levels the render store holds (renders/index.json); empty if there is none. */
-function renderedIds(): Promise<Set<string>> {
+let index: Promise<RenderIndex | null> | null = null;
+
+/** The render store's index, or null if there is none or it couldn't be loaded. */
+function renderIndex(): Promise<RenderIndex | null> {
   index ??= fetch(`${base()}index.json`)
-    .then((r) => (r.ok ? r.json() : { levels: {} }))
-    .then((j: { levels: Record<string, unknown> }) => new Set(Object.keys(j.levels ?? {})))
-    .catch(() => new Set<string>());
+    .then((r) => (r.ok ? (r.json() as Promise<{ levels?: RenderIndex }>) : null))
+    .then((j) => j?.levels ?? null)
+    .catch(() => null);
   return index;
 }
 
+/** The levels the render store holds; empty if there is none. */
+function renderedIds(): Promise<Set<string>> {
+  return renderIndex().then((levels) => new Set(Object.keys(levels ?? {})));
+}
+
 const levelId = (mode: Mode, level: number) => `${mode}-${String(level).padStart(3, '0')}`;
+
+/**
+ * The current fingerprint of each rendered level, from the render store's index: the fingerprint
+ * of its scene description (ADR-0003, amended by ADR-0015), which is what its level JSON carries
+ * and a best score earned on it records. A level the store doesn't hold has none (undefined).
+ * Rejects when there is no index to check against, so a save waits rather than being checked
+ * against nothing.
+ */
+export function renderedFingerprints(): Promise<(level: number, mode: Mode) => string | undefined> {
+  return renderIndex().then((levels) => {
+    if (!levels || !Object.keys(levels).length) throw new Error('No render store index');
+    return (level, mode) => levels[levelId(mode, level)]?.fingerprint;
+  });
+}
 
 const cache = new Map<string, Promise<RenderedLevel | null>>();
 

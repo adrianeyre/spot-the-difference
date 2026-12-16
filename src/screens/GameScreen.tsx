@@ -175,10 +175,11 @@ function Game({
 
   useEffect(() => {
     document.title = `${mode === 'perspective' ? 'Perspective level' : 'Level'} ${level} · Spot the Difference`;
-    // Issue #36 sets how saved results are checked against rendered levels; until then opening
-    // one never drops a best score earned on its SVG level (PRD 0003 RO2).
-    if (!rendered) saveStore.revalidateLevel(level, mode, data.fingerprint);
-  }, [level, mode, rendered, data.fingerprint]);
+    // A rendered level's fingerprint is its scene description's (ADR-0003, amended by
+    // ADR-0015). A save from before the switch isn't checked here: it keeps its results by level
+    // number once the render store's fingerprints arrive (PRD 0003 RO2).
+    saveStore.revalidateLevel(level, mode, data.fingerprint);
+  }, [level, mode, data.fingerprint]);
 
   // Measure generation + first render (N4); exposed for the performance e2e test.
   useLayoutEffect(() => {
