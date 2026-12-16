@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { LEVEL_COUNT } from '../generator/constants';
-import { generateLevel } from '../generator/level';
 import { tierName } from '../generator/difficulty';
 import { getLastAttempt } from '../state/session';
 import { useSave } from '../state/save';
@@ -99,8 +98,8 @@ export default function LevelCompleteScreen({
     );
   }
 
-  const { result, newBest } = attempt;
-  const data = generateLevel(mode, level);
+  // The level's tier and par time as played (its rendered level's, when it was rendered).
+  const { result, newBest, tier, parTimeSeconds } = attempt;
   const hasNext = level < LEVEL_COUNT;
   return (
     <Screen title="Level complete!" back={{ href: '#/map', label: 'Map' }} wide compact>
@@ -108,7 +107,7 @@ export default function LevelCompleteScreen({
         <div className={styles.hero}>
           {avatar && <CheeringAvatar config={avatar} />}
           <p className={styles.sub}>
-            {name} · {tierName(data.tier)}
+            {name} · {tierName(tier)}
           </p>
           <div className={styles.stars}>
             <Stars count={result.stars} size="lg" />
@@ -140,8 +139,8 @@ export default function LevelCompleteScreen({
               <tr>
                 <th scope="row">Time</th>
                 <td>
-                  <time>{formatTime(result.elapsedSeconds)}</time> of{' '}
-                  {formatTime(data.parTimeSeconds)} par
+                  <time>{formatTime(result.elapsedSeconds)}</time> of {formatTime(parTimeSeconds)}{' '}
+                  par
                 </td>
                 <td />
               </tr>

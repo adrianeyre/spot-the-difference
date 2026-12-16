@@ -31,8 +31,8 @@ The live site is **https://spot-the-difference.adrianeyre.co.uk/**. It is a stat
 | Type-check | `pnpm typecheck` |
 | Unit tests | `pnpm test:coverage`, uploaded to Codecov |
 | Build, bundle check, avatar budget | `pnpm build`, `pnpm bundle-check`, `pnpm avatar-budget` |
-| End-to-end and visual tests (1/8 to 8/8) | `pnpm build`, then `pnpm e2e --shard=N/8 --grep-invert @perf` |
-| Performance budgets | `pnpm build`, then `pnpm e2e --project=desktop --grep @perf --workers=1` |
+| End-to-end and visual tests (1/8 to 8/8) | `pnpm build:e2e`, then `pnpm e2e --shard=N/8 --grep-invert @perf` |
+| Performance budgets | `pnpm build:e2e`, then `pnpm e2e --project=desktop --grep @perf --workers=1` |
 | End-to-end report | Only when an end-to-end job fails: merges the blob reports into one HTML report, uploaded as the `playwright-report` artifact |
 
 The end-to-end suite holds about 13 minutes of tests over the desktop and phone projects, so it is split into 8 shards. They run inside the `mcr.microsoft.com/playwright` container, which pins browsers and fonts so screenshot baselines are reproducible. To change the number of shards, edit the `shard` list in the matrix. The total is read from it.

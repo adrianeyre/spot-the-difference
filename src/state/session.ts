@@ -1,11 +1,14 @@
 import type { LevelResult } from '../game/scoring';
-import type { Mode } from '../generator/types';
+import type { Mode, TierId } from '../generator/types';
 
 /** The last completed attempt, kept in memory for the Level Complete screen. */
 export interface CompletedAttempt {
   /** Classic unless set (PRD 0002 PX4). */
   mode?: Mode;
   level: number;
+  /** The level as played: its tier and par time (rendered and SVG levels can differ). */
+  tier: TierId;
+  parTimeSeconds: number;
   result: LevelResult;
   newBest: boolean;
   previousBest: number | null;

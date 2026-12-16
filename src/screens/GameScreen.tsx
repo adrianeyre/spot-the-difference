@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { generateLevel, levelFingerprint } from '../generator/level';
-import { themeOf, tierName } from '../generator/difficulty';
+import { tierName } from '../generator/difficulty';
 import { LEVEL_COUNT } from '../generator/constants';
-import { Board, type Panel } from '../game/board/Board';
+import { Board, Photo, type BoardArt, type Panel } from '../game/board/Board';
 import { useFeedback } from '../game/board/feedback';
 import type { HitOutcome } from '../game/hitTest';
 import { Hud } from '../game/Hud';
@@ -16,21 +15,15 @@ import { chooseMode } from '../state/mode';
 import { evaluateBadges } from '../badges/badges';
 import { hintsLeft, hintTarget, spendHint } from '../game/hints';
 import { navigate } from '../router/router';
-import type { Mode } from '../generator/types';
+import type { Difference, Level, Mode, TierId } from '../generator/types';
 import { Dialog } from '../components/Dialog';
 import { Button, LinkButton } from '../components/Button';
 import { Icon } from '../components/Icon';
 import { Screen } from '../components/Screen';
 import { HowToPlay } from '../howto/HowToPlay';
 import { Loading } from '../components/Loading';
-import { loadThemeArt, useThemeArt } from '../scene/themes';
 import { useArrivalFocus } from '../components/useArrivalFocus';
-import {
-  prefetchRenderedLevel,
-  REALISTIC_LEVELS,
-  useRenderedLevel,
-  type RenderedLevel,
-} from '../realistic/rendered';
+import { prefetchRenderedLevel, useRenderedLevel, type RenderedLevel } from '../realistic/rendered';
 import styles from './GameScreen.module.css';
 
 export default function GameScreen({ level, mode = 'classic' }: { level: number; mode?: Mode }) {
@@ -69,25 +62,39 @@ function ChooseHeroFirst({ level }: { level: number }) {
 /**
  * With realistic levels on (a build-time flag, PRD 0003 RO1), a level the render store holds is
  * played from its renders; any other level (and every level with the flag off) is drawn as SVG.
+ * The SVG path, with the scene generator and theme art, is its own chunk, loaded only for an
+ * SVG level, so a rendered level fetches nothing but its JSON and two images (ADR-0015).
  */
 function ThemedGame({ level, mode }: { level: number; mode: Mode }) {
   const rendered = useRenderedLevel(mode, level);
-  useEffect(() => {
-    if (REALISTIC_LEVELS && level < LEVEL_COUNT) prefetchRenderedLevel(mode, level + 1);
-  }, [level, mode]);
   if (rendered === undefined) return <Loading label={`Loading level ${level}`} />;
-  if (rendered) return <Game level={level} mode={mode} rendered={rendered} />;
+  if (rendered) return <Game level={level} mode={mode} data={rendered} rendered={rendered} />;
   return <SvgGame level={level} mode={mode} />;
 }
 
-/** Loads the level's theme art (code-split per theme) before the game, and its timer, start. */
+const loadSvg = () => import('../game/svgLevel');
+
+/** Generates an SVG level, once its theme art (code-split per theme) is in. */
 function SvgGame({ level, mode }: { level: number; mode: Mode }) {
-  const { art, error } = useThemeArt(themeOf(level));
+  const [state, setState] = useState<{ data: Level; art: BoardArt } | 'error' | null>(null);
   useEffect(() => {
+    let live = true;
+    loadSvg()
+      .then((m) => m.loadSvgLevel(mode, level))
+      .then(
+        (l) => live && setState(l),
+        () => live && setState('error'),
+      );
     // Warm the next level's theme so moving on is instant.
-    if (level < LEVEL_COUNT) loadThemeArt(themeOf(level + 1)).catch(() => {});
-  }, [level]);
-  if (error) {
+    if (level < LEVEL_COUNT)
+      loadSvg()
+        .then((m) => m.warmSvgLevel(level + 1))
+        .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [level, mode]);
+  if (state === 'error') {
     return (
       <Screen title="Couldn't load this level" back={{ href: '#/map', label: 'Map' }}>
         <p className={styles.locked}>Check your connection, then try again.</p>
@@ -99,32 +106,48 @@ function SvgGame({ level, mode }: { level: number; mode: Mode }) {
       </Screen>
     );
   }
-  if (!art) return <Loading label={`Loading level ${level}`} />;
-  return <Game level={level} mode={mode} />;
+  if (!state) return <Loading label={`Loading level ${level}`} />;
+  return <Game level={level} mode={mode} data={state.data} art={state.art} />;
+}
+
+/** What play needs from a level, SVG or rendered. */
+interface PlayData {
+  tier: TierId;
+  parTimeSeconds: number;
+  fingerprint: string;
+  differences: readonly Difference[];
+}
+
+/**
+ * When a rendered level's images showed, as performance.now() times (PRD 0003 N4): the first
+ * full image, and both (the board is playable). Read by the performance e2e test.
+ */
+export interface LevelImageTimes {
+  level: number;
+  mode: Mode;
+  first?: number;
+  playable?: number;
 }
 
 function Game({
   level,
   mode,
+  data,
+  art: svgArt,
   rendered = null,
 }: {
   level: number;
   mode: Mode;
+  data: PlayData;
+  /** An SVG level's pictures. */
+  art?: BoardArt;
+  /** A rendered level, whose pictures are its two images. */
   rendered?: RenderedLevel | null;
 }) {
-  const data = useMemo(() => {
-    performance.mark(`level-${level}-generate-start`);
-    const generated = rendered
-      ? {
-          ...rendered,
-          // Progress stays tied to the level number through the switch to rendered levels
-          // (PRD 0003 RO2); the fingerprint and version rules for it are issue #36's.
-          fingerprint: levelFingerprint(level, mode),
-        }
-      : generateLevel(mode, level);
-    performance.mark(`level-${level}-generate-end`);
-    return generated;
-  }, [level, mode, rendered]);
+  // Measure first render (N4) from here, or from generation for an SVG level.
+  useState(() => {
+    if (rendered) performance.mark(`level-${level}-generate-start`);
+  });
   const save = useSave();
   const [found, setFound] = useState<ReadonlySet<number>>(() => new Set());
   const [misses, setMisses] = useState(0);
@@ -152,8 +175,10 @@ function Game({
 
   useEffect(() => {
     document.title = `${mode === 'perspective' ? 'Perspective level' : 'Level'} ${level} · Spot the Difference`;
-    saveStore.revalidateLevel(level, mode);
-  }, [level, mode]);
+    // Issue #36 sets how saved results are checked against rendered levels; until then opening
+    // one never drops a best score earned on its SVG level (PRD 0003 RO2).
+    if (!rendered) saveStore.revalidateLevel(level, mode, data.fingerprint);
+  }, [level, mode, rendered, data.fingerprint]);
 
   // Measure generation + first render (N4); exposed for the performance e2e test.
   useLayoutEffect(() => {
@@ -179,11 +204,69 @@ function Game({
     if (menuOpen) t.pause('menu');
     else t.resume('menu');
   }, [menuOpen]);
+  // A rendered level's images are visible once both full images are in (its blurred
+  // placeholders show before that); an SVG level's on its first frame. The timer starts then,
+  // or once both have settled if one fails to arrive.
+  const [shown, setShown] = useState<ReadonlySet<Panel>>(() => new Set());
+  const [settled, setSettled] = useState<ReadonlySet<Panel>>(() => new Set());
+  const playable = !rendered || settled.size === 2;
   useEffect(() => {
+    if (!playable) return;
     const t = timer.current;
     const raf = requestAnimationFrame(() => t.resume('not-started'));
     return () => cancelAnimationFrame(raf);
+  }, [playable]);
+  const onShown = useCallback((view: Panel) => {
+    setShown((s) => (s.has(view) ? s : new Set([...s, view])));
   }, []);
+  const onSettled = useCallback((view: Panel) => {
+    setSettled((s) => (s.has(view) ? s : new Set([...s, view])));
+  }, []);
+  // The Altered image is asked for once the Original has arrived (or failed), so the first
+  // image shows sooner (PRD 0003 N4).
+  const alteredLoads = settled.has('original');
+  useEffect(() => {
+    if (!rendered || shown.size === 0) return;
+    // Painted on the next frame.
+    const raf = requestAnimationFrame(() => {
+      const w = window as unknown as { __levelImages?: LevelImageTimes };
+      const times =
+        w.__levelImages?.level === level && w.__levelImages.mode === mode
+          ? w.__levelImages
+          : { level, mode };
+      const now = performance.now();
+      times.first ??= now;
+      if (shown.size === 2) times.playable ??= now;
+      w.__levelImages = times;
+    });
+    // Once the board is playable, warm the next level in this mode, and only that one (LI4).
+    if (shown.size === 2 && level < LEVEL_COUNT) void prefetchRenderedLevel(mode, level + 1);
+    return () => cancelAnimationFrame(raf);
+  }, [rendered, shown, level, mode]);
+  const art = useMemo<BoardArt>(
+    () =>
+      rendered
+        ? {
+            original: {
+              under: (
+                <Photo level={rendered} view="original" onShown={onShown} onSettled={onSettled} />
+              ),
+            },
+            altered: {
+              under: (
+                <Photo
+                  level={rendered}
+                  view="altered"
+                  load={alteredLoads}
+                  onShown={onShown}
+                  onSettled={onSettled}
+                />
+              ),
+            },
+          }
+        : (svgArt ?? { original: {}, altered: {} }),
+    [rendered, svgArt, onShown, onSettled, alteredLoads],
+  );
   useEffect(() => {
     const t = timer.current;
     const onVis = () => {
@@ -259,6 +342,8 @@ function Game({
       setLastAttempt({
         mode,
         level,
+        tier: data.tier,
+        parTimeSeconds: data.parTimeSeconds,
         result,
         newBest: outcome.newBest,
         previousBest: outcome.previousBest,
@@ -384,6 +469,7 @@ function Game({
         </h1>
         <Board
           level={data}
+          art={art}
           found={found}
           feedback={feedback}
           hidden={paused}
