@@ -310,8 +310,8 @@ def giant_clam(variant):
             for s in range(segs):
                 f = bm.faces.new((rows[r][s], rows[r][s + 1], rows[r + 1][s + 1], rows[r + 1][s]))
                 f.material_index = 1
-    # The mantle between the lips.
-    _sphere(bm, 1.0, 0, 0, 0.3, sx=0.5, sy=0.12, sz=0.12, mi=0, segs=32, rings=12)
+    # The mantle: it fills the gape and spills over the wavy lips, as a giant clam's does.
+    _sphere(bm, 1.0, 0, 0, 0.36, sx=0.54, sy=0.3, sz=0.1, mi=0, segs=40, rings=14)
     mantle = _textured("mantle-clam", "#2f6fb3", 0.35, 25, 0.3, kind="voronoi", shade=0.55, subsurface=0.2)
     shell = _textured("shell-clam", "#d8cdb8", 0.8, 8, 0.4, shade=0.25)
     obj = _grounded("giant-clam", bm, [mantle, shell], smooth=True)

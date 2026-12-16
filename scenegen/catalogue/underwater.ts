@@ -26,8 +26,6 @@ const WRECK = ['#2e2d2b', '#7a3f22', '#8f3a2e', '#3f6f5a', '#5a5e63'];
 const POTTERY = ['#b5653a', '#c98a5a', '#7a4a32', '#3f6f8a', '#d6c4a0'];
 /** Weathered wood and paint. */
 const TIMBER = ['#6b4a2e', '#3f6f8a', '#8f3a2e', '#d6c4a0', '#4f6a3a'];
-/** Beacon housings: safety yellow, orange, red, white. */
-const BEACON = ['#e3b23a', '#e07a1f', '#c23b3b', '#e9e6df'];
 /** Kelp and sea grass, olive to brown. */
 const WEED = ['#5a6a2a', '#6b5a24', '#4a5a2a', '#7a6a2e'];
 
@@ -395,8 +393,8 @@ const kinds: KindDef[] = [
     weight: 0.6,
     asymmetric: false,
     facing: 180,
-    colours: BEACON,
-    materials: ['painted-metal', 'brushed-metal'],
+    // No colour or finish differences: its painted post is too slight a share of it to show one
+    // (most of it is the concrete sinker and the glass), so it carries lamp and placement ones.
     lamp: true,
     parts: { fish: [0.3, 0, 2.05] },
     swapGroup: 'post',
