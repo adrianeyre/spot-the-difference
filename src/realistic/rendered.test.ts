@@ -139,4 +139,37 @@ describe('rendered levels (PRD 0003 LI4)', () => {
     expect(fetched).toEqual([]);
     expect(images).toEqual([]);
   });
+
+  describe('fingerprints (issue #36, ADR-0003)', () => {
+    const indexed = (body: unknown, ok = true) =>
+      vi.mocked(fetch).mockImplementation(async () => ({ ok, json: async () => body }) as Response);
+
+    it('are the render store index’s, by mode and level; none for a level it doesn’t hold', async () => {
+      const r = await load();
+      indexed({
+        schema: 1,
+        levels: {
+          'classic-002': { fingerprint: 'c2' },
+          'perspective-117': { fingerprint: 'p117' },
+        },
+      });
+      const fp = await r.renderedFingerprints();
+      expect(fp(2, 'classic')).toBe('c2');
+      expect(fp(117, 'perspective')).toBe('p117');
+      expect(fp(117, 'classic')).toBeUndefined();
+      expect(fp(3, 'classic')).toBeUndefined();
+    });
+
+    it('are unavailable without an index to check against', async () => {
+      let r = await load();
+      indexed(null, false);
+      await expect(r.renderedFingerprints()).rejects.toThrow();
+      r = await load();
+      indexed({ schema: 1, levels: {} });
+      await expect(r.renderedFingerprints()).rejects.toThrow();
+      r = await load();
+      vi.mocked(fetch).mockRejectedValue(new Error('offline'));
+      await expect(r.renderedFingerprints()).rejects.toThrow();
+    });
+  });
 });
