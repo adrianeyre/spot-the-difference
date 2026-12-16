@@ -150,7 +150,7 @@ pnpm preview    # serve dist/ at http://localhost:4173/
 pnpm lint            # ESLint and Prettier
 pnpm typecheck       # TypeScript (strict)
 pnpm test            # unit tests (Vitest), including snapshots of all 200 levels
-pnpm build && pnpm e2e   # end-to-end tests (Playwright) against the production build
+pnpm build:e2e && pnpm e2e   # end-to-end tests (Playwright) against a production build
 ```
 
 See [Development](development.md) for every script, the project layout and the screenshot tests.

@@ -65,7 +65,7 @@ Then, on any platform:
 ```sh
 pnpm lint && pnpm typecheck && pnpm test     # lint, types, unit tests
 pnpm exec playwright install chromium        # once
-pnpm build && pnpm e2e                       # end-to-end tests against the production build
+pnpm build:e2e && pnpm e2e                   # end-to-end tests against a production build
 ```
 
 ## Screenshots
@@ -108,4 +108,4 @@ More are in [Screenshots](docs/guide/screenshots.md). To retake them all, run `p
 
 ## Contributing
 
-Use [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:` and so on), because they set the next version. Before you open a pull request, run `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `pnpm build && pnpm e2e`. See [Development](docs/guide/development.md).
+Use [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:` and so on), because they set the next version. Before you open a pull request, run `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `pnpm build:e2e && pnpm e2e`. See [Development](docs/guide/development.md).

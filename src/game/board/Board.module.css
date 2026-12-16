@@ -34,15 +34,22 @@
 .photo {
   position: absolute;
   inset: 0;
+  /* The blurred placeholder fills the panel at once; the full image fades in over it. */
   background-size: cover;
+  background-position: center;
 }
 .photo img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  opacity: 0;
+  transition: opacity var(--motion-base) linear;
   user-select: none;
   -webkit-user-select: none;
+}
+.photo img.loaded {
+  opacity: 1;
 }
 .photo + .image {
   position: relative;
@@ -191,6 +198,9 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .photo img {
+    transition: none;
+  }
   .hint {
     animation: none;
   }

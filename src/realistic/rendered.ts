@@ -74,11 +74,14 @@ export function loadRenderedLevel(mode: Mode, level: number): Promise<RenderedLe
   const key = levelId(mode, level);
   let p = cache.get(key);
   if (!p) {
-    p = renderedIds()
-      .then((ids) => (ids.has(key) ? fetch(`${base()}${mode}/${level}.json`) : null))
-      .then((r) => (r && r.ok ? (r.json() as Promise<RenderedLevel>) : null))
-      .then((json) =>
-        json
+    // The level's JSON is asked for alongside the index, not after it, to save a round trip
+    // (PRD 0003 N4); it is only used if the index lists the level.
+    const json = fetch(`${base()}${mode}/${level}.json`)
+      .then((r) => (r.ok ? (r.json() as Promise<RenderedLevel>) : null))
+      .catch(() => null);
+    p = Promise.all([renderedIds(), json])
+      .then(([ids, json]) =>
+        json && ids.has(key)
           ? {
               ...json,
               // The game's Difference also names the SVG generator's object and type, which
@@ -97,20 +100,48 @@ export function loadRenderedLevel(mode: Mode, level: number): Promise<RenderedLe
   return p;
 }
 
+/** A 2 × 2 AVIF: whether it decodes says whether the browser takes AVIF. */
+const AVIF_PROBE =
+  'data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAADybWV0YQAAAAAAAAAoaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAGxpYmF2aWYAAAAADnBpdG0AAAAAAAEAAAAeaWxvYwAAAABEAAABAAEAAAABAAABGgAAAB0AAAAoaWluZgAAAAAAAQAAABppbmZlAgAAAAABAABhdjAxQ29sb3IAAAAAamlwcnAAAABLaXBjbwAAABRpc3BlAAAAAAAAAAIAAAACAAAAEHBpeGkAAAAAAwgICAAAAAxhdjFDgQ0MAAAAABNjb2xybmNseAACAAIAAYAAAAAXaXBtYQAAAAAAAAABAAEEAQKDBAAAACVtZGF0EgAKCBgANogQEAwgMg8f8D///8WfhwB8+ErK42A=';
+
+let avif: Promise<boolean> | null = null;
+
+/** Whether the browser shows AVIF, so a prefetch fetches the file its <picture> will choose. */
+export function supportsAvif(): Promise<boolean> {
+  avif ??= new Promise<boolean>((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img.width > 0);
+    img.onerror = () => resolve(false);
+    img.src = AVIF_PROBE;
+  });
+  return avif;
+}
+
+const prefetched = new Set<string>();
+/** Kept so a prefetch in flight isn't collected before it finishes. */
+const warming: HTMLImageElement[] = [];
+
 /**
- * Warms the next level in the same mode (LI4): its JSON, and its images through the browser's
- * own preloading, AVIF first.
+ * Warms the next level in the same mode (LI4): its JSON, then both of its images, in the one
+ * format its <picture> will choose (AVIF, or WebP where AVIF doesn't show), at low priority.
+ * Only ever called with the next level, once the current one's images are in, so it never
+ * competes with them and no other level is fetched. Each level is warmed at most once.
  */
-export function prefetchRenderedLevel(mode: Mode, level: number): void {
-  loadRenderedLevel(mode, level).then((l) => {
-    if (!l || typeof document === 'undefined') return;
+export function prefetchRenderedLevel(mode: Mode, level: number): Promise<void> {
+  const key = levelId(mode, level);
+  if (!REALISTIC_LEVELS || prefetched.has(key)) return Promise.resolve();
+  prefetched.add(key);
+  return Promise.all([loadRenderedLevel(mode, level), supportsAvif()]).then(([l, useAvif]) => {
+    if (!l) return;
     for (const view of ['original', 'altered'] as const) {
-      const link = document.createElement('link');
-      link.rel = 'prefetch';
-      link.as = 'image';
-      link.type = 'image/avif';
-      link.href = imageUrl(l, l.images[view].avif);
-      document.head.appendChild(link);
+      const img = new Image();
+      img.fetchPriority = 'low';
+      img.decoding = 'async';
+      const done = () => warming.splice(warming.indexOf(img), 1);
+      img.onload = done;
+      img.onerror = done;
+      warming.push(img);
+      img.src = imageUrl(l, useAvif ? l.images[view].avif : l.images[view].webp);
     }
   });
 }
