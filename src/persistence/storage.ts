@@ -1,6 +1,5 @@
 import { GENERATOR_VERSION } from '../generator/constants';
 import type { Mode } from '../generator/types';
-import { levelFingerprint } from '../generator/level';
 import {
   dropBest,
   emptySave,
@@ -17,12 +16,23 @@ export interface StorageLike {
   removeItem(key: string): void;
 }
 
+/** The current fingerprint of a level in a mode (ADR-0003). */
+export type Fingerprint = (level: number, mode: Mode) => string;
+
 export interface StoreOptions {
   storage?: StorageLike | null;
-  /** The current fingerprint of a level in a mode (ADR-0003); defaults to the generator's. */
-  fingerprint?: (level: number, mode: Mode) => string;
+  /**
+   * The current fingerprint of a level in a mode (ADR-0003), checked when a save from another
+   * generator version loads. Defaults to the generator's, loaded on demand: the generator stays
+   * off the Game screen's path (PRD 0003, ADR-0015), and is only fetched for a save that needs it.
+   */
+  fingerprint?: Fingerprint;
   generatorVersion?: number;
 }
+
+/** The generator's fingerprints, in their own chunk. */
+const loadGeneratorFingerprint = (): Promise<Fingerprint> =>
+  import('../generator/level').then((m) => m.levelFingerprint);
 
 function defaultStorage(): StorageLike | null {
   try {
@@ -40,7 +50,7 @@ export class SaveStore {
   private data: SaveData;
   private readonly listeners = new Set<() => void>();
   private storage: StorageLike | null;
-  private readonly fingerprint: (level: number, mode: Mode) => string;
+  private readonly fingerprint: Fingerprint | null;
   private readonly generatorVersion: number;
   /** True when progress can't be saved; the UI shows a one-time notice. */
   storageUnavailable = false;
@@ -51,7 +61,7 @@ export class SaveStore {
 
   constructor(opts: StoreOptions = {}) {
     this.storage = opts.storage === undefined ? defaultStorage() : opts.storage;
-    this.fingerprint = opts.fingerprint ?? levelFingerprint;
+    this.fingerprint = opts.fingerprint ?? null;
     this.generatorVersion = opts.generatorVersion ?? GENERATOR_VERSION;
     this.data = this.load();
   }
@@ -90,10 +100,32 @@ export class SaveStore {
       return emptySave(this.generatorVersion);
     }
     if (save.generatorVersion !== this.generatorVersion) {
-      save = invalidateStale(save, this.fingerprint, this.generatorVersion).save;
+      if (this.fingerprint) {
+        save = invalidateStale(save, this.fingerprint, this.generatorVersion).save;
+      } else {
+        // Checked as soon as the generator's fingerprints arrive; until then the save is kept
+        // as it was (and not rewritten), so nothing is lost if the page closes first.
+        this.invalidateWhenLoaded();
+        return save;
+      }
     }
     this.persist(save);
     return save;
+  }
+
+  /** Resolves once a stale save has been checked against the generator's fingerprints. */
+  ready: Promise<void> = Promise.resolve();
+
+  private invalidateWhenLoaded(): void {
+    this.ready = loadGeneratorFingerprint()
+      .then((fingerprint) =>
+        this.update((d) =>
+          d.generatorVersion === this.generatorVersion
+            ? d
+            : invalidateStale(d, fingerprint, this.generatorVersion).save,
+        ),
+      )
+      .catch(() => {});
   }
 
   private persist(save: SaveData): void {
@@ -124,11 +156,14 @@ export class SaveStore {
     this.emit();
   }
 
-  /** Validates one level's best score against its current fingerprint (ADR-0003). */
-  revalidateLevel(level: number, mode: Mode = 'classic'): void {
+  /**
+   * Validates one level's best score against its current fingerprint (ADR-0003), which the
+   * caller has: the level it is about to play.
+   */
+  revalidateLevel(level: number, mode: Mode, current: string): void {
     const records = mode === 'classic' ? this.data.levels : this.data.perspective.levels;
     const r = records[level];
-    if (!r || r.fingerprint === null || r.fingerprint === this.fingerprint(level, mode)) return;
+    if (!r || r.fingerprint === null || r.fingerprint === current) return;
     this.update((d) =>
       mode === 'classic'
         ? { ...d, levels: { ...d.levels, [level]: dropBest(r) } }

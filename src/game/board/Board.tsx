@@ -6,18 +6,31 @@ import {
   useState,
   type KeyboardEvent,
   type PointerEvent,
+  type ReactNode,
 } from 'react';
 import { VIEW_HEIGHT, VIEW_WIDTH } from '../../generator/constants';
-import type { Difference, Level } from '../../generator/types';
-import { SceneContent, VIEW_BOX } from '../../scene/SceneSvg';
-import { SceneDefs } from '../../scene/SceneDefs';
+import type { Difference } from '../../generator/types';
 import { areaIn, hitTest, toViewBox, type HitOutcome } from '../hitTest';
-import { imageUrl, type RenderedImage, type RenderedLevel } from '../../realistic/rendered';
+import { imageUrl, type RenderedLevel } from '../../realistic/rendered';
 import styles from './Board.module.css';
 import { fitPanels } from './layout';
 import type { Feedback, Panel } from './feedback';
 
 export type { Feedback, Panel } from './feedback';
+
+const VIEW_BOX = `0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`;
+
+/**
+ * What each image shows. A rendered level (PRD 0003) puts a <Photo> `under` each image's SVG
+ * overlay; an SVG level draws its scene `inside` it, with its shared `defs`. The board itself
+ * only draws the overlay (clicks, rings, hints, misses and the crosshair), so it carries no
+ * scene code (ADR-0015).
+ */
+export interface BoardArt {
+  defs?: ReactNode;
+  original: { under?: ReactNode; inside?: ReactNode };
+  altered: { under?: ReactNode; inside?: ReactNode };
+}
 
 /**
  * The game board: Original and Altered images, side by side on landscape viewports and stacked
@@ -40,14 +53,17 @@ const clamp = (v: number, max: number) => Math.min(max, Math.max(0, v));
 
 export function Board({
   level,
+  art,
   found,
   feedback,
   hidden,
   hint = null,
   onClick,
 }: {
-  /** An SVG level, or a rendered one (PRD 0003): its images sit under the same SVG overlay. */
-  level: Level | RenderedLevel;
+  /** The level's differences, with each image's hit areas. */
+  level: { differences: readonly Difference[] };
+  /** The two pictures (see BoardArt). */
+  art: BoardArt;
   found: ReadonlySet<number>;
   feedback: readonly Feedback[];
   /** Blurs and hides both images while paused (T3). */
@@ -150,11 +166,11 @@ export function Board({
         data-orientation={landscape ? 'landscape' : 'portrait'}
         aria-hidden={hidden || undefined}
       >
-        {!('images' in level) && <SceneDefs />}
+        {art.defs}
         <div className={styles.panel} style={{ width: size.w, height: size.h }}>
-          {'images' in level && <Photo level={level} image={level.images.original} />}
+          {art.original.under}
           <svg {...panelProps('original')}>
-            {!('images' in level) && <SceneContent scene={level.original} />}
+            {art.original.inside}
             <HintRing hint={hint} panel="original" />
             <Marks feedback={feedback} panel="original" />
             <Crosshair at={cursor} />
@@ -162,9 +178,9 @@ export function Board({
           <Floaters feedback={feedback} panel="original" />
         </div>
         <div className={styles.panel} style={{ width: size.w, height: size.h }}>
-          {'images' in level && <Photo level={level} image={level.images.altered} />}
+          {art.altered.under}
           <svg {...panelProps('altered')}>
-            {!('images' in level) && <SceneContent scene={level.altered} view={level.view} />}
+            {art.altered.inside}
             <g data-testid="circles">
               {level.differences
                 .filter((d) => found.has(d.id))
@@ -206,14 +222,69 @@ export function Board({
 
 /**
  * A rendered image under the panel's SVG overlay: AVIF where the browser takes it, WebP
- * otherwise, over its blurred placeholder until it arrives (PRD 0003 LI2). The overlay keeps
- * clicks, rings, hints and the crosshair exactly as with SVG levels.
+ * otherwise (PRD 0003 LI2). Its blurred placeholder shows at once, filling the panel, and the
+ * full image fades in over it when it arrives; the panel's size never depends on either, so
+ * nothing moves (no layout shift). The overlay keeps clicks, rings, hints and the crosshair
+ * exactly as with SVG levels. `onShown` is called once the full image is in, and `onSettled`
+ * once it has either arrived or failed. Until `load` is set, only the placeholder shows: the
+ * Game screen asks for the Original image first, so it shows sooner than if the two shared the
+ * connection (PRD 0003 N4), and the Altered image straight after.
  */
-function Photo({ level, image }: { level: RenderedLevel; image: RenderedImage }) {
+export function Photo({
+  level,
+  view,
+  load = true,
+  onShown,
+  onSettled,
+}: {
+  level: RenderedLevel;
+  view: Panel;
+  load?: boolean;
+  onShown?: (view: Panel) => void;
+  onSettled?: (view: Panel) => void;
+}) {
+  const image = level.images[view];
+  const img = useRef<HTMLImageElement>(null);
+  const [loaded, setLoaded] = useState(false);
+  const callbacks = useRef({ onShown, onSettled });
+  useLayoutEffect(() => {
+    callbacks.current = { onShown, onSettled };
+  });
+  const onLoad = useCallback(() => {
+    setLoaded(true);
+    callbacks.current.onShown?.(view);
+    callbacks.current.onSettled?.(view);
+  }, [view]);
+  const onError = useCallback(() => callbacks.current.onSettled?.(view), [view]);
+  // An image already in the cache may finish before React listens for its load event.
+  useLayoutEffect(() => {
+    const el = img.current;
+    if (el?.complete && el.naturalWidth > 0) onLoad();
+  }, [onLoad, load]);
   return (
-    <picture className={styles.photo} style={{ backgroundImage: `url("${image.placeholder}")` }}>
-      <source type="image/avif" srcSet={imageUrl(level, image.avif)} />
-      <img src={imageUrl(level, image.webp)} alt="" draggable={false} decoding="async" />
+    <picture
+      className={styles.photo}
+      style={{ backgroundImage: `url("${image.placeholder}")` }}
+      data-loaded={loaded ? 'true' : 'false'}
+    >
+      {load && (
+        <>
+          <source type="image/avif" srcSet={imageUrl(level, image.avif)} />
+          <img
+            ref={img}
+            src={imageUrl(level, image.webp)}
+            alt=""
+            width={1600}
+            height={1200}
+            draggable={false}
+            decoding="async"
+            fetchPriority="high"
+            className={loaded ? styles.loaded : undefined}
+            onLoad={loaded ? undefined : onLoad}
+            onError={onError}
+          />
+        </>
+      )}
     </picture>
   );
 }

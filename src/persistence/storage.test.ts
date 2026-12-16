@@ -93,9 +93,28 @@ describe('fingerprint invalidation (P4, ADR-0003, BG6)', () => {
     storage.setItem(STORAGE_KEY, JSON.stringify(save));
     const store = new SaveStore({ storage, fingerprint: fp, generatorVersion: 1 });
     expect(store.getSnapshot().levels[2]?.bestScore).toBe(1200);
-    store.revalidateLevel(2);
+    store.revalidateLevel(1, 'classic', fp(1));
+    expect(store.getSnapshot().levels[1]?.bestScore).toBe(900);
+    store.revalidateLevel(2, 'classic', fp(2));
     expect(store.getSnapshot().levels[2]?.bestScore).toBeNull();
     expect(store.getSnapshot().levels[2]?.completed).toBe(true);
+  });
+
+  it('loads the generator’s fingerprints on demand, only for a save from another version', async () => {
+    const { levelFingerprint } = await import('../generator/level');
+    const stale = {
+      ...save,
+      levels: { ...save.levels, 1: { ...save.levels[1], fingerprint: levelFingerprint(1) } },
+    };
+    const storage = new MemoryStorage();
+    storage.setItem(STORAGE_KEY, JSON.stringify(stale));
+    const store = new SaveStore({ storage, generatorVersion: 2 });
+    // Kept as it was until the fingerprints arrive.
+    expect(saved(storage).generatorVersion).toBe(1);
+    await store.ready;
+    expect(store.getSnapshot().levels[1]?.bestScore).toBe(900);
+    expect(store.getSnapshot().levels[2]).toMatchObject({ completed: true, bestScore: null });
+    expect(saved(storage).generatorVersion).toBe(2);
   });
 });
 

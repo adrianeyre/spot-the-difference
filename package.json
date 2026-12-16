@@ -1,7 +1,7 @@
 {
   "name": "spot-the-difference",
   "private": true,
-  "version": "1.5.0",
+  "version": "1.6.0",
   "type": "module",
   "description": "A browser Spot the Difference game with 200 procedurally generated levels.",
   "packageManager": "pnpm@12.29.0",
@@ -12,6 +12,7 @@
   "scripts": {
     "dev": "vite",
     "build": "node node_modules/typescript-7/bin/tsc -b && vite build",
+    "build:e2e": "VITE_REALISTIC_LEVELS=1 vite build --outDir dist-e2e && node --import ./e2e/fixtures/ts-resolve.mjs e2e/fixtures/build.ts",
     "preview": "vite preview",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",

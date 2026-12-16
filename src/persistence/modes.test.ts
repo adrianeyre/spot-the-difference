@@ -168,7 +168,7 @@ describe('modes in the save (PRD 0002 PP1, PP2)', () => {
     const storage = new MemoryStorage();
     const store = new SaveStore({ storage, fingerprint: fp, generatorVersion: 1 });
     store.update((d) => recordCompletion(d, 3, result(5), 'stale', 1, 'perspective').save);
-    store.revalidateLevel(3, 'perspective');
+    store.revalidateLevel(3, 'perspective', fp(3, 'perspective'));
     expect(store.getSnapshot().perspective.levels[3]).toMatchObject({
       completed: true,
       bestScore: null,
