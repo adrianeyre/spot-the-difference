@@ -1,3 +1,9 @@
+## [1.6.0](https://github.com/adrianeyre/spot-the-difference/compare/v1.5.0...v1.6.0) (2026-12-16)
+
+### Features
+
+* Game screen loads rendered images and per-view hit areas ([9bd3e91](https://github.com/adrianeyre/spot-the-difference/commit/9bd3e918847729b5e49c159c691db4761e328b9f)), closes [#35](https://github.com/adrianeyre/spot-the-difference/issues/35), references [#35](https://github.com/adrianeyre/spot-the-difference/issues/35)
+
 ## [1.5.0](https://github.com/adrianeyre/spot-the-difference/compare/v1.4.0...v1.5.0) (2026-12-16)
 
 ### Features
