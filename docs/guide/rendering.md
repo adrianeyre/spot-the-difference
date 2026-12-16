@@ -169,9 +169,10 @@ then commit `render/render-version.json`, `scenegen/attempts.json` and `scenegen
   default: an Extremely Hard level can need over a dozen). Publishing refuses a store holding
   anything but images and JSON, and runs the site check first.
   - **Runners.** GitHub's hosted runners render on the CPU: about two minutes a level at low
-    quality, many times that at full quality, and a Hard level that has to be recomposed takes
-    several renders. At full quality each composition is first rendered at low quality and
-    checked, so one that fails is recomposed without paying for a full render. Sharding keeps each job well inside the hosted runners' 6-hour limit, so
+    quality and about 15 at full quality. At full quality each composition is first rendered
+    at low quality and checked, so one that fails is recomposed for about three minutes
+    rather than a full render (Park's first run: 4 levels a job, about 80 minutes, a Hard
+    level recomposed three times among them). Sharding keeps each job well inside the hosted runners' 6-hour limit, so
     no self-hosted runner is needed; raise `shards` if a job comes close. A self-hosted GPU
     runner (give its label as `runner`, with `shards: 1`) or a local GPU render published by
     hand (above) is much faster when one is to hand.
