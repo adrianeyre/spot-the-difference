@@ -196,7 +196,7 @@ function depthRatio(ramp: LevelRamp): number {
   const pitch =
     ORIGINAL_CAMERA.pitch.from +
     (ORIGINAL_CAMERA.pitch.to - ORIGINAL_CAMERA.pitch.from) * ramp.progress;
-  return Math.min(1.6, Math.max(0.6, 0.7 / Math.sin((pitch * Math.PI) / 180)));
+  return Math.min(2.4, Math.max(0.6, 0.7 / Math.sin((pitch * Math.PI) / 180)));
 }
 
 interface Area {
@@ -328,15 +328,19 @@ function addScenery(
     ...cams.map((c) => Math.hypot(c.position[0] - cx, c.position[1] - cy)),
     r0 + 10,
   );
-  const farCount = Math.round(40 + 30 * ramp.busyness);
-  for (let i = 0; i < farCount; i++) {
-    const a = (360 * (i + rng.range(0, 0.8))) / farCount;
-    const dist = reach + 8 + rng.range(0, 30);
-    const kind = pickKind(
-      rng,
-      cat.backdrop.filter((k) => k.height > 2),
-      usage,
-    );
+  const treeLine = cat.treeLine ?? 1;
+  const farCount = Math.round((40 + 30 * ramp.busyness) * treeLine);
+  // A dense tree line also has a deeper band of bigger trees beyond it, closing the horizon.
+  const bandCount = Math.round(60 * (treeLine - 1));
+  const tall = cat.backdrop.filter((k) => k.height > 2);
+  for (let i = 0; i < farCount + bandCount; i++) {
+    const band = i >= farCount;
+    const n = band ? bandCount : farCount;
+    const a = (360 * ((band ? i - farCount : i) + rng.range(0, 0.8))) / n;
+    const dist = band ? reach + 40 + rng.range(0, 40) : reach + 8 + rng.range(0, 30);
+    const base = pickKind(rng, tall, usage);
+    const [s0, s1] = base.scale ?? [0.92, 1.08];
+    const kind = band ? { ...base, scale: [s0 * 1.4, s1 * 1.5] as [number, number] } : base;
     const rad = (a * Math.PI) / 180;
     const o = makeObject(
       rng,
@@ -978,7 +982,7 @@ export function compose(mode: Mode, level: number, attempt: number): SceneDescri
   const { objects, area } = laid;
   const target: Vec3 = [0, round(area.d / 2, 3), 0.4];
   const frame = framePoints(objects);
-  const original = originalCamera(target, frame, ramp.progress);
+  const original = originalCamera(target, frame, ramp.progress, mode === 'classic');
   const altered =
     mode === 'perspective' ? pickView(level, ramp, original, frame, rng) : sameCamera(original);
   const environment = environmentFor(ramp, cat, rng.fork('environment'), area, dusk);

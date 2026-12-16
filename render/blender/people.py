@@ -7,11 +7,12 @@ simple skeleton and automatic weights. Each person is built from their parameter
 - a body (male or female base mesh), posed: arms relaxed at the sides, or mid-stride when
   walking; a child's head is larger for their height;
 - scaled to their height and build;
-- dressed by region, from each vertex's strongest bone: a top with long or short sleeves, trousers
-  or a skirt, shoes; clothing sits a few millimetres proud of the skin and has woven cloth
-  materials (materials.cloth);
-- hair (a sculpted cap, long hair or a bun) and plain dark eyes: the face has no skin detail, so
-  it reads as stylised.
+- dressed by region, from each vertex's strongest bone: a top with long or short sleeves, a round
+  neckline and a level hem, hanging loose towards the hips; straight-leg trousers or an A-line
+  skirt; shoes with an upper and a rubber sole. Clothing stands proud of the skin and has woven
+  cloth materials (materials.cloth), so it reads as fabric, not paint;
+- hair with volume and loose locks over it (short, curly, long to the shoulders, or a bun) and a
+  simple face: whites, a dark iris and soft brows, with no skin detail, so it reads as stylised.
 
 The same parameters and seed always build the same person, so a person is identical in the
 Original and Altered scenes unless a difference changes them.
@@ -168,7 +169,7 @@ def _append(bm, other, mi):
     bpy.data.meshes.remove(me)
 
 
-SKIN, TOP, BOTTOM, SHOES, HAIR, EYES = range(6)
+SKIN, TOP, BOTTOM, SHOES, HAIR, EYES, SOLE, SCLERA = range(8)
 
 
 def person(name, p, top_material, seed, bodies_path):
@@ -200,6 +201,15 @@ def person(name, p, top_material, seed, bodies_path):
     posed = bpy.data.meshes.new_from_object(body.evaluated_get(dg))
     hand_r = (rig.matrix_world @ rig.pose.bones["hand.R"].tail).copy()
     ankles = [(rig.matrix_world @ rig.pose.bones[f"shin.{s}"].tail).copy() for s in ("L", "R")]
+    # Each leg's posed line, hip → knee → ankle (trousers hang round it).
+    legs = {
+        s: [
+            (rig.matrix_world @ rig.pose.bones[f"thigh.{s}"].head).copy(),
+            (rig.matrix_world @ rig.pose.bones[f"shin.{s}"].head).copy(),
+            (rig.matrix_world @ rig.pose.bones[f"shin.{s}"].tail).copy(),
+        ]
+        for s in ("L", "R")
+    }
     scene.collection.objects.unlink(body)
     scene.collection.objects.unlink(rig)
     bpy.data.objects.remove(body)
@@ -243,7 +253,7 @@ def person(name, p, top_material, seed, bodies_path):
     bm.verts.ensure_lookup_table()
     # Cloth hides anatomy: smooth clothed parts (and shoes, heavily) and let them stand proud
     # of the skin, so they read as fabric and leather, not paint.
-    for reg, passes, proud in ((TOP, 14, 0.012), (BOTTOM, 12, 0.009), (SHOES, 30, 0.014)):
+    for reg, passes, proud in ((TOP, 14, 0.016), (BOTTOM, 12, 0.012), (SHOES, 30, 0.014)):
         verts = [v for v in bm.verts if regions[v.index] == reg]
         inner = [v for v in verts if all(regions[n.index] == reg for e in v.link_edges for n in e.verts)]
         for _ in range(passes):
@@ -251,35 +261,102 @@ def person(name, p, top_material, seed, bodies_path):
         bm.normal_update()
         for v in verts:
             v.co += v.normal * proud
+    # A top hangs loose from the chest: it widens a little towards its hem.
+    chest_z = j["neck"].z - 0.18
+    for v in bm.verts:
+        if regions[v.index] == TOP and dom[v.index] in ("pelvis", "spine", "chest") and v.co.z < chest_z:
+            out = Vector((v.co.x, v.co.y * 1.15, 0))
+            if out.length > 1e-4:
+                v.co += out.normalized() * 0.018 * min(1.0, (chest_z - v.co.z) / (chest_z - waist + 1e-4))
+    if not p["skirt"]:
+        # Trousers hang straight from the thigh: each leg at least this wide round its bones.
+        for v in bm.verts:
+            if regions[v.index] != BOTTOM or not dom[v.index].startswith(("thigh", "shin")):
+                continue
+            hip, knee, ankle = legs["L" if dom[v.index].endswith("L") else "R"]
+            for a, b_, r0, r1 in ((hip, knee, 0.085, 0.07), (knee, ankle, 0.07, 0.058)):
+                ab = b_ - a
+                f = max(0.0, min(1.0, (v.co - a).dot(ab) / ab.length_squared))
+                if (v.co - a).dot(ab) / ab.length_squared > 1.0 and b_ is knee:
+                    continue
+                c = a + ab * f
+                d = Vector((v.co.x - c.x, v.co.y - c.y, 0))
+                r = r0 + (r1 - r0) * f
+                if 1e-4 < d.length < r:
+                    v.co = Vector((c.x, c.y, v.co.z)) + d.normalized() * (d.length + (r - d.length) * 0.85)
+                break
+    # The top's hem is a clean level line round the hips, not the mesh's jagged region edge:
+    # the torso is cut there and coloured by side (face layers survive the cut).
+    body_bones = ("pelvis", "spine", "chest")
+    reg_layer = bm.verts.layers.int.new("region")
+    for v in bm.verts:
+        v[reg_layer] = regions[v.index]
+    hem_layer = bm.faces.layers.int.new("hem")
+    mat_layer = bm.faces.layers.int.new("mat")
     for f in bm.faces:
         rs = [regions[v.index] for v in f.verts]
-        f.material_index = max(set(rs), key=rs.count)
+        f[mat_layer] = max(set(rs), key=rs.count)
+        torso = set(rs) <= {TOP, BOTTOM} and all(
+            dom[v.index] in body_bones or dom[v.index].startswith("thigh") for v in f.verts
+        )
+        f[hem_layer] = 1 if torso else 0
+    hem_z = j["hip"].z + (waist - j["hip"].z) * 0.55
+    torso_faces = [f for f in bm.faces if f[hem_layer]]
+    geom = set(torso_faces)
+    for f in torso_faces:
+        geom.update(f.edges)
+        geom.update(f.verts)
+    bmesh.ops.bisect_plane(bm, geom=list(geom), plane_co=(0, 0, hem_z), plane_no=(0, 0, 1))
+    # The neckline: a smooth scoop, lower at the front, instead of the region's ragged edge.
+    neck_z = j["neck"].z
+    for f in bm.faces:
+        if f[hem_layer]:
+            f.material_index = TOP if f.calc_center_median().z > hem_z else BOTTOM
+        else:
+            f.material_index = f[mat_layer]
+            if f.material_index in (TOP, SKIN):
+                c = f.calc_center_median()
+                if neck_z - 0.14 < c.z < neck_z + 0.01 and abs(c.x) < 0.24:
+                    # Round the neck (a little wider than it), dipping at the front.
+                    front = max(0.0, min(1.0, (j["neck"].y - c.y) / 0.08))
+                    off = math.hypot(c.x - j["neck"].x, (c.y - j["neck"].y) * 1.2)
+                    line = neck_z - 0.015 - 0.055 * front
+                    f.material_index = TOP if (c.z < line or off > 0.095) else SKIN
         f.smooth = True
     # Shoes: the feet are replaced by a rounded shoe with a flat sole, round each foot.
-    doomed = [v for v in bm.verts if regions[v.index] == SHOES]
+    doomed = [v for v in bm.verts if v[reg_layer] == SHOES]
     bmesh.ops.delete(bm, geom=doomed, context="VERTS")
-    # A shoe under each ankle, its toe forward (-y), its heel just behind the ankle.
-    foot = 0.135 * h0 / 1.69
+    # A shoe under each ankle: an upper that is high at the heel and low over the toes, its toe
+    # forward (-y), on a slightly wider rubber sole.
+    foot = 0.26 * h0 / 1.69
     for a in ankles:
-        z = max(0.032, a.z - 0.06)
-        _ellipsoid(bm, (a.x, a.y - foot * 0.32, z), (0.045, foot * 0.62, 0.05), SHOES, segs=24, rings=12, flat=0.004 + (z - 0.032))
+        heel = a.y + foot * 0.2
+        toe = heel - foot
+        mid = (heel + toe) / 2
+        _ellipsoid(bm, (a.x, heel - foot * 0.3, 0.05), (0.044, foot * 0.32, 0.058), SHOES, segs=20, rings=12, flat=0.022)
+        _ellipsoid(bm, (a.x, mid - foot * 0.12, 0.034), (0.046, foot * 0.42, 0.036), SHOES, segs=20, rings=12, flat=0.022)
+        _ellipsoid(bm, (a.x, mid, 0.012), (0.05, foot * 0.53, 0.014), SOLE, segs=20, rings=8, flat=0.0)
 
     # Head: the skull's extent, for hair and parts.
     head_pts = np.array([rest[i].co[:] for i in range(len(rest)) if dom[i] == "head"])
     lo, hi = head_pts.min(axis=0), head_pts.max(axis=0)
     hc = Vector(((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2 + 0.01, (lo[2] + hi[2]) / 2 + 0.01))
     hr = Vector(((hi[0] - lo[0]) / 2, (hi[1] - lo[1]) / 2, (hi[2] - lo[2]) / 2))
-    # Stylised eyes: small, dark and simple, on the front of the face.
+    # Stylised eyes: simple whites with a dark iris, under a soft brow, on the front of the face.
     for sx in (1, -1):
-        _ellipsoid(bm, (hc.x + sx * hr.x * 0.4, hc.y - hr.y * 0.86, hc.z + hr.z * 0.02), (hr.x * 0.12, hr.y * 0.06, hr.z * 0.07), EYES, segs=12, rings=8)
+        ex, ey, ez = hc.x + sx * hr.x * 0.4, hc.y - hr.y * 0.8, hc.z + hr.z * 0.02
+        _ellipsoid(bm, (ex, ey, ez), (hr.x * 0.12, hr.y * 0.09, hr.z * 0.06), SCLERA, segs=12, rings=8)
+        _ellipsoid(bm, (ex, ey - hr.y * 0.075, ez), (hr.x * 0.06, hr.y * 0.03, hr.z * 0.055), EYES, segs=10, rings=8)
+        if style != "bald":
+            _ellipsoid(bm, (ex + sx * hr.x * 0.02, ey - hr.y * 0.01, ez + hr.z * 0.14), (hr.x * 0.15, hr.y * 0.04, hr.z * 0.028), HAIR, segs=10, rings=6)
     if p["skirt"]:
         hem = j["knee"].z + 0.07
         top_z = waist + 0.02
         sk = bmesh.new()
-        waist_pts = np.array([v.co[:] for v in bm.verts if abs(v.co.z - top_z) < 0.03 and regions[v.index] != SKIN and abs(v.co.x) < 0.25])
+        waist_pts = np.array([v.co[:] for v in bm.verts if abs(v.co.z - top_z) < 0.03 and v[reg_layer] != SKIN and abs(v.co.x) < 0.25])
         hipw = float(np.abs(waist_pts[:, 0]).max()) + 0.015
         bmesh.ops.create_cone(
-            sk, cap_ends=False, segments=48, radius1=hipw * 1.1, radius2=hipw * 0.98,
+            sk, cap_ends=False, segments=48, radius1=hipw * 1.3, radius2=hipw * 0.98,
             depth=top_z - hem, matrix=Matrix.Translation((0, 0.0, (top_z + hem) / 2)) @ Matrix.Diagonal((1, 0.72, 1, 1)),
         )
         bmesh.ops.subdivide_edges(sk, edges=[e for e in sk.edges if abs(e.verts[0].co.z - e.verts[1].co.z) > 1e-4], cuts=6)
@@ -293,22 +370,76 @@ def person(name, p, top_material, seed, bodies_path):
             v.co.y += math.sin(a) * 0.012 * down * math.sin(folds * a + phase)
         _append(bm, sk, BOTTOM)
     if style != "bald":
-        jitter = 0.05 if style == "curly" else 0.006
-        grow = 1.1 if style == "curly" else 1.035
-        hairline = hc.z + hr.z * (0.42 + 0.1 * rnd.random())
-        nape = hc.z - hr.z * (0.6 if style in ("long", "bun") else 0.42)
+        grow = 1.12 if style == "curly" else 1.05
+        hairline = hc.z + hr.z * (0.22 + 0.12 * rnd.random())
+        nape = hc.z - hr.z * (0.75 if style in ("long", "bun") else 0.55)
+        # Hair has volume: the crown sits a little higher and fuller than the skull.
+        lift = hr.z * (0.1 if style == "curly" else 0.05)
+        part = rnd.uniform(-0.3, 0.3)
 
         def face(co):
-            # The forehead and face (in front of the ears), and below the nape.
-            front = co.y < hc.y - hr.y * 0.05
-            temple = co.y < hc.y + hr.y * 0.2 and co.z < hc.z - hr.z * 0.05
-            return (front and co.z < hairline) or temple or co.z < nape
+            # The face below the hairline (a soft curve, higher at the temples), the ears and
+            # below the nape.
+            front = co.y < hc.y - hr.y * 0.35
+            dx = (co.x - hc.x) / max(hr.x, 1e-4)
+            line = hairline + hr.z * 0.12 * dx * dx
+            ears = co.z < hc.z - hr.z * 0.15 and co.y < hc.y + hr.y * 0.2
+            return (front and co.z < line) or ears or co.z < nape
 
-        _ellipsoid(bm, (hc.x, hc.y + hr.y * 0.06, hc.z + hr.z * 0.06), (hr.x * grow, hr.y * grow, hr.z * grow * 0.98), HAIR, segs=32, rings=20, jitter=jitter, rnd=rnd, cut=face)
+        def tousle(v, freq, amp):
+            # Low-frequency lumps (locks and curls) instead of a smooth helmet.
+            d = v - hc
+            n = math.sin(d.x * freq + part) * math.sin(d.y * freq * 1.3) * math.sin(d.z * freq * 0.9 + 1.7)
+            return v + d.normalized() * amp * n
+
+        hair = bmesh.new()
+        bmesh.ops.create_uvsphere(hair, u_segments=40, v_segments=24, radius=1.0)
+        for v in hair.verts:
+            c = v.co.copy()
+            v.co = Vector((hc.x + c.x * hr.x * grow, hc.y + hr.y * 0.06 + c.y * hr.y * grow, hc.z + lift + c.z * hr.z * grow * 0.98))
+            # Fuller over the crown and back, close at the sides.
+            if c.z > 0:
+                v.co.z += hr.z * 0.06 * c.z
+            v.co = tousle(v.co, 70 if style == "curly" else 30, hr.x * (0.06 if style == "curly" else 0.02))
+        bmesh.ops.delete(hair, geom=[v for v in hair.verts if face(v.co)], context="VERTS")
+        # Locks over the shell break up its outline and its edge: soft, flattened clumps (small
+        # round curls for curly hair), lying along the head and overhanging the hairline.
+        shell = [v.co.copy() for v in hair.verts]
+        _append(bm, hair, HAIR)
+        curly = style == "curly"
+        for _ in range(90 if curly else 55):
+            c = rnd.choice(shell)
+            n = (c - Vector((hc.x, hc.y, hc.z))).normalized()
+            size = hr.x * (rnd.uniform(0.16, 0.24) if curly else rnd.uniform(0.2, 0.34))
+            lock = bmesh.new()
+            bmesh.ops.create_uvsphere(lock, u_segments=10, v_segments=6, radius=1.0)
+            # Flattened along the head's surface; long locks run back and down.
+            along = Vector((0, 1, -0.4)).normalized()
+            side = n.cross(along)
+            if side.length < 1e-3:
+                side = Vector((1, 0, 0))
+            side.normalize()
+            along = side.cross(n).normalized()
+            flat = 0.55 if curly else 0.32
+            stretch = 1.0 if curly else 1.7
+            basis = Matrix((side * size, along * size * stretch, n * size * flat)).transposed()
+            for v in lock.verts:
+                v.co = c + basis @ v.co - n * size * flat * 0.35
+            _append(bm, lock, HAIR)
         if style == "long":
-            for k in range(6):
-                f = k / 5
-                _ellipsoid(bm, (hc.x, hc.y + hr.y * 0.55, hc.z - hr.z * (0.2 + 1.3 * f)), (hr.x * (1.0 - 0.15 * f), hr.y * (0.5 - 0.2 * f), hr.z * 0.45), HAIR, segs=16, rings=10)
+            # Long hair falls from the crown to the shoulders, behind the ears and down the back:
+            # a shell open at the face, narrowing a little at its ends.
+            fall = bmesh.new()
+            bmesh.ops.create_uvsphere(fall, u_segments=32, v_segments=20, radius=1.0)
+            bottom = hc.z - hr.z * 2.1
+            for v in fall.verts:
+                c = v.co.copy()
+                z = hc.z - hr.z * 0.55 + c.z * hr.z * 1.6
+                taper = 1.0 - 0.18 * max(0.0, -c.z)
+                v.co = Vector((hc.x + c.x * hr.x * 1.1 * taper, hc.y + hr.y * 0.18 + c.y * hr.y * 0.95 * taper, max(z, bottom)))
+                v.co = tousle(v.co, 22, hr.x * 0.03)
+            bmesh.ops.delete(fall, geom=[v for v in fall.verts if v.co.y < hc.y - hr.y * 0.1 or v.co.z > hc.z + hr.z * 0.2], context="VERTS")
+            _append(bm, fall, HAIR)
         if style == "bun":
             _ellipsoid(bm, (hc.x, hc.y + hr.y * 0.95, hc.z + hr.z * 0.45), (hr.x * 0.4, hr.y * 0.38, hr.z * 0.35), HAIR, segs=16, rings=10, jitter=0.03, rnd=rnd)
 
@@ -335,7 +466,9 @@ def person(name, p, top_material, seed, bodies_path):
         _cloth("bottom", p["bottom"], "denim" if rnd.random() < 0.5 else "twill"),
         _mat("shoe", p["shoes"], roughness=0.55, coat=0.1),
         hair_material(p["hair"]),
-        _mat("eye", "#1a1512", roughness=0.08),
+        _mat("eye", "#2a1d15", roughness=0.08),
+        _mat("sole", "#e9e6df" if p["shoes"] not in ("#e9e6df",) and rnd.random() < 0.4 else "#2a2724", roughness=0.8),
+        _mat("sclera", "#e9e4dc", roughness=0.15),
     ]
     for mt in mats:
         mesh.materials.append(mt)

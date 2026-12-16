@@ -11,7 +11,9 @@ import bpy
 TINT_ONLY = {
     "ph:island_tree_02": ("leaves",),
     "ph:tree_small_02": ("leaves",),
-    "ph:CoffeeCart_01": ("cart",),
+    # The cart's body only: "cart" alone would also match its coffee machine and mugs
+    # (CoffeeCart_01_props, CoffeeCart_01_mugs), tinting the whole thing.
+    "ph:CoffeeCart_01": ("_cart",),
     "ph:wooden_picnic_table": ("table",),
     "ph:standing_chalkboard_01": ("frame",),
     "ph:potted_plant_01": ("pot",),
@@ -212,7 +214,8 @@ def cloth(name, color, kind="cotton"):
     wave = nt.nodes.new("ShaderNodeTexWave")
     wave.wave_type = "BANDS"
     wave.bands_direction = "DIAGONAL"
-    wave.inputs["Scale"].default_value = spec["scale"] / 20
+    # Fine enough to read as cloth, never as stripes, at any distance a person is seen from.
+    wave.inputs["Scale"].default_value = spec["scale"] / 3
     nt.links.new(coord.outputs["Object"], wave.inputs["Vector"])
     noise = nt.nodes.new("ShaderNodeTexNoise")
     noise.inputs["Scale"].default_value = spec["scale"]
@@ -259,9 +262,10 @@ def glow(mat, strength):
     return out
 
 
-# Ground textures recoloured for their theme (asset id → hex): Poly Haven's leafy grass is
-# a dry, leaf-strewn ground; a park lawn is green.
-GROUND_TINT = {"ph:leafy_grass": "#5a8a3c"}
+# Ground textures recoloured for their theme (asset id → (lush, dry) hex): Poly Haven's leafy
+# grass is a dry, leaf-strewn ground; a park lawn is green, lusher in some patches and drier,
+# yellower in others.
+GROUND_TINT = {"ph:leafy_grass": ("#5a8a3c", "#8a9244")}
 
 
 def textured_ground(name, folder, tile=2.5, variation=True, tint=None):
@@ -312,15 +316,33 @@ def textured_ground(name, folder, tile=2.5, variation=True, tint=None):
         nt.links.new(shade.outputs[0], mul.inputs[7])
         color = mul.outputs[2]
     if tint:
+        lush, dry = tint if isinstance(tint, tuple) else (tint, tint)
         bw = nt.nodes.new("ShaderNodeRGBToBW")
-        nt.links.new(diff.outputs["Color"], bw.inputs["Color"])
+        nt.links.new(color, bw.inputs["Color"])
+        # Between the lush and the dry colour by slow, irregular patches (worn and sunlit
+        # ground), so the lawn isn't one flat green.
+        patches = nt.nodes.new("ShaderNodeTexNoise")
+        patches.inputs["Scale"].default_value = 0.035
+        patches.inputs["Detail"].default_value = 4
+        patches.inputs["Roughness"].default_value = 0.6
+        nt.links.new(coord.outputs["Position"], patches.inputs["Vector"])
+        ramp = nt.nodes.new("ShaderNodeMapRange")
+        ramp.inputs["From Min"].default_value = 0.42
+        ramp.inputs["From Max"].default_value = 0.68
+        nt.links.new(patches.outputs["Fac"], ramp.inputs["Value"])
+        hue = nt.nodes.new("ShaderNodeMix")
+        hue.data_type = "RGBA"
+        nt.links.new(ramp.outputs["Result"], hue.inputs[0])
+        r, g, b, _ = hex_rgba(lush)
+        hue.inputs[6].default_value = (r * 3.2, g * 3.2, b * 3.2, 1)
+        r, g, b, _ = hex_rgba(dry)
+        hue.inputs[7].default_value = (r * 3.2, g * 3.2, b * 3.2, 1)
         tinted = nt.nodes.new("ShaderNodeMix")
         tinted.data_type = "RGBA"
         tinted.blend_type = "MULTIPLY"
         tinted.inputs[0].default_value = 1
         nt.links.new(bw.outputs["Val"], tinted.inputs[6])
-        r, g, b, _ = hex_rgba(tint)
-        tinted.inputs[7].default_value = (r * 3.2, g * 3.2, b * 3.2, 1)
+        nt.links.new(hue.outputs[2], tinted.inputs[7])
         blend = nt.nodes.new("ShaderNodeMix")
         blend.data_type = "RGBA"
         blend.inputs[0].default_value = 0.8

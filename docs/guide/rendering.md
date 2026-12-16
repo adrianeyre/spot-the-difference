@@ -146,7 +146,9 @@ Each theme's catalogue is in `scenegen/catalogue/`: the kinds of object that car
 the scene, the ground clutter, the skies, the ground and the path.
 
 - **Park** (`park.ts`): a lawn with a gravel path, benches, picnic tables, lamps, trees,
-  statues, a coffee cart, blankets and people.
+  statues, a coffee cart, blankets and people. The lawn shifts between lush and drier, yellower
+  patches (`GROUND_TINT` in `materials.py`), and `treeLine: 2` closes the horizon with a dense
+  tree line and a deeper band of bigger trees beyond it.
 - **City Street** (`city.ts`): a paved square crossed by a road, with street furniture, café
   tables, cabinets, hydrants, bins, planters, shop clutter, covered cars and people, and
   procedural buildings round it that face the square.
