@@ -69,8 +69,14 @@ jobs:
           token: ${{ secrets.ASSET_STORE_TOKEN || github.token }}
           path: render/assets/private
           persist-credentials: false
+      # With the store meant to be here, a checkout that failed (a missing or revoked key) fails
+      # the run instead of quietly rendering CC0 only.
       - name: Which private assets are here
-        run: node scripts/render/check-assets.mjs --private-report
+        shell: bash # -o pipefail, so tee keeps a failure
+        run: >-
+          node scripts/render/check-assets.mjs --private-report
+          ${{ (inputs.private-store && vars.ASSET_STORE_REPO != '') && '--expect-private' || '' }}
+          | tee -a "$GITHUB_STEP_SUMMARY"
       - run: pnpm render:check-assets
       - name: Start from the last published render store
         run: node scripts/render/fetch-renders.mjs --optional
