@@ -14,6 +14,7 @@ import zlib
 import bpy
 
 import materials as M
+import people
 import procedural as P
 
 PART_INDEX_BASE = 10000
@@ -64,10 +65,14 @@ class Builder:
 
     def template(self, asset_id, variant):
         key = (asset_id, variant)
+        if key not in self.templates and asset_id in P.PROPS:
+            self.templates[key] = P.PROPS[asset_id](variant)
         if key not in self.templates:
             path = self.asset_file(asset_id)
             with bpy.data.libraries.load(path, link=False) as (src, dst):
-                dst.objects = sorted(n for n in src.objects if n.startswith("asset."))
+                dst.objects = sorted(
+                    (n for n in src.objects if n.startswith("asset.")), key=lambda n: int(n[6:])
+                )
             # Appended names may gain a suffix; keep the file's order (asset.0, asset.1, …).
             for i, obj in enumerate(dst.objects):
                 self.templates[(asset_id, i)] = obj
@@ -148,7 +153,7 @@ class Builder:
         p = o["person"]
         top_key = ("top", o.get("color"), o.get("material"), o.get("pattern"))
         if top_key not in self.material_cache:
-            base = M.simple(f"top-{o['id']}", o.get("color", "#1f2a44"), roughness=0.9, sheen=0.5)
+            base = M.cloth(f"top-{o['id']}", o.get("color", "#1f2a44"), "cotton")
             self.material_cache[top_key] = M.restyle(
                 base, "proc:person", o.get("color"), o.get("material"), o.get("pattern")
             )
@@ -156,7 +161,10 @@ class Builder:
         if key not in self.person_cache:
             # Seeded by the look, so the same person is the same in both scenes.
             seed = zlib.crc32(repr(key).encode())
-            self.person_cache[key] = P.person(f"person-{o['id']}", p, self.material_cache[top_key], seed)
+            self.person_cache[key] = people.person(
+                f"person-{o['id']}", p, self.material_cache[top_key], seed,
+                self.asset_file("bs:human-base-meshes"),
+            )
         tpl, anchors = self.person_cache[key]
         return tpl.copy(), anchors
 
@@ -207,7 +215,8 @@ class Builder:
         nt.links.new(coord.outputs["Generated"], mapping.inputs["Vector"])
         nt.links.new(mapping.outputs["Vector"], tex.inputs["Vector"])
         nt.links.new(tex.outputs["Color"], bg.inputs["Color"])
-        bg.inputs["Strength"].default_value = 1.0
+        # At dusk the sky is dim, so lit lamps light their surroundings (light differences).
+        bg.inputs["Strength"].default_value = 0.3 if env["dusk"] else 1.0
         bpy.context.scene.world = world
 
         ground_folder = self.asset_file(env["ground"])
@@ -228,7 +237,24 @@ class Builder:
                 M.textured_ground("path", self.asset_file(env["path"]), tile=1.5, variation=False)
             )
             path.pass_index = 0
+        if env.get("sea"):
+            self.build_sea(env["sea"])
         return ground
+
+    def build_sea(self, sea):
+        """The sea beyond the shoreline (y = shore): damp sand, a line of surf, open water."""
+        shore = sea["shore"]
+        for name, y, depth, z, mat in (
+            ("damp-sand", shore - 3, 6, 0.002, M.textured_ground("damp-sand", self.asset_file(sea["sand"]), tile=2.5)),
+            ("surf", shore - 0.4, 2.2, 0.008, M.surf("surf")),
+            ("sea", shore + 1000, 2000, 0.012, M.sea("sea")),
+        ):
+            bpy.ops.mesh.primitive_plane_add(size=1, location=(0, y, z))
+            plane = bpy.context.active_object
+            plane.name = name
+            plane.scale = (3000, depth, 1)
+            plane.data.materials.append(mat)
+            plane.pass_index = 0
 
     # -- cameras -------------------------------------------------------------------------------
 

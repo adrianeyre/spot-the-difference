@@ -3,7 +3,7 @@
  * Renders levels into the render store (ADR-0015, PRD 0003 N7), re-rendering only what changed.
  *
  *   pnpm render:levels [ids…] [--theme park] [--mode classic|perspective] [--sample]
- *                      [--quality full|low] [--store public/renders] [--force]
+ *                      [--quality full|low] [--store public/renders] [--force] [--shard 1/2]
  *   pnpm render:levels --index-only   (rewrite the store's index.json and credits.json only,
  *                                      after merging stores rendered in parallel)
  *
@@ -46,12 +46,18 @@ const store = join(ROOT, opt('store', 'public/renders'));
 const theme = opt('theme');
 const onlyMode = opt('mode');
 const maxRecompose = Number(opt('recompose', '8'));
-const valued = new Set(['--quality', '--store', '--theme', '--mode', '--recompose']);
+const shard = opt('shard');
+const valued = new Set(['--quality', '--store', '--theme', '--mode', '--recompose', '--shard']);
 const named = argv.filter((a, i) => !a.startsWith('--') && !valued.has(argv[i - 1]));
 
 let ids = named.length ? named : flag('sample') ? sampleLevelIds() : allLevelIds();
 if (theme) ids = ids.filter((id) => themeOf(parseLevelId(id).level) === theme);
 if (onlyMode) ids = ids.filter((id) => parseLevelId(id).mode === onlyMode);
+if (shard) {
+  // Every n-th level from the i-th, so jobs in parallel share the work (CI's sample).
+  const [i, n] = shard.split('/').map(Number);
+  ids = ids.filter((_, k) => k % n === i - 1);
+}
 
 const manifest = readManifest();
 const assetById = new Map(manifest.assets.map((a) => [a.id, a]));

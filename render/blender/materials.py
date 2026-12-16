@@ -13,6 +13,16 @@ TINT_ONLY = {
     "ph:tree_small_02": ("leaves",),
     "ph:CoffeeCart_01": ("cart",),
     "ph:wooden_picnic_table": ("table",),
+    "ph:standing_chalkboard_01": ("frame",),
+    "ph:potted_plant_01": ("pot",),
+    "ph:potted_plant_02": ("pot",),
+    "ph:island_tree_01": ("leaves",),
+    "ph:island_tree_03": ("leaves",),
+    "proc:parasol": ("canopy",),
+    "proc:deckchair": ("sling",),
+    "proc:surfboard": ("board",),
+    "proc:beachball": ("ball",),
+    "proc:building": ("wall",),
 }
 NEVER_TINT = ("glass", "bulb", "mugs", "props", "trunk", "branches", "base")
 LAMP_GLOW = ("glass", "bulb")
@@ -157,7 +167,7 @@ def _pattern(nt, base_socket, pattern, accent):
     return mix.outputs[2]
 
 
-def simple(name, color, roughness=0.6, metallic=0.0, sheen=0.0, subsurface=0.0, emission=0.0):
+def simple(name, color, roughness=0.6, metallic=0.0, sheen=0.0, subsurface=0.0, emission=0.0, coat=0.0):
     """A plain physically based material (procedural people and parts)."""
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
@@ -165,6 +175,8 @@ def simple(name, color, roughness=0.6, metallic=0.0, sheen=0.0, subsurface=0.0, 
     bsdf.inputs["Base Color"].default_value = hex_rgba(color)
     bsdf.inputs["Roughness"].default_value = roughness
     bsdf.inputs["Metallic"].default_value = metallic
+    if coat:
+        bsdf.inputs["Coat Weight"].default_value = coat
     if sheen:
         bsdf.inputs["Sheen Weight"].default_value = sheen
     if subsurface:
@@ -174,6 +186,66 @@ def simple(name, color, roughness=0.6, metallic=0.0, sheen=0.0, subsurface=0.0, 
     if emission:
         bsdf.inputs["Emission Color"].default_value = hex_rgba(color)
         bsdf.inputs["Emission Strength"].default_value = emission
+    return mat
+
+
+# Woven and knitted cloth: how fine the weave is (per metre), how deep it reads, and whether
+# the colour varies across the yarn (denim's faded twill).
+CLOTH = {
+    "cotton": {"scale": 900, "bump": 0.12, "roughness": 0.85, "sheen": 0.45, "fade": 0.0},
+    "knit": {"scale": 420, "bump": 0.3, "roughness": 0.95, "sheen": 0.7, "fade": 0.0},
+    "twill": {"scale": 700, "bump": 0.18, "roughness": 0.8, "sheen": 0.35, "fade": 0.0},
+    "denim": {"scale": 650, "bump": 0.22, "roughness": 0.82, "sheen": 0.3, "fade": 0.18},
+}
+
+
+def cloth(name, color, kind="cotton"):
+    """
+    Clothing: a rough, sheened fabric with a fine woven bump (and, for denim, faded yarn).
+    The base colour stays a plain value (except denim's), so a colour difference can retint it.
+    """
+    spec = CLOTH[kind]
+    mat = simple(name, color, roughness=spec["roughness"], sheen=spec["sheen"])
+    nt = mat.node_tree
+    bsdf = principled(mat)
+    coord = nt.nodes.new("ShaderNodeTexCoord")
+    wave = nt.nodes.new("ShaderNodeTexWave")
+    wave.wave_type = "BANDS"
+    wave.bands_direction = "DIAGONAL"
+    wave.inputs["Scale"].default_value = spec["scale"] / 20
+    nt.links.new(coord.outputs["Object"], wave.inputs["Vector"])
+    noise = nt.nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = spec["scale"]
+    nt.links.new(coord.outputs["Object"], noise.inputs["Vector"])
+    weave = nt.nodes.new("ShaderNodeMath")
+    weave.operation = "ADD"
+    nt.links.new(wave.outputs["Fac"], weave.inputs[0])
+    nt.links.new(noise.outputs["Fac"], weave.inputs[1])
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = spec["bump"]
+    bump.inputs["Distance"].default_value = 0.001
+    nt.links.new(weave.outputs[0], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+    if spec["fade"]:
+        # Lighter, uneven yarn: slow patches and the twill's diagonal lines.
+        patches = nt.nodes.new("ShaderNodeTexNoise")
+        patches.inputs["Scale"].default_value = 6
+        nt.links.new(coord.outputs["Object"], patches.inputs["Vector"])
+        mix = nt.nodes.new("ShaderNodeMix")
+        mix.data_type = "RGBA"
+        mix.blend_type = "SCREEN"
+        mix.inputs[6].default_value = hex_rgba(color)
+        mix.inputs[7].default_value = (0.55, 0.6, 0.7, 1)
+        amount = nt.nodes.new("ShaderNodeMath")
+        amount.operation = "MULTIPLY"
+        amount.inputs[1].default_value = spec["fade"]
+        both = nt.nodes.new("ShaderNodeMath")
+        both.operation = "MULTIPLY"
+        nt.links.new(patches.outputs["Fac"], both.inputs[0])
+        nt.links.new(wave.outputs["Fac"], both.inputs[1])
+        nt.links.new(both.outputs[0], amount.inputs[0])
+        nt.links.new(amount.outputs[0], mix.inputs[0])
+        nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
     return mat
 
 
@@ -202,10 +274,11 @@ def textured_ground(name, folder, tile=2.5, variation=True, tint=None):
     mat.use_nodes = True
     nt = mat.node_tree
     bsdf = principled(mat)
-    coord = nt.nodes.new("ShaderNodeTexCoord")
+    # World position, so a scaled strip (a path) keeps the texture's real size.
+    coord = nt.nodes.new("ShaderNodeNewGeometry")
     mapping = nt.nodes.new("ShaderNodeMapping")
     mapping.inputs["Scale"].default_value = (1 / tile, 1 / tile, 1 / tile)
-    nt.links.new(coord.outputs["Object"], mapping.inputs["Vector"])
+    nt.links.new(coord.outputs["Position"], mapping.inputs["Vector"])
 
     def image(file, non_color):
         node = nt.nodes.new("ShaderNodeTexImage")
@@ -225,7 +298,7 @@ def textured_ground(name, folder, tile=2.5, variation=True, tint=None):
         noise = nt.nodes.new("ShaderNodeTexNoise")
         noise.inputs["Scale"].default_value = 0.08
         noise.inputs["Detail"].default_value = 3
-        nt.links.new(coord.outputs["Object"], noise.inputs["Vector"])
+        nt.links.new(coord.outputs["Position"], noise.inputs["Vector"])
         shade = nt.nodes.new("ShaderNodeMath")
         shade.operation = "MULTIPLY_ADD"
         shade.inputs[1].default_value = 0.5
@@ -271,4 +344,54 @@ def water(name):
     bsdf.inputs["Roughness"].default_value = 0.03
     bsdf.inputs["Specular IOR Level"].default_value = 1.0
     bsdf.inputs["IOR"].default_value = 1.33
+    return mat
+
+
+def sea(name):
+    """Open sea: deep blue-green water with wind ripples and swell, reflecting the sky."""
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    bsdf = principled(mat)
+    bsdf.inputs["Base Color"].default_value = hex_rgba("#1c4a57")
+    bsdf.inputs["Roughness"].default_value = 0.06
+    bsdf.inputs["IOR"].default_value = 1.33
+    coord = nt.nodes.new("ShaderNodeNewGeometry")
+    ripples = nt.nodes.new("ShaderNodeTexNoise")
+    ripples.inputs["Scale"].default_value = 1.2
+    ripples.inputs["Detail"].default_value = 6
+    nt.links.new(coord.outputs["Position"], ripples.inputs["Vector"])
+    swell = nt.nodes.new("ShaderNodeTexWave")
+    swell.inputs["Scale"].default_value = 0.08
+    swell.inputs["Distortion"].default_value = 3
+    nt.links.new(coord.outputs["Position"], swell.inputs["Vector"])
+    add = nt.nodes.new("ShaderNodeMath")
+    nt.links.new(ripples.outputs["Fac"], add.inputs[0])
+    nt.links.new(swell.outputs["Fac"], add.inputs[1])
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.12
+    bump.inputs["Distance"].default_value = 0.3
+    nt.links.new(add.outputs[0], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+    return mat
+
+
+def surf(name):
+    """The broken white water where the waves run up the beach (alpha-blended over the sand)."""
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    bsdf = principled(mat)
+    bsdf.inputs["Base Color"].default_value = hex_rgba("#eef1ef")
+    bsdf.inputs["Roughness"].default_value = 0.35
+    coord = nt.nodes.new("ShaderNodeNewGeometry")
+    noise = nt.nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 0.9
+    noise.inputs["Detail"].default_value = 10
+    nt.links.new(coord.outputs["Position"], noise.inputs["Vector"])
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position = 0.5
+    ramp.color_ramp.elements[1].position = 0.62
+    nt.links.new(noise.outputs["Fac"], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], bsdf.inputs["Alpha"])
     return mat

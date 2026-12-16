@@ -10,7 +10,7 @@ import type { DifferenceKind, TierId, ViewClass } from './types.ts';
  * purpose, then refresh the snapshot (`pnpm scenegen:snapshot`). It is separate from the SVG
  * generator's GENERATOR_VERSION until the switch-over (PRD 0003 RO1).
  */
-export const SCENE_GENERATOR_VERSION = 1;
+export const SCENE_GENERATOR_VERSION = 2;
 
 /** Render size of every level image (PRD 0003 LI2). */
 export const IMAGE_WIDTH = 1600;
@@ -29,13 +29,13 @@ export const VIEW_HEIGHT = 600;
 export const RAMP = {
   differences: { from: 3, to: 10, curve: 1.1, perspective: 1.3 },
   /** Level 1 has 6–10 objects (DR1). */
-  objects: { from: 8, to: 120, curve: 1.1, perspective: 1.2 },
+  objects: { from: 8, to: 120, curve: 1.1, perspective: 1.4 },
   /**
    * Smallest difference, as a fraction of image width: shrinks quickly, then slowly. Not eased
    * in Perspective mode: a larger minimum leaves fewer objects that can carry a difference in
    * both views (the same trade-off PRD 0002 V4's tuning found).
    */
-  minDifferenceFraction: { from: 0.15, to: 0.015, curve: 0.55, perspective: 1 },
+  minDifferenceFraction: { from: 0.15, to: 0.015, curve: 0.42, perspective: 1 },
   /** Background busyness: plain lawn and sky … paths, beds, crowds and ground clutter. */
   busyness: { from: 0, to: 1, curve: 1, perspective: 1.2 },
   /** Extra clear ground between neighbours, as a multiple of their radii (well separated). */
@@ -55,7 +55,9 @@ export const KINDS_BY_TIER: Record<TierId, readonly DifferenceKind[]> = {
   easy: ['add', 'remove', 'swap', 'colour-large'],
   medium: ['scale', 'move', 'rotate'],
   hard: ['material', 'texture', 'colour-small'],
-  extreme: ['light', 'shadow', 'reflection', 'detail'],
+  // In pairs for the tier's first two levels: lamps (dusk) with details, then shadows and
+  // reflections (daylight: at dusk there is no sun to cast or light them).
+  extreme: ['light', 'detail', 'shadow', 'reflection'],
 };
 
 /**
@@ -73,9 +75,9 @@ export const KIND_WEIGHT = {
 
 /**
  * Which views each difference kind can be seen from (DR4, PRD 0002 V9). The generator only uses
- * a kind when both of the level's views are listed. Reflections in puddles show only from low
- * views (from above a puddle reflects the sky); patterns sit on upright faces (clothing, signs),
- * which an overhead camera can't see.
+ * a kind when both of the level's views are listed. Reflections in puddles show from any view but
+ * straight down (from overhead a puddle reflects only the sky); patterns sit on upright faces
+ * (clothing, signs), which an overhead camera can't see.
  */
 export const KIND_VIEWS: Record<DifferenceKind, readonly ViewClass[]> = {
   add: ['front', 'turned', 'side', 'high', 'overhead', 'behind'],
@@ -90,7 +92,7 @@ export const KIND_VIEWS: Record<DifferenceKind, readonly ViewClass[]> = {
   'colour-small': ['front', 'turned', 'side', 'high', 'overhead', 'behind'],
   light: ['front', 'turned', 'side', 'high', 'overhead', 'behind'],
   shadow: ['front', 'turned', 'side', 'high', 'overhead', 'behind'],
-  reflection: ['front', 'turned', 'side', 'behind'],
+  reflection: ['front', 'turned', 'side', 'high', 'behind'],
   detail: ['front', 'turned', 'side', 'high', 'overhead', 'behind'],
 };
 
@@ -163,7 +165,7 @@ export const ORIGINAL_CAMERA = {
    * the horizon high in the frame, rising (as if from a slight rise) as scenes get busier, so
    * crowds don't hide each other.
    */
-  pitch: { from: 14, to: 24 },
+  pitch: { from: 16, to: 40 },
   /** Horizontal field of view, degrees. */
   fov: 50,
   /** Overhead views look down with a slightly narrower lens, to keep perspective believable. */
@@ -175,7 +177,8 @@ export function viewClassOf(yaw: number, pitch: number): ViewClass {
   const turn = Math.abs(yaw);
   if (pitch >= 80) return 'overhead';
   if (turn >= 120) return 'behind';
-  if (pitch >= 30) return 'high';
+  // Looking steeply down (a Classic or turned view of a dense late scene looks down up to 40°).
+  if (pitch >= 45) return 'high';
   if (turn >= 75) return 'side';
   if (turn >= 5) return 'turned';
   return 'front';

@@ -20,10 +20,14 @@ runs:
         mkdir -p ~/blender
         curl -fsSL "https://download.blender.org/release/Blender${v%.*}/blender-${v}-linux-x64.tar.xz" \
           | tar -xJ -C ~/blender --strip-components=1
-    # Blender's own libraries need a few system ones the runner image lacks.
+    # Blender's own libraries need a few system ones the runner image lacks. Only Ubuntu's own
+    # archive is needed: a third-party source on the runner image that is down (it has returned
+    # 403s) must not fail the job.
     - name: System libraries
       shell: bash
-      run: sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxkbcommon0 libsm6 libgl1 libegl1 > /dev/null
+      run: |
+        sudo apt-get update -qq || echo "::warning::apt-get update failed for some sources; installing from what was fetched"
+        sudo apt-get install -y -qq libxi6 libxkbcommon0 libsm6 libgl1 libegl1 > /dev/null
     - name: Put Blender on the PATH
       shell: bash
       run: |

@@ -1,5 +1,4 @@
-"""Procedural models: people (realistic proportions and clothing, stylised faces; PRD 0003 AD2),
-the small parts detail differences add or remove, puddles and picnic blankets.
+"""Procedural models (people are in people.py): the small parts detail differences add or remove, puddles and picnic blankets.
 
 Everything is built from the scene description alone, deterministically: no randomness that
 isn't seeded from the object's id.
@@ -69,103 +68,6 @@ def _finish(name, bm, materials, smooth=True):
         for p in mesh.polygons:
             p.use_smooth = True
     return bpy.data.objects.new(name, mesh)
-
-
-def person(name, p, top_material, seed):
-    """A person standing or walking, facing -y, feet on z = 0. Returns (object, anchors)."""
-    rnd = random.Random(seed)
-    H = p["height"]
-    child = H < 1.45
-    b = p["build"]
-    head_r = H / (12.5 if child else 15.0)
-    hip = H * (0.47 if child else 0.5)
-    shoulder = H * (0.8 if child else 0.82)
-    torso_rx = H * 0.105 * (1 + 0.35 * b)
-    torso_ry = torso_rx * 0.62
-    leg_r = H * 0.034 * (1 + 0.3 * b)
-    arm_r = H * 0.022 * (1 + 0.25 * b)
-    walk = p["pose"] == "walk"
-    swing = math.radians(rnd.uniform(14, 22)) if walk else 0.0
-    # Material slots: 0 skin, 1 top, 2 bottom, 3 shoes, 4 hair, 5 eyes, 6 lips
-    SKIN, TOP, BOTTOM, SHOES, HAIR, EYES, LIPS = range(7)
-    bm = bmesh.new()
-
-    # Legs (or a skirt over shorter legs), shoes.
-    for side in (-1, 1):
-        lx = side * torso_rx * 0.45
-        tilt = (Vector((1, 0, 0)), side * swing, (lx, 0, hip)) if walk else None
-        knee = hip * 0.52
-        # A swinging leg is lengthened so its ankle still reaches the ground, and its shoe sits
-        # where the rotated ankle lands.
-        ankle = hip - (hip - 0.07) / math.cos(swing) if walk else 0.07
-        _cyl(bm, leg_r * 0.62, leg_r * 0.8, ankle, knee, lx, 0, mi=BOTTOM, tilt=tilt)
-        _cyl(bm, leg_r * 0.8, leg_r * 1.2, knee - 0.01, hip, lx, 0, mi=BOTTOM, tilt=tilt)
-        foot = Vector((lx, 0, ankle))
-        if tilt:
-            axis, angle, pivot = tilt
-            pv = Vector(pivot)
-            foot = Matrix.Translation(pv) @ Matrix.Rotation(angle, 4, axis) @ Matrix.Translation(-pv) @ foot
-        _sphere(bm, 1, lx, foot.y - 0.045, 0.04, sx=0.042, sy=0.115, sz=0.042, mi=SHOES)
-    if p["skirt"]:
-        _cyl(bm, torso_rx * 1.45, torso_rx * 0.95, hip * 0.62, hip + 0.04, sy=0.75, mi=BOTTOM, segs=28)
-    # Hips and torso: a soft, tapered body in the top colour.
-    _cyl(bm, torso_rx * 0.95, torso_rx * 0.92, hip - 0.04, hip + 0.06, sx=1, sy=0.66, mi=BOTTOM, segs=28)
-    _cyl(bm, torso_rx * 0.92, torso_rx * 1.02, hip + 0.04, shoulder - 0.03, sy=0.66, mi=TOP, segs=28)
-    _sphere(bm, 1, 0, 0, shoulder - 0.03, sx=torso_rx * 1.05, sy=torso_ry * 1.05, sz=0.07, mi=TOP, segs=28)
-    # Arms with sleeves and hands.
-    for side in (-1, 1):
-        ax = side * (torso_rx + arm_r * 0.9)
-        tilt = (Vector((1, 0, 0)), -side * swing, (ax, 0, shoulder - 0.04)) if walk else (
-            Vector((0, 1, 0)),
-            side * math.radians(4),
-            (ax, 0, shoulder - 0.04),
-        )
-        _cyl(bm, arm_r, arm_r * 1.15, shoulder - 0.3 * H, shoulder - 0.03, ax, 0, mi=TOP, tilt=tilt)
-        _cyl(bm, arm_r * 0.8, arm_r * 0.9, shoulder - 0.44 * H, shoulder - 0.29 * H, ax, 0, mi=SKIN, tilt=tilt)
-        hand = Vector((ax, 0, shoulder - 0.455 * H))
-        if tilt:
-            axis, angle, pivot = tilt
-            hand = Matrix.Translation(pivot) @ Matrix.Rotation(angle, 4, axis) @ Matrix.Translation(-Vector(pivot)) @ hand
-        _sphere(bm, arm_r * 0.95, hand.x, hand.y, hand.z, sx=0.75, sz=1.7, mi=SKIN)
-    # Neck and head.
-    neck_top = shoulder + head_r * 0.55
-    _cyl(bm, head_r * 0.42, head_r * 0.48, shoulder - 0.04, neck_top, mi=SKIN)
-    head_z = neck_top + head_r * 0.95
-    _sphere(bm, head_r, 0, 0, head_z, sz=1.14, mi=SKIN, segs=24, rings=14)
-    # Stylised face: simple dark eyes, a small nose, a hint of lips (AD2).
-    for side in (-1, 1):
-        _sphere(bm, head_r * 0.11, side * head_r * 0.36, -head_r * 0.9, head_z + head_r * 0.12, mi=EYES, segs=10, rings=6)
-    _sphere(bm, head_r * 0.13, 0, -head_r * 1.0, head_z - head_r * 0.1, sy=0.8, mi=SKIN, segs=10, rings=6)
-    _sphere(bm, head_r * 0.22, 0, -head_r * 0.9, head_z - head_r * 0.45, sz=0.35, sy=0.5, mi=LIPS, segs=10, rings=6)
-    # Hair.
-    style = p["hairStyle"]
-    if style != "bald":
-        jitter = head_r * 0.08 if style == "curly" else 0.0
-        _sphere(bm, head_r * 1.07, 0, head_r * 0.08, head_z + head_r * 0.16, sz=1.05, mi=HAIR, segs=24, rings=14, jitter=jitter, rnd=rnd)
-        if style == "long":
-            _cyl(bm, head_r * 0.95, head_r * 0.85, shoulder - head_r * 0.6, head_z, 0, head_r * 0.35, sy=0.7, mi=HAIR, segs=20)
-        if style == "bun":
-            _sphere(bm, head_r * 0.42, 0, head_r * 0.85, head_z + head_r * 0.55, mi=HAIR)
-    mats = [
-        mat("skin", p["skin"], roughness=0.5, subsurface=0.15),
-        top_material,
-        mat("cloth", p["bottom"], roughness=0.9, sheen=0.4),
-        mat("shoe", p["shoes"], roughness=0.45),
-        mat("hair", p["hair"], roughness=0.45, sheen=0.3),
-        mat("eye", "#1a1512", roughness=0.15),
-        mat("lip", "#9a5a52", roughness=0.4),
-    ]
-    obj = _finish(name, bm, mats)
-    anchors = {
-        "hat": (0, head_r * 0.05, head_z + head_r * 0.9),
-        "glasses": (0, -head_r * 0.98, head_z + head_r * 0.12),
-        "bag": (torso_rx + arm_r * 2.2, 0, hip + 0.02),
-        "scarf": (0, 0, shoulder + 0.01),
-        "umbrella": (torso_rx + arm_r, -0.05, shoulder - 0.3 * H),
-        "head_r": head_r,
-        "neck_r": head_r * 0.48,
-    }
-    return obj, anchors
 
 
 def part(name, kind, colors, size_hint=None):
@@ -264,3 +166,229 @@ def blanket_material(color):
     rgb.outputs[0].default_value = hex_rgba(color)
     nt.links.new(rgb.outputs[0], principled(m).inputs["Base Color"])
     return m
+
+
+# -- props (City Street and Beach) -------------------------------------------------------------
+# Built once per variant at real size, as templates: the scene scales, tints, finishes and
+# patterns them like the downloaded models (their tintable material's name is in
+# materials.TINT_ONLY).
+
+
+def _template(name, bm, materials, smooth=True):
+    obj = _finish(name, bm, materials, smooth)
+    co = [v.co for v in obj.data.vertices]
+    mn = Vector((min(c.x for c in co), min(c.y for c in co), min(c.z for c in co)))
+    mx = Vector((max(c.x for c in co), max(c.y for c in co), max(c.z for c in co)))
+    obj["dimensions"] = [mx.x - mn.x, mx.y - mn.y, mx.z - mn.z]
+    return obj
+
+
+def _fabric(name, color):
+    m = simple(f"{name}-{color}", color, roughness=0.9, sheen=0.5)
+    return m
+
+
+def beach_parasol(variant):
+    """A beach umbrella: a pole and a canopy of eight ribs, pushed into the sand."""
+    bm = bmesh.new()
+    _cyl(bm, 0.022, 0.022, 0, 2.25, mi=1, segs=10)
+    segs = 8 if variant == 0 else 12
+    _cyl(bm, 1.1, 0.05, 1.82, 2.28, mi=0, segs=segs)
+    # A little valance round the rim.
+    _cyl(bm, 1.1, 1.1, 1.72, 1.82, mi=0, segs=segs)
+    _sphere(bm, 0.04, 0, 0, 2.3, mi=1)
+    return _template("parasol", bm, [_fabric("canopy", "#e9e2d0"), mat("pole", "#d8d2c4", roughness=0.5)], smooth=False)
+
+
+def deckchair(variant):
+    """A folding wooden deckchair with a fabric sling, facing -y (the camera at rotation 0)."""
+    bm = bmesh.new()
+    wood = 1
+    # Side rails from the front foot up to the top of the back.
+    for x in (-0.29, 0.29):
+        _rail(bm, (x, -0.5, 0.0), (x, 0.42, 1.0), 0.035, wood)
+        _rail(bm, (x, 0.55, 0.0), (x, -0.25, 0.55), 0.03, wood)
+    for y, z in ((-0.5, 0.02), (0.42, 1.0), (-0.25, 0.55)):
+        _box(bm, 0.62, 0.035, 0.035, 0, y, z, mi=wood)
+    # The sling sags between the front cross bar and the top.
+    n = 12
+    rows = []
+    for i in range(n + 1):
+        t = i / n
+        y = -0.42 + t * (0.42 + 0.42)
+        z = 0.42 + t * (0.98 - 0.42) - 0.16 * math.sin(math.pi * t)
+        rows.append([bm.verts.new((x, y, z)) for x in (-0.26, 0.26)])
+    for a, b in zip(rows, rows[1:]):
+        f = bm.faces.new((a[0], a[1], b[1], b[0]))
+        f.material_index = 0
+    obj = _template("deckchair", bm, [_fabric("sling", "#2b4f8a"), mat("frame", "#b48a5e", roughness=0.7)], smooth=False)
+    obj.modifiers.new("solid", "SOLIDIFY").thickness = 0.008
+    return obj
+
+
+def _rail(bm, a, b, r, mi):
+    a, b = Vector(a), Vector(b)
+    d = b - a
+    m = Matrix.Translation((a + b) / 2) @ d.to_track_quat("Z", "Y").to_matrix().to_4x4()
+    res = bmesh.ops.create_cone(bm, cap_ends=True, segments=6, radius1=r, radius2=r, depth=d.length, matrix=m)
+    _mi(res["verts"], mi)
+
+
+def sandcastle(variant):
+    """A sandcastle: a mound, a keep with battlements and corner towers."""
+    rnd = random.Random(variant)
+    bm = bmesh.new()
+    _cyl(bm, 0.55, 0.45, 0, 0.12, segs=28)
+    _cyl(bm, 0.2, 0.18, 0.12, 0.42, segs=20)
+    for i in range(8):
+        a = math.tau * i / 8
+        _box(bm, 0.07, 0.07, 0.06, math.cos(a) * 0.16, math.sin(a) * 0.16, 0.45)
+    towers = 4 if variant == 0 else 3
+    for i in range(towers):
+        a = math.tau * i / towers + math.pi / 4
+        x, y = math.cos(a) * 0.34, math.sin(a) * 0.34
+        h = 0.3 + rnd.uniform(-0.04, 0.04)
+        _cyl(bm, 0.1, 0.085, 0.1, h, x, y, segs=16)
+        _cyl(bm, 0.095, 0.0, h, h + 0.1, x, y, segs=16)
+    sand = simple("sand-castle", "#cdb07c", roughness=1.0)
+    nt = sand.node_tree
+    tex = nt.nodes.new("ShaderNodeTexNoise")
+    tex.inputs["Scale"].default_value = 180
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.5
+    nt.links.new(tex.outputs["Fac"], bump.inputs["Height"])
+    from materials import principled
+
+    nt.links.new(bump.outputs["Normal"], principled(sand).inputs["Normal"])
+    return _template("sandcastle", bm, [sand], smooth=False)
+
+
+def surfboard(variant):
+    """A surfboard stood up in the sand, leaning back a little."""
+    bm = bmesh.new()
+    length = 2.0 if variant == 0 else 1.7
+    width = 0.27 if variant == 0 else 0.3
+    m = Matrix.Rotation(math.radians(8), 4, "X") @ Matrix.Translation((0, 0, length / 2 - 0.15)) @ Matrix.Diagonal((width, 0.035, length / 2, 1))
+    res = bmesh.ops.create_uvsphere(bm, u_segments=24, v_segments=16, radius=1.0, matrix=m)
+    _mi(res["verts"], 0)
+    # A stripe down the middle (the stringer).
+    _box(bm, 0.03, 0.074, length * 0.92, 0, 0, length / 2 - 0.15, mi=1)
+    bm.verts.ensure_lookup_table()
+    rot = Matrix.Rotation(math.radians(8), 4, "X")
+    for v in bm.verts:
+        if v.link_faces and v.link_faces[0].material_index == 1:
+            v.co = rot @ v.co
+    # Push the bottom into the sand: cut everything below z = 0.
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, 0), plane_no=(0, 0, 1), clear_inner=True)
+    return _template(
+        "surfboard", bm, [simple("board-surf", "#e9e6df", roughness=0.15, coat=1.0), mat("stringer", "#3a2a1e", roughness=0.4)]
+    )
+
+
+def beachball(variant):
+    """An inflatable beach ball: six panels, alternately coloured and white."""
+    bm = bmesh.new()
+    res = bmesh.ops.create_uvsphere(bm, u_segments=36, v_segments=18, radius=0.2, matrix=Matrix.Translation((0, 0, 0.2)))
+    for f in {f for v in res["verts"] for f in v.link_faces}:
+        c = f.calc_center_median()
+        a = math.atan2(c.y, c.x) % math.tau
+        f.material_index = 0 if int(a / (math.tau / 6)) % 2 == 0 else 1
+    return _template("beachball", bm, [simple("ball-beach", "#c23b3b", roughness=0.25), mat("panel", "#f2f0ea", roughness=0.25)])
+
+
+BUILDINGS = {
+    # variant: (width, depth, floors)
+    0: (10.0, 9.0, 3),
+    1: (9.0, 9.0, 4),
+    2: (12.0, 10.0, 6),
+    3: (16.0, 9.0, 3),
+}
+
+
+def building(variant):
+    """A city building for the backdrop: rendered walls, rows of windows, shopfronts, a cornice.
+    Its front (-y) faces the scene."""
+    w, d, floors = BUILDINGS[variant]
+    ground, storey = 4.0, 3.2
+    top = ground + storey * (floors - 1)
+    bm = bmesh.new()
+    _box(bm, w, d, top, 0, 0, top / 2, mi=0)
+    # Cornice and roof.
+    _box(bm, w + 0.4, d + 0.4, 0.35, 0, 0, top + 0.17, mi=2)
+    _box(bm, w + 0.1, d + 0.1, 0.25, 0, 0, top + 0.47, mi=3)
+    # A band over the shopfronts.
+    _box(bm, w + 0.12, d + 0.12, 0.3, 0, 0, ground - 0.15, mi=2)
+    for side in range(4):
+        along = w if side % 2 == 0 else d
+        depth = d if side % 2 == 0 else w
+        n = max(2, int(along / 2.7))
+        step = along / n
+        rot = Matrix.Rotation(math.pi / 2 * side, 4, "Z")
+        for i in range(n):
+            u = -along / 2 + step * (i + 0.5)
+            for f in range(1, floors):
+                z = ground + storey * (f - 1) + 1.0
+                _window(bm, rot, u, -depth / 2, z + 0.85, 1.15, 1.7)
+                _face_box(bm, rot, u, -depth / 2 - 0.06, z - 0.04, 1.4, 0.1, 2, out=0.12)
+        # Shop windows on the ground floor, under awnings.
+        shops = max(1, int(along / 4.5))
+        sstep = along / shops
+        for i in range(shops):
+            u = -along / 2 + sstep * (i + 0.5)
+            _window(bm, rot, u, -depth / 2, 1.6, sstep * 0.7, 2.5, panes=3)
+            m = rot @ Matrix.Translation((u, -depth / 2 - 0.55, 3.15)) @ Matrix.Rotation(math.radians(-18), 4, "X") @ Matrix.Diagonal((sstep * 0.76, 1.1, 0.05, 1))
+            res = bmesh.ops.create_cube(bm, size=1.0, matrix=m)
+            _mi(res["verts"], 4)
+    wall = simple("wall-render", "#d9cdb8", roughness=0.9)
+    nt = wall.node_tree
+    tex = nt.nodes.new("ShaderNodeTexNoise")
+    tex.inputs["Scale"].default_value = 6
+    tex.inputs["Detail"].default_value = 8
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.08
+    nt.links.new(tex.outputs["Fac"], bump.inputs["Height"])
+    from materials import principled
+
+    nt.links.new(bump.outputs["Normal"], principled(wall).inputs["Normal"])
+    return _template(
+        "building",
+        bm,
+        [
+            wall,
+            simple("window-glass", "#4a5862", roughness=0.04),
+            mat("trim", "#ece8df", roughness=0.7),
+            mat("roof", "#3d3b39", roughness=0.85),
+            mat("awning", AWNINGS[variant], roughness=0.85, sheen=0.4),
+        ],
+        smooth=False,
+    )
+
+
+AWNINGS = {0: "#2f5a3a", 1: "#8f2f2a", 2: "#22324a", 3: "#b5862b"}
+
+
+def _window(bm, rot, u, v, z, width, height, panes=2):
+    """A framed window: a frame proud of the wall, the glass just behind its face, mullions."""
+    _face_box(bm, rot, u, v, z, width + 0.16, height + 0.16, 2, out=0.06)
+    _face_box(bm, rot, u, v - 0.01, z, width, height, 1, out=0.07)
+    for k in range(1, panes):
+        _face_box(bm, rot, u - width / 2 + width * k / panes, v - 0.02, z, 0.06, height, 2, out=0.08)
+    _face_box(bm, rot, u, v - 0.02, z + height * 0.18, width, 0.05, 2, out=0.08)
+
+
+def _face_box(bm, rot, u, v, z, width, height, mi, out=0.08):
+    """A thin panel on a wall, standing `out` proud of it: `u` along the wall, `v` its plane
+    (outward is -y before turning)."""
+    m = rot @ Matrix.Translation((u, v - out / 2 + 0.01, z)) @ Matrix.Diagonal((width, out, height, 1))
+    res = bmesh.ops.create_cube(bm, size=1.0, matrix=m)
+    _mi(res["verts"], mi)
+
+
+PROPS = {
+    "proc:parasol": beach_parasol,
+    "proc:deckchair": deckchair,
+    "proc:sandcastle": sandcastle,
+    "proc:surfboard": surfboard,
+    "proc:beachball": beachball,
+    "proc:building": building,
+}

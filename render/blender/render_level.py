@@ -34,8 +34,9 @@ W, H = 800, 600  # measurement resolution = the game's viewBox units
 OVERSCAN = 1.5
 QUALITY = {
     # Samples per pixel (adaptive) for the two level images; cross-view renders use fewer.
-    "full": {"samples": 160, "cross": 48, "threshold": 0.01},
-    "low": {"samples": 12, "cross": 8, "threshold": 0.05},
+    # Low quality (pull requests' sample, on CPU) renders at half size; encoding scales it up.
+    "full": {"samples": 160, "cross": 48, "threshold": 0.01, "scale": 1.0},
+    "low": {"samples": 10, "cross": 6, "threshold": 0.05, "scale": 0.5},
 }
 
 
@@ -49,6 +50,7 @@ def args():
     p.add_argument("--quality", default="full", choices=["full", "low"])
     p.add_argument("--measure-only", action="store_true")
     p.add_argument("--cpu", action="store_true")
+    p.add_argument("--preview", action="store_true", help="only a quick low-quality Original image")
     return p.parse_args(sys.argv[sys.argv.index("--") + 1 :])
 
 
@@ -145,6 +147,7 @@ def render_beauty(builder, state, view, path, quality, scale=1.0, samples=None):
     scene.cycles.filter_width = 1.5
     scene.cycles.seed = 0
     scene.view_layers[0].use_pass_object_index = False
+    scale *= q["scale"]
     scene.render.resolution_x = int(1600 * scale)
     scene.render.resolution_y = int(1200 * scale)
     scene.render.resolution_percentage = 100
@@ -172,6 +175,10 @@ def read_luminance(path):
     f = lum.shape[0] // H
     if f > 1:
         lum = lum.reshape(H, f, W, f).mean(axis=(1, 3))
+    elif lum.shape[0] < H:
+        # A half-size render (low quality, cross views): each pixel covers a block of the grid.
+        k = H // lum.shape[0]
+        lum = np.repeat(np.repeat(lum, k, axis=0), k, axis=1)
     return lum
 
 
@@ -298,6 +305,12 @@ def measure(builder, desc, tmp):
     return result, ids
 
 
+def smooth(img):
+    """A 3 × 3 box blur (render noise is per pixel; a real change covers an area)."""
+    pad = np.pad(img, 1, mode="edge")
+    return sum(pad[dy : dy + H, dx : dx + W] for dy in range(3) for dx in range(3)) / 9
+
+
 def beauty_masks(desc, result, images):
     """Pixel-change masks (shadows, reflections, lamp light) and luminance deltas (LI7)."""
     for entry, d in zip(result["differences"], desc["differences"]):
@@ -306,11 +319,8 @@ def beauty_masks(desc, result, images):
             obj = v["objectMask"]
             mask = obj.copy()
             if d["change"]["op"] in ("shadow", "reflection", "light", "texture"):
-                diff = np.abs(a - b)
-                # 3 × 3 box blur, then a threshold: what really changed, not render noise.
-                pad = np.pad(diff, 1, mode="edge")
-                blur = sum(pad[dy : dy + H, dx : dx + W] for dy in range(3) for dx in range(3)) / 9
-                changed = blur > 0.02
+                # A 3 × 3 box blur, then a threshold: what really changed, not render noise.
+                changed = smooth(np.abs(a - b)) > 0.02
                 bx = bounds(obj)
                 if bx:
                     near = np.zeros((H, W), bool)
@@ -330,6 +340,14 @@ def beauty_masks(desc, result, images):
                 sel = obj
                 if d["change"]["op"] == "light" and v.get("pixelArea"):
                     sel = changed
+                elif obj.sum():
+                    # A colour or finish changes the object's painted part (a coat, a bench's
+                    # slats), not its skin, glass or frame: measure the part that changed, as
+                    # long as it is a fair share of the object (a speck of colour is no find).
+                    region = obj & (smooth(np.abs(a - b)) > 0.015)
+                    v["changedShare"] = round(float(region.sum()) / float(obj.sum()), 4)
+                    if v["changedShare"] >= 0.2:
+                        sel = region
                 if sel.sum():
                     v["luminanceDelta"] = round(float(abs(a[sel].mean() - b[sel].mean())), 4)
                 else:
@@ -364,6 +382,10 @@ def main():
     device = use_gpu(scene, a.cpu)
     build_s = time.time() - t0
     tmp = tempfile.mkdtemp(prefix="render-")
+    if a.preview:
+        for view in ("original", "altered"):
+            render_beauty(builder, view, view, os.path.join(a.out, f"preview-{view}.png"), "low")
+        return
     t1 = time.time()
     result, _ = measure(builder, desc, tmp)
     measure_s = time.time() - t1

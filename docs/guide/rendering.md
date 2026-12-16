@@ -55,11 +55,11 @@ A level is valid when, measured from its renders:
 | `pnpm scenegen:snapshot` | Rewrite the scene snapshot. Bump `SCENE_GENERATOR_VERSION` first. |
 | `pnpm render:assets` | Download and prepare the CC0 assets in the manifest (Poly Haven) into `render/assets/cc0/` |
 | `pnpm render:check-assets` | Fail naming any asset a scene uses that the manifest lacks, or any CC0 file that's missing or changed |
-| `pnpm render:levels [ids…]` | Render, validate and encode levels into `public/renders/`. Options: `--sample`, `--theme park`, `--mode classic`, `--quality full\|low`, `--store dir`, `--force`. Only levels whose render key changed are re-rendered. |
+| `pnpm render:levels [ids…]` | Render, validate and encode levels into `public/renders/`. Options: `--sample`, `--theme park`, `--mode classic`, `--quality full\|low`, `--store dir`, `--force`, `--shard i/n` (every n-th level from the i-th, for parallel jobs). Only levels whose render key changed are re-rendered. |
 | `pnpm render:publish <version>` | Pack `public/renders/` as a render store version and pin it |
 | `pnpm render:fetch` | Fetch the pinned render store version into `public/renders/`, checking every file |
 | `pnpm render:style-frames --theme park` | Render a theme's style frames and copy them, with a page, to `docs/images/style-frames/<theme>/` |
-| `pnpm site-check` | After a build: no model, scene or sky files in `dist/`, and the site under 1 GB |
+| `pnpm site-check` | After a build: no model, scene or sky files in `dist/`, and the site under 1 GB (projected to all 400 levels while only some are rendered) |
 
 Rendering needs [Blender](https://www.blender.org/download/) 5.3 (`$BLENDER`, the macOS app or
 `blender` on the `PATH`). On a Mac with Apple silicon it renders on the GPU (Metal); set
@@ -79,12 +79,26 @@ Every model, texture and sky is listed in `render/assets/manifest.json` with its
 author, licence, the date it was acquired and its store (ADR-0016):
 
 - **CC0** assets live in the repository, prepared, under `render/assets/cc0/`.
-- **Bought** assets live in a private repository, never in this one. The render workflow checks
-  it out read-only when the `ASSET_STORE_REPO` variable and the `ASSET_STORE_TOKEN` secret are
-  set (a fine-grained token with read access to that repository only). Without them (forks and
-  their pull requests) scenes made only of CC0 assets still render; a scene that needs a private
-  asset fails naming it.
-- **Procedural** assets (people, puddles, detail parts) are made by the renderer's own code.
+- **Bought** assets live in a private repository,
+  [`spot-the-difference-assets`](https://github.com/adrianeyre/spot-the-difference-assets),
+  never in this one, at the `path` their manifest entry gives. The render workflow checks it out
+  read-only into `render/assets/private/` when the `ASSET_STORE_REPO` variable is set, with the
+  `ASSET_STORE_KEY` secret (the private half of a read-only deploy key on that repository) or an
+  `ASSET_STORE_TOKEN` secret (a fine-grained token with read access to it only). Without them
+  (forks and their pull requests), or with the workflow's `private-store` input off, scenes made
+  only of CC0 assets still render; a scene that needs a private asset fails naming it. Locally,
+  clone the store into `render/assets/private/` (it is git-ignored) or point `ASSET_STORE_DIR`
+  at a checkout. `priv:store-test`, a copy of a CC0 stone that no scene uses, proves the store
+  can be read.
+- **Procedural** assets (people, puddles, detail parts, beach umbrellas, deckchairs,
+  sandcastles, surfboards, beach balls, the City's buildings and the sea) are made by the
+  renderer's own code (`render/blender/procedural.py`, `people.py`). People are built on Blender
+  Studio's CC0 human base meshes (`bs:human-base-meshes`), posed with an automatic rig.
+
+To add a Poly Haven model, texture or sky, `pnpm render:add-asset <id> [--simplify 0.5] [--join]`
+appends its manifest entry from Poly Haven's API, then `pnpm render:assets` prepares it.
+`--join` merges a model's parts (a table and its chairs) into one object instead of treating
+them as variants.
 
 Source model files never ship with the site: `pnpm site-check` fails the build if one does.
 Settings credits every asset the shipped levels use, from `renders/credits.json`, which the
@@ -102,11 +116,15 @@ images.
 
 - **Render levels** (`.github/workflows/render.yml`, run by hand): starts from the pinned store,
   re-renders only what changed (per theme and mode, in parallel), validates everything,
-  publishes a new store version and opens a pull request pinning it. GitHub's hosted runners
-  render on the CPU; give the `runner` input a self-hosted GPU runner's label for full renders.
+  publishes a new store version and opens a pull request pinning it. Inputs: the `themes`, the
+  `quality`, `levels` (only these ids, for a quick run), `private-store` (off renders as a fork
+  would) and `publish`. Publishing refuses a store holding anything but images and JSON, and
+  runs the site check first. GitHub's hosted runners render on the CPU, at several minutes a
+  level; give the `runner` input a self-hosted GPU runner's label for full renders, or render
+  locally on a GPU and publish with `pnpm render:publish`.
 - **CI** (`ci.yml`): every pull request renders the fixed sample of ten levels in
-  `scenegen/sample.ts` (all five themes, all tiers, both modes) at low quality and validates
-  them, and runs the site check.
+  `scenegen/sample.ts` (all five themes, all tiers, both modes) at low quality (half
+  resolution, few samples) in two parallel jobs and validates them, and runs the site check.
 - **Deploy** (`deploy.yml`): with the `REALISTIC_LEVELS` repository variable set to `1`, fetches
   the pinned render store and builds with the flag on. Otherwise nothing changes.
 
@@ -118,4 +136,22 @@ theme's issue (AD3). `pnpm render:style-frames --theme <theme>` picks the theme'
 and its first Extremely Hard level with an overhead Perspective view; the **Style frames**
 workflow (`style-frames.yml`, run by hand) renders them and opens a pull request with them for
 review.
-Park's style frames are in [`docs/images/style-frames/park/`](../images/style-frames/park/).
+The style frames are in [`docs/images/style-frames/`](../images/style-frames/): Park, City
+Street and Beach.
+
+## Themes
+
+Each theme's catalogue is in `scenegen/catalogue/`: the kinds of object that carry differences
+(with their real sizes, colours, finishes, patterns and detail parts), the backdrop ringed round
+the scene, the ground clutter, the skies, the ground and the path.
+
+- **Park** (`park.ts`): a lawn with a gravel path, benches, picnic tables, lamps, trees,
+  statues, a coffee cart, blankets and people.
+- **City Street** (`city.ts`): a paved square crossed by a road, with street furniture, café
+  tables, cabinets, hydrants, bins, planters, shop clutter, covered cars and people, and
+  procedural buildings round it that face the square.
+- **Beach** (`beach.ts`): sand running down to the sea (`sea` in the catalogue: damp sand,
+  surf, open water beyond the scene, never anything standing in it), with beach umbrellas,
+  deckchairs, towels, sandcastles, surfboards, lanterns, rocks, driftwood and people.
+- **Farm** and **Underwater** still use the Park's models on their own ground until their
+  issues build them.

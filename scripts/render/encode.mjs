@@ -13,7 +13,8 @@ async function fit(png, out, format) {
   const steps = format === 'avif' ? [58, 52, 46, 40, 34, 28] : [82, 76, 70, 62, 54, 46, 38];
   let quality = 0;
   for (quality of steps) {
-    const img = sharp(png);
+    // Low-quality renders are half size: scale them up to the game's image size (LI2).
+    const img = sharp(png).resize(LIMITS.imageWidth, LIMITS.imageHeight, { kernel: 'lanczos3' });
     const buf =
       format === 'avif'
         ? await img.avif({ quality, effort: 6, chromaSubsampling: '4:2:0' }).toBuffer()

@@ -5,11 +5,12 @@
  *   pnpm render:assets            # fetch anything missing
  *   pnpm render:assets --force    # re-fetch everything
  *
- * For each manifest entry with a `fetch` block (Poly Haven only, for now):
+ * For each manifest entry with a `fetch` block (Poly Haven, or a direct URL with its own
+ * preparation script, such as Blender Studio's Human Base Meshes for people):
  *
  * - models are downloaded as glTF at the listed resolution into scripts/.cache/, then Blender
- *   (render/blender/prepare_asset.py) imports them, optionally decimates them (`simplify`, the
- *   fraction of faces kept), puts the origin at the centre of the base, packs the textures and
+ *   (render/blender/prepare_asset.py) imports them, optionally joins their parts into one object
+ *   (`join`), optionally decimates them (`simplify`, the fraction of faces kept), puts the origin at the centre of the base, packs the textures and
  *   saves a compressed .blend under render/assets/cc0/models/;
  * - textures (diffuse, OpenGL normal, roughness) are copied to render/assets/cc0/textures/<id>/;
  * - skies (HDRIs) are copied to render/assets/cc0/hdri/<id>.hdr.
@@ -51,7 +52,7 @@ async function download(url, to, md5) {
 }
 
 async function prepareModel(entry) {
-  const { id, resolution, simplify } = entry.fetch;
+  const { id, resolution, simplify, join: joinParts } = entry.fetch;
   const files = await json(`https://api.polyhaven.com/files/${id}`);
   const gltf = files.gltf?.[resolution]?.gltf;
   if (!gltf) throw new Error(`${id}: no glTF at ${resolution}`);
@@ -74,6 +75,7 @@ async function prepareModel(entry) {
       join(dir, `${id}.gltf`),
       out,
       String(simplify ?? 1),
+      ...(joinParts ? ['join'] : []),
     ],
     { stdio: ['ignore', 'ignore', 'inherit'] },
   );
@@ -103,6 +105,26 @@ async function prepareHdri(entry) {
   return out;
 }
 
+/**
+ * A file from a direct URL (an archive is unpacked into the cache), prepared by the entry's own
+ * Blender script: `prepare` -- <source file> <out.blend>.
+ */
+async function prepareFromUrl(entry) {
+  const { url, file, prepare } = entry.fetch;
+  const dir = join(CACHE, 'url', entry.id.replace(/[^a-z0-9]+/gi, '_'));
+  const archive = join(dir, url.split('/').at(-1));
+  await download(url, archive);
+  if (archive.endsWith('.zip')) execFileSync('unzip', ['-o', '-q', archive, '-d', dir]);
+  const out = assetPath(entry);
+  mkdirSync(dirname(out), { recursive: true });
+  execFileSync(
+    blenderBinary(),
+    ['-b', '--factory-startup', '-noaudio', '-P', join(ROOT, prepare), '--', join(dir, file), out],
+    { stdio: ['ignore', 'ignore', 'inherit'] },
+  );
+  return out;
+}
+
 const manifest = readManifest();
 for (const entry of manifest.assets) {
   if (!entry.fetch || entry.store !== 'cc0') continue;
@@ -110,7 +132,10 @@ for (const entry of manifest.assets) {
   const target = assetPath(entry);
   if (existsSync(target) && !force) continue;
   process.stdout.write(`${entry.id} … `);
-  const prepare = { model: prepareModel, texture: prepareTexture, hdri: prepareHdri }[entry.type];
+  const prepare =
+    entry.fetch.provider === 'url'
+      ? prepareFromUrl
+      : { model: prepareModel, texture: prepareTexture, hdri: prepareHdri }[entry.type];
   await prepare(entry);
   console.log('done');
 }

@@ -14,6 +14,11 @@ export interface KindDef {
   height: number;
   /** Half the larger side of its footprint, metres, at scale 1. */
   radius: number;
+  /**
+   * The fraction of its radius it keeps clear on the ground (default 1). A tree's canopy spreads
+   * over its neighbours, so only its trunk area counts.
+   */
+  footprint?: number;
   /** Seeded scale range (natural variety); default [0.92, 1.08]. */
   scale?: [number, number];
   /** Relative frequency (default 1). */
@@ -36,6 +41,8 @@ export interface KindDef {
   parts?: Partial<Record<DetailPart, Vec3>>;
   /** Kinds it can be swapped with share a swap group. */
   swapGroup?: string;
+  /** It turns to face the scene (a building's front), not any way. */
+  faceCentre?: boolean;
   /** A procedurally modelled person. */
   person?: 'adult' | 'child';
 }
@@ -57,6 +64,12 @@ export interface ThemeCatalogue {
   duskSkies: readonly string[];
   ground: string;
   path: string | null;
+  /** How wide the path is, metres, from the quietest to the busiest scenes (default 1.6–3). */
+  pathWidth?: [number, number];
+  /** Clutter relative to the Park's (default 1): a street has less on the ground than a lawn. */
+  clutterDensity?: number;
+  /** The sea beyond the back of the scene, with this damp sand at the water's edge. */
+  sea?: { sand: string };
 }
 
 /** Size of each detail part, metres (used to check a detail is big enough to see). */

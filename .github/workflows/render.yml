@@ -7,9 +7,10 @@ name: Render levels
 # manifest of every file and its hash, and opens a pull request pinning the new version.
 #
 # Bought models live in a private asset store (ADR-0016): set the ASSET_STORE_REPO variable and
-# an ASSET_STORE_TOKEN secret (a read-only fine-grained token for that repository). Without
-# them (forks) only scenes made of CC0 assets render; a scene that needs a private asset fails
-# naming it.
+# either an ASSET_STORE_KEY secret (the private half of a read-only deploy key on that
+# repository) or an ASSET_STORE_TOKEN secret (a read-only fine-grained token for it). Without
+# them (forks), or with the private-store input off, only scenes made of CC0 assets render; a
+# scene that needs a private asset fails naming it.
 on:
   workflow_dispatch:
     inputs:
@@ -24,6 +25,13 @@ on:
       runner:
         description: Runner label (a self-hosted GPU runner renders much faster)
         default: ubuntu-latest
+      levels:
+        description: Only these levels (space-separated ids, e.g. "classic-001 perspective-156"); empty for all of the themes
+        default: ''
+      private-store:
+        description: Read the private asset store (off renders as a fork would, CC0 only)
+        type: boolean
+        default: true
       publish:
         description: Publish the result as a render store version
         type: boolean
@@ -52,14 +60,17 @@ jobs:
       - uses: ./.github/actions/setup
       - uses: ./.github/actions/blender
       - name: Private asset store (read-only)
-        if: ${{ vars.ASSET_STORE_REPO != '' }}
+        if: ${{ inputs.private-store && vars.ASSET_STORE_REPO != '' }}
         uses: actions/checkout@v7
         continue-on-error: true
         with:
           repository: ${{ vars.ASSET_STORE_REPO }}
-          token: ${{ secrets.ASSET_STORE_TOKEN }}
+          ssh-key: ${{ secrets.ASSET_STORE_KEY }}
+          token: ${{ secrets.ASSET_STORE_TOKEN || github.token }}
           path: render/assets/private
           persist-credentials: false
+      - name: Which private assets are here
+        run: node scripts/render/check-assets.mjs --private-report
       - run: pnpm render:check-assets
       - name: Start from the last published render store
         run: node scripts/render/fetch-renders.mjs --optional
@@ -67,8 +78,8 @@ jobs:
         env:
           RENDER_CPU: ${{ inputs.runner == 'ubuntu-latest' && '1' || '' }}
         run: >-
-          pnpm render:levels --theme ${{ matrix.theme }} --mode ${{ matrix.mode }}
-          --quality ${{ inputs.quality }}
+          pnpm render:levels ${{ inputs.levels }} --theme ${{ matrix.theme }}
+          --mode ${{ matrix.mode }} --quality ${{ inputs.quality }}
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:

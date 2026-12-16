@@ -163,7 +163,9 @@ describe('views (PRD 0002 V3, ADR-0014 amended)', () => {
     for (const s of per) {
       const cam = s.views.altered;
       const ladder = VIEW_LADDER[s.tier];
-      const turn = Math.abs(cam.yaw);
+      // Straight down, a deep scene is turned a quarter so it fills the picture's width.
+      const quarter = cam.pitch >= 80 && Math.abs(cam.yaw) >= 89.5;
+      const turn = quarter ? Math.abs(cam.yaw) - 90 : Math.abs(cam.yaw);
       const fits = ladder.some(
         (m) =>
           turn >= Math.min(m.yaw.from, m.yaw.to) - 0.5 &&

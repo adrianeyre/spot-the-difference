@@ -74,9 +74,13 @@ jobs:
   # The render pipeline on a fixed sample of about ten levels across every theme, tier and both
   # modes, at low quality on the CPU (PRD 0003 N7, issue #26): every level must pass validation.
   render-sample:
-    name: Render sample levels (low quality)
+    name: Render sample levels (low quality, ${{ matrix.shard }}/2)
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
@@ -85,11 +89,13 @@ jobs:
       - name: Render and validate the sample
         env:
           RENDER_CPU: '1'
-        run: pnpm render:levels --sample --quality low --store render/out/sample
+        run: >-
+          pnpm render:levels --sample --quality low --store render/out/sample
+          --shard ${{ matrix.shard }}/2
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: render-sample
+          name: render-sample-${{ matrix.shard }}
           path: |
             render/out/sample
             render/out/report.json
