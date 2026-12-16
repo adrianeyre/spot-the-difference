@@ -89,13 +89,32 @@ author, licence, the date it was acquired and its store (ADR-0016):
   only of CC0 assets still render; a scene that needs a private asset fails naming it. Locally,
   clone the store into `render/assets/private/` (it is git-ignored) or point `ASSET_STORE_DIR`
   at a checkout. `priv:store-test`, a copy of a CC0 stone that no scene uses, proves the store
-  can be read.
+  can be read: when the store is meant to be checked out, the render and style-frame workflows
+  run `check-assets --private-report --expect-private`, which fails the run if the checkout
+  failed (a missing or revoked key) instead of quietly rendering CC0 only. CI's sample render
+  never has the store, so every pull request renders as a fork would.
 - **Procedural** assets (people, puddles, detail parts, beach umbrellas, deckchairs,
   sandcastles, surfboards, beach balls, the City's buildings and the sea, and Underwater's reef
   life, anchor, diving helmet, beacons, divers' gear and the water itself) are made by the
   renderer's own code (`render/blender/procedural.py`, `underwater.py`, `people.py`). People are
   built on Blender Studio's CC0 human base meshes (`bs:human-base-meshes`), posed with an
   automatic rig.
+
+### What the checks enforce
+
+- `pnpm render:check-assets` (CI) fails naming any asset a scene uses that the manifest lacks,
+  any entry missing its source, author, licence, licence URL, date acquired (YYYY-MM-DD) or
+  store, a duplicate id, a CC0-store asset not licensed CC0, a missing or altered CC0 file, and
+  any private-store file committed to this repository.
+- `pnpm site-check` (CI and every deploy) fails if the built site holds any model, scene or sky
+  file (only the avatar's and the map's own 3D files are allowed), or if `renders/credits.json`
+  leaves out an asset a shipped level uses.
+- `pnpm render:publish` refuses to pack a render store holding anything but images and their
+  JSON, so a render store release carries renders only. The game's own releases attach no files.
+- Settings → About & credits → **Level images** lists `renders/credits.json`, which
+  `render-levels.mjs` writes from the manifest for every asset the store's levels use.
+
+The rules live in `scripts/render/asset-checks.mjs`, tested by `asset-checks.test.mjs`.
 
 To add a Poly Haven model, texture or sky, `pnpm render:add-asset <id> [--simplify 0.5] [--join]`
 appends its manifest entry from Poly Haven's API, then `pnpm render:assets` prepares it.
