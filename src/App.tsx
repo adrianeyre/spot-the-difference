@@ -5,6 +5,7 @@ import { isModeUnlocked, isPlayable } from './progress/progression';
 import HomeScreen from './screens/HomeScreen';
 import { StorageNotice } from './components/StorageNotice';
 import { Loading } from './components/Loading';
+import { loadRenderedLevel } from './realistic/rendered';
 import { SiteFooter } from './components/SiteFooter';
 
 // Every screen except Home is its own chunk. In particular the Game screen never pulls in 3D code
@@ -32,6 +33,13 @@ function Redirect({ to }: { to: Route }) {
 export function App() {
   const route = useRoute();
   const save = useSave();
+  // A rendered level's data is asked for as soon as it's opened, while the Game screen's code
+  // loads, so its images can start sooner (PRD 0003 N4).
+  const playMode = route.name === 'play' ? routeMode(route) : null;
+  const playLevel = route.name === 'play' ? route.level : null;
+  useEffect(() => {
+    if (playMode && playLevel !== null) void loadRenderedLevel(playMode, playLevel);
+  }, [playMode, playLevel]);
   const redirect = redirectFor(
     route,
     (level, mode) => isPlayable(save, level, mode),

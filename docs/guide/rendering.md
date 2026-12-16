@@ -123,6 +123,34 @@ Source model files never ship with the site: `pnpm site-check` fails the build i
 Settings credits every asset the shipped levels use, from `renders/credits.json`, which the
 render pipeline generates from the manifest.
 
+## On the Game screen
+
+The Game screen has no scene code and needs no WebGL: it shows a level's two images and tests
+clicks against their hit areas (`src/realistic/rendered.ts`, `src/game/board/Board.tsx`).
+
+- **Loading.** As soon as a level is opened, its JSON and the store's index are fetched together,
+  while the Game screen's code loads. Each image's blurred placeholder (inline in the JSON) shows
+  at once; the Original image is fetched first and the Altered image straight after, and each
+  fades in over its placeholder. The board's size never depends on the images, so nothing moves
+  when they arrive. The timer starts once both full images are showing.
+- **Hit areas.** A click on either image is tested against that image's own hit areas (its
+  outlines from the renders). A find is ringed on the Altered image at its Altered-view
+  position; a miss is marked on the image clicked; a hint rings the difference in each image at
+  its own position (PRD 0002 PB1–PB4).
+- **Prefetching.** Once both images are showing, the next level in the same mode is warmed: its
+  JSON, then its two images in the format the browser will choose (AVIF, or WebP where AVIF
+  doesn't show), at low priority. No other level is fetched.
+- **Performance.** On a mid-range phone profile (Pixel 7, 4× CPU slowdown) over Chrome's Fast 4G
+  preset, the first image must show within 1.5 s and the board be playable within 2.5 s of
+  opening a level (PRD 0003 N4); `e2e/perf.spec.ts` measures it.
+- **SVG levels.** Until the switch (issue #38), a level the store doesn't hold, and every level
+  with the flag off, is generated and drawn as SVG. That path (`src/game/svgLevel.tsx`, the
+  generator and the theme art) is its own chunk, only loaded for such a level;
+  `pnpm bundle-check` fails if the generator reaches the Game screen's bundle.
+
+The end-to-end tests play rendered levels from a fixture store (`e2e/fixtures/renders.ts`), so
+they run without Blender or the real store: see [Development](development.md).
+
 ## The render store
 
 Rendered levels are not kept in git. Each full render is published as a GitHub release,
