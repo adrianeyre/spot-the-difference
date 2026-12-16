@@ -38,6 +38,7 @@ import { sampleLevelIds } from '../../scenegen/sample.ts';
 import { themeOf } from '../../scenegen/ramp.ts';
 import { encodeLevel } from './encode.mjs';
 import { refreshedLevel, renderKey as keyOf } from './render-key.mjs';
+import { dropLevel } from './store.mjs';
 import { assetPath, blenderBinary, creditsFor, readManifest, ROOT, STORES } from './lib.mjs';
 import { validateImages, validateMeasurements } from './validate.mjs';
 
@@ -206,6 +207,9 @@ for (const id of ids) {
   const t = Date.now();
   const r = await renderOne(id);
   results.push(r);
+  // A level that could not be made valid leaves the store, rather than keep images of an
+  // earlier scene: the game plays it as before until a later render makes it valid.
+  if (r.error && dropLevel(store, id)) r.dropped = true;
   console.log(
     `${id}: ${r.error ? `FAILED ${r.error.join('; ')}` : r.reused ? 'reused' : `rendered (attempt ${r.attempt})`} ${((Date.now() - t) / 1000).toFixed(1)}s`,
   );

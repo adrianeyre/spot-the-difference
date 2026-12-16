@@ -40,6 +40,10 @@ on:
       recompose:
         description: Most recompositions per level before it fails
         default: '30'
+      allow-failures:
+        description: Publish the valid levels even if some could not be made valid (they are left out)
+        type: boolean
+        default: false
       levels:
         description: Only these levels (space-separated ids, e.g. "classic-001 perspective-156"); empty for all of the themes
         default: ''
@@ -105,7 +109,10 @@ jobs:
       - run: pnpm render:check-assets
       - name: Start from the last published render store
         run: node scripts/render/fetch-renders.mjs --optional
+      # With allow-failures, a level that can't be made valid doesn't stop the publish: it is
+      # left out of the store, and the publish job lists it.
       - name: Render (only what changed)
+        continue-on-error: ${{ inputs.allow-failures }}
         env:
           RENDER_CPU: ${{ inputs.runner == 'ubuntu-latest' && '1' || '' }}
         run: >-
@@ -144,6 +151,8 @@ jobs:
             cp -R "$shard"public/renders/. public/renders/
             node scripts/render/merge-attempts.mjs "$shard"scenegen
           done
+          node scripts/render/drop-failed.mjs render/out/shards/*/render/out/report.json \
+            | tee -a "$GITHUB_STEP_SUMMARY"
           pnpm render:levels --index-only
       - name: Pack
         id: pack

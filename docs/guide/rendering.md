@@ -190,11 +190,15 @@ then commit `render/render-version.json`, `scenegen/attempts.json` and `scenegen
   the pinned store, re-renders only what changed, validates everything, publishes a new store
   version and pins it on a `renders/<version>` branch, with a pull request into the branch it
   ran from. Inputs: the `themes`, the `quality`, `levels` (only these ids, for a quick run),
-  `runner`, `shards`, `recompose`, `private-store` (off renders as a fork would) and
-  `publish`. Each theme and mode is split into `shards` jobs side by side (10 by default), and
+  `runner`, `shards`, `recompose`, `allow-failures`, `private-store` (off renders as a fork
+  would) and `publish`. Each theme and mode is split into `shards` jobs side by side (10 by default), and
   a level whose composition fails validation is recomposed up to `recompose` times (30 by
-  default: an Extremely Hard level can need over a dozen). Publishing refuses a store holding
-  anything but images and JSON, and runs the site check first.
+  default: an Extremely Hard level can need over a dozen). A level that still isn't valid fails
+  the run, and nothing is published, unless `allow-failures` is on: then the valid levels are
+  published, the run's summary lists the ones left out, and the game plays those as before. A
+  level that fails is always taken out of the store, never published with images of an earlier
+  scene. Publishing refuses a store holding anything but images and JSON, and runs the site
+  check first.
   - **Runners.** GitHub's hosted runners render on the CPU: about two minutes a level at low
     quality and about 15 at full quality. At full quality each composition is first rendered
     at low quality and checked, so one that fails is recomposed for about three minutes
