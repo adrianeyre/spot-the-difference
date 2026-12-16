@@ -18,15 +18,24 @@
 import { hashString, round, stableStringify } from '../src/generator/hash.ts';
 import { createRng, type Rng } from '../src/generator/prng.ts';
 import { alteredCamera, originalCamera, sameCamera } from './camera.ts';
-import { CATALOGUES, PART_SIZE, type KindDef, type ThemeCatalogue } from './catalogue/index.ts';
+import {
+  CATALOGUES,
+  FOOTPRINT,
+  PART_SIZE,
+  type KindDef,
+  type ThemeCatalogue,
+} from './catalogue/index.ts';
 import { personParams } from './people.ts';
 import { relativeLuminance } from './color.ts';
 import {
   HIT_MARGIN,
   KIND_VIEWS,
+  MIN_BOARD_WIDTH_PX,
+  MIN_HIT_CSS_PX,
   KINDS_BY_TIER,
   LARGE_LUMINANCE_DELTA,
   MIN_LUMINANCE_DELTA,
+  ORIGINAL_CAMERA,
   PLANNED_VISIBLE,
   SCENE_GENERATOR_VERSION,
   VIEW_WIDTH,
@@ -150,11 +159,21 @@ function pickKind(rng: Rng, kinds: readonly KindDef[], usage: Map<string, number
   return kind;
 }
 
-const clearance = (a: { radius: number }, b: { radius: number }, spacing: number) =>
-  (a.radius + b.radius) * (1 + spacing * 0.5) + 0.15;
+/**
+ * The ground an object keeps to itself, metres: its footprint, except that a tree's canopy
+ * spreads over its neighbours (a bench under a tree), so only its trunk area counts.
+ */
+const footprintOf = (o: { kind: string; radius: number }) =>
+  o.radius * (FOOTPRINT.get(o.kind) ?? 1);
+
+const clearance = (
+  a: { kind: string; radius: number },
+  b: { kind: string; radius: number },
+  spacing: number,
+) => (footprintOf(a) + footprintOf(b)) * (1 + spacing * 0.5) + 0.1;
 
 function isClear(
-  o: Pick<SceneObject, 'x' | 'y' | 'radius'>,
+  o: Pick<SceneObject, 'kind' | 'x' | 'y' | 'radius'>,
   others: readonly SceneObject[],
   spacing: number,
   ignore = -1,
@@ -169,6 +188,17 @@ function kindsFor(cat: ThemeCatalogue, ramp: LevelRamp): KindDef[] {
   return cat.kinds.filter((k) => !k.fromTier || TIER_ORDER.indexOf(k.fromTier) <= tier);
 }
 
+/**
+ * How deep the play area is for its width: the Original camera looks down at its pitch, so a
+ * deeper area fills the 4:3 picture instead of a thin band across it.
+ */
+function depthRatio(ramp: LevelRamp): number {
+  const pitch =
+    ORIGINAL_CAMERA.pitch.from +
+    (ORIGINAL_CAMERA.pitch.to - ORIGINAL_CAMERA.pitch.from) * ramp.progress;
+  return Math.min(1.6, Math.max(0.6, 0.7 / Math.sin((pitch * Math.PI) / 180)));
+}
+
 interface Area {
   w: number;
   d: number;
@@ -179,26 +209,39 @@ function layOut(ramp: LevelRamp, cat: ThemeCatalogue, rng: Rng, dusk: boolean) {
   const kinds = kindsFor(cat, ramp);
   // At dusk a few lamps light the scene. Where a tier's new kinds must appear, the scene has
   // objects that show their easy form: a patterned cart, a table to put a parasol on.
-  const forced: KindDef[] = dusk ? cat.kinds.filter((k) => k.lamp).flatMap((k) => [k, k, k]) : [];
+  const forced: KindDef[] = dusk
+    ? cat.kinds.filter((k) => k.lamp).flatMap((k) => [k, k, k, k])
+    : [];
   const required = requiredKinds(ramp);
+  if (required.includes('material')) {
+    // Objects whose finishes visibly differ in brightness (a dark painted post, bare metal).
+    const two = kinds.filter((k) => materialOptions(k, k.colours?.[0] ?? '#808080').length);
+    forced.push(...two.slice(0, 4));
+  }
   if (required.includes('texture')) {
-    forced.push(...kinds.filter((k) => (k.patterns ?? 0) >= 1.4 && k.height > 0.5));
+    const patterned = kinds.filter((k) => k.patterns && k.height > 0.5);
+    forced.push(...patterned, ...patterned);
   }
   if (required.includes('detail')) {
-    forced.push(...kinds.filter((k) => k.parts?.parasol).slice(0, 2));
+    // Big parts (a parasol, an umbrella) on a few objects, so a blatant one can be seen.
+    const big = kinds.filter((k) => k.parts?.parasol || k.parts?.umbrella);
+    forced.push(...big, ...big);
   }
-  let w = 4 + Math.sqrt(ramp.objects) * 1.9;
+  let w = 3 + Math.sqrt(ramp.objects) * 1.35;
   for (let grow = 0; grow < 14; grow++, w *= 1.12) {
-    const area: Area = { w: round(w, 2), d: round(w * 0.75, 2) };
+    const area: Area = { w: round(w, 2), d: round(w * depthRatio(ramp), 2) };
     const usage = new Map<string, number>();
     const objects: SceneObject[] = [];
     while (objects.length < ramp.objects) {
+      const isForced = objects.length < forced.length;
       const kind = forced[objects.length] ?? pickKind(rng, kinds, usage);
       let placed: SceneObject | null = null;
-      for (let t = 0; t < 50 && !placed; t++) {
+      for (let t = 0; t < 150 && !placed; t++) {
         const r = kind.radius;
         const x = rng.range(-area.w / 2 + r, area.w / 2 - r);
-        const y = rng.range(r, area.d - r);
+        // Objects that must show a tier's new kinds stand in the front half, where they are
+        // big enough to carry one and nothing stands in front of them.
+        const y = rng.range(r, (isForced ? area.d * 0.45 : area.d) - r);
         const o = makeObject(rng, kind, objects.length, x, y, 'play');
         if (dusk && kind.lamp) o.lit = true;
         if (isClear(o, objects, ramp.spacing)) placed = o;
@@ -240,11 +283,20 @@ function addScenery(
   area: Area,
   play: readonly SceneObject[],
   cams: readonly CameraSpec[],
+  env: Environment,
 ): SceneObject[] {
   const out: SceneObject[] = [];
   let id = 1000;
   const cx = 0;
   const cy = area.d / 2;
+  // Nothing stands in the sea.
+  const onLand = (o: SceneObject) => !env.sea || o.y + o.radius < env.sea.shore - 1;
+  // Buildings face the scene; trees and rocks turn any way.
+  const turn = (o: SceneObject, kind: KindDef) => {
+    o.rotation = kind.faceCentre
+      ? round((Math.atan2(cx - o.x, o.y - cy) * 180) / Math.PI + rng.range(-6, 6), 1)
+      : round(rng.range(-180, 180), 1);
+  };
   // Keep clear of the line between each low camera and the scene.
   const lanes = cams.filter((c) => c.pitch < 50).map((c) => azimuth(c, cx, cy));
   const ringCount = Math.round(12 + 22 * ramp.busyness);
@@ -264,8 +316,8 @@ function addScenery(
       cy - Math.cos(rad) * dist,
       'scenery',
     );
-    o.rotation = round(rng.range(-180, 180), 1);
-    if (!isClear(o, out, 0)) continue;
+    turn(o, kind);
+    if (!onLand(o) || !isClear(o, out, 0)) continue;
     out.push(o);
     id++;
     i++;
@@ -294,11 +346,12 @@ function addScenery(
       cy - Math.cos(rad) * dist,
       'scenery',
     );
-    o.rotation = round(rng.range(-180, 180), 1);
+    turn(o, kind);
+    if (!onLand(o)) continue;
     out.push(o);
     id++;
   }
-  const clutterCount = Math.round(70 * ramp.busyness);
+  const clutterCount = Math.round(70 * ramp.busyness * (cat.clutterDensity ?? 1));
   for (let i = 0, guard = 0; i < clutterCount && guard < clutterCount * 20; guard++) {
     const kind = rng.pick(cat.clutter);
     const o = makeObject(
@@ -310,7 +363,7 @@ function addScenery(
       'scenery',
     );
     o.rotation = round(rng.range(-180, 180), 1);
-    if (!isClear(o, play, 0)) continue;
+    if (!onLand(o) || !isClear(o, play, 0)) continue;
     out.push(o);
     id++;
     i++;
@@ -320,11 +373,14 @@ function addScenery(
 
 /**
  * Extremely Hard scenes are sometimes set at dusk, with the lamps lit, so lighting differences
- * can show (DR3); always at the start of the tier, where light differences first appear.
+ * can show (DR3): always the tier's first level, where light differences first appear, and never
+ * its second, where shadows and reflections do (they need the sun).
  */
 export function isDusk(ramp: LevelRamp, rng: Rng): boolean {
   if (ramp.tier !== 'extreme') return false;
-  return ramp.level - tierOf(ramp.level).first <= 2 || rng.chance(0.35);
+  const offset = ramp.level - tierOf(ramp.level).first;
+  if (offset <= 1) return offset === 0;
+  return offset === 2 || rng.chance(0.35);
 }
 
 function environmentFor(
@@ -335,15 +391,18 @@ function environmentFor(
   dusk: boolean,
 ): Environment {
   const hasPath = cat.path !== null && ramp.busyness >= 0.15;
+  const [w0, w1] = cat.pathWidth ?? [1.6, 3.0];
   return {
     dusk,
     sky: rng.pick(dusk ? cat.duskSkies : cat.skies),
     skyRotation: round(rng.range(0, 360), 1),
     ground: cat.ground,
     path: hasPath ? cat.path : null,
-    pathWidth: hasPath ? round(1.6 + ramp.busyness * 1.4, 2) : 0,
+    pathWidth: hasPath ? round(w0 + ramp.busyness * (w1 - w0), 2) : 0,
     pathOffset: hasPath ? round(rng.range(area.d * 0.2, area.d * 0.8), 2) : 0,
     pathAngle: hasPath ? round(rng.range(-25, 25), 1) : 0,
+    // The shoreline runs across beyond the back of the scene, the sea past it.
+    sea: cat.sea ? { shore: round(area.d + rng.range(5, 8), 2), sand: cat.sea.sand } : null,
   };
 }
 
@@ -376,14 +435,25 @@ const kindOf = (cat: ThemeCatalogue, id: string) =>
   [...cat.kinds, ...cat.backdrop, ...cat.clutter].find((k) => k.id === id)!;
 
 /** Planned sizes and colour changes keep this margin over the validated minimums. */
-const SIZE_MARGIN = 1.2;
+const SIZE_MARGIN = 1.4;
 /** A tier's new kinds plan with a wider margin: they must survive validation on few objects. */
-const NEW_KIND_SIZE_MARGIN = 1.3;
+const NEW_KIND_SIZE_MARGIN = 1.5;
 /**
  * Shading, textures and tone mapping roughly halve a planned luminance change on screen, so
  * small colour shifts and material swaps aim at this multiple of the validated minimum (LI7).
  */
 const LUMINANCE_MARGIN = 2.75;
+/** Kinds that need daylight to show (never planned at dusk). */
+const DAYLIGHT_KINDS = new Set<DifferenceKind>([
+  'shadow',
+  'reflection',
+  'colour-large',
+  'colour-small',
+  'material',
+  'texture',
+]);
+/** A small colour change (a top, a bin) loses more to texture and shading than a large one. */
+const SMALL_COLOUR_MARGIN = 3.75;
 
 /**
  * The base colour each finish renders with (render/blender/materials.py PRESETS); null means
@@ -401,6 +471,44 @@ export const MATERIAL_ALBEDO: Record<MaterialPreset, string | null> = {
   leather: null,
 };
 const albedoOf = (preset: MaterialPreset, color: string) => MATERIAL_ALBEDO[preset] ?? color;
+/**
+ * The finishes an object can change to that visibly change its brightness (LI7), from its
+ * current finish (by default its usual one, the first).
+ */
+function materialOptions(def: KindDef, color: string, from = def.materials?.[0]): MaterialPreset[] {
+  if (!from || !def.materials || def.materials.length < 2) return [];
+  return def.materials.filter(
+    (m) =>
+      m !== from &&
+      luminanceShift(albedoOf(from, color), albedoOf(m, color)) >=
+        MIN_LUMINANCE_DELTA * LUMINANCE_MARGIN,
+  );
+}
+
+/** Whether an object's colour shows: its finish doesn't bring a colour of its own. */
+const showsColour = (o: SceneObject) => !o.material || MATERIAL_ALBEDO[o.material] === null;
+
+/** The smallest hit area the game uses on the narrowest board, viewBox units (L8, B9). */
+const MIN_HIT = (MIN_HIT_CSS_PX * VIEW_WIDTH) / MIN_BOARD_WIDTH_PX;
+
+/**
+ * The hit area a difference's bounds become in the game, as validation checks it: the outline
+ * grown by the hit margin, and never smaller than the minimum hit size about its centre (LI3).
+ */
+export function hitRect(r: Rect): Rect {
+  const g = {
+    x: r.x - HIT_MARGIN,
+    y: r.y - HIT_MARGIN,
+    w: r.w + 2 * HIT_MARGIN,
+    h: r.h + 2 * HIT_MARGIN,
+  };
+  const w = Math.max(g.w, MIN_HIT);
+  const h = Math.max(g.h, MIN_HIT);
+  return { x: g.x + (g.w - w) / 2, y: g.y + (g.h - h) / 2, w, h };
+}
+
+/** Whether two differences' hit areas come closer than `gap` (viewBox units). */
+const hitsClash = (a: Rect, b: Rect, gap: number) => rectsOverlap(hitRect(a), hitRect(b), gap / 2);
 
 /**
  * The planned minimum size. Box estimates run larger than rendered silhouettes, so plan with a
@@ -441,7 +549,7 @@ function clearView(plan: Plan, o: SceneObject, kind: DifferenceKind, part?: Deta
     const v = plan.views[i]!.results.get(o.id);
     if (!v?.bounds || v.visible < plan.planned) return false;
     if (changedSize(kind, o, v, part) < minSizeFor(plan, kind)) return false;
-    return !plan.taken[i]!.some((r) => rectsOverlap(r, v.bounds!, plan.gap));
+    return !plan.taken[i]!.some((r) => hitsClash(r, spread(v.bounds!, kind), plan.gap));
   });
 }
 
@@ -544,7 +652,8 @@ function tryDifference(plan: Plan, kind: DifferenceKind, rng: Rng): DifferenceSp
       }
       case 'colour-large':
       case 'colour-small': {
-        if (!o.color || !def.colours) break;
+        // A finish with its own colour (bare wood, stone, bronze) hides the paint colour.
+        if (!o.color || !def.colours || !showsColour(o)) break;
         const from = o.color;
         let to: string | null;
         if (kind === 'colour-large') {
@@ -554,7 +663,7 @@ function tryDifference(plan: Plan, kind: DifferenceKind, rng: Rng): DifferenceSp
           to = options.length ? rng.pick(options) : null;
         } else {
           // Shading and texture dull a colour change on screen: aim well above the minimum.
-          to = shade(from, MIN_LUMINANCE_DELTA * LUMINANCE_MARGIN + 0.06 * strength);
+          to = shade(from, MIN_LUMINANCE_DELTA * SMALL_COLOUR_MARGIN + 0.06 * strength);
         }
         if (to) change = { op: 'colour', from, to };
         break;
@@ -587,18 +696,10 @@ function tryDifference(plan: Plan, kind: DifferenceKind, rng: Rng): DifferenceSp
         };
         break;
       case 'material': {
-        if (!o.material || !def.materials || def.materials.length < 2) break;
-        const from = o.material;
-        const color = o.color ?? '#808080';
-        // Only finishes that visibly change the surface's brightness (LI7).
-        const options = def.materials.filter(
-          (m) =>
-            m !== from &&
-            luminanceShift(albedoOf(from, color), albedoOf(m, color)) >=
-              MIN_LUMINANCE_DELTA * LUMINANCE_MARGIN,
-        );
+        if (!o.material) break;
+        const options = materialOptions(def, o.color ?? '#808080', o.material);
         if (!options.length) break;
-        change = { op: 'material', from, to: rng.pick(options) };
+        change = { op: 'material', from: o.material, to: rng.pick(options) };
         break;
       }
       case 'texture':
@@ -647,7 +748,7 @@ function fits(plan: Plan, o: SceneObject, kind: DifferenceKind, views: ObjectVie
   return views.every((v, i) => {
     if (!v?.bounds || v.visible < plan.planned) return false;
     if (changedSize(kind, o, v) < minSizeFor(plan, kind)) return false;
-    return !plan.taken[i]!.some((r) => rectsOverlap(r, v.bounds!, plan.gap));
+    return !plan.taken[i]!.some((r) => hitsClash(r, spread(v.bounds!, kind), plan.gap));
   });
 }
 
@@ -735,7 +836,11 @@ function requiredKinds(ramp: LevelRamp): DifferenceKind[] {
 function planDifferences(plan: Plan, rng: Rng): DifferenceSpec[] | string {
   const classes = plan.cams.map((c) => c.viewClass);
   const allowed = (Object.keys(plan.ramp.kindWeights) as DifferenceKind[]).filter(
-    (k) => classes.every((v) => KIND_VIEWS[k].includes(v)) && (k !== 'light' || plan.dusk),
+    (k) =>
+      classes.every((v) => KIND_VIEWS[k].includes(v)) &&
+      // Lamps only show lit at dusk. Shadows and reflections need the sun, and in the evening
+      // light a new colour, finish or pattern is too dim to see.
+      (k === 'light' ? plan.dusk : !(plan.dusk && DAYLIGHT_KINDS.has(k))),
   );
   const out: DifferenceSpec[] = [];
   const required = requiredKinds(plan.ramp);
@@ -775,10 +880,17 @@ function planDifferences(plan: Plan, rng: Rng): DifferenceSpec[] | string {
     const target =
       diff.change.op === 'add' || diff.change.op === 'swap' ? diff.change.object : null;
     if (target) plan.used.add(target.id);
+    const original = plan.objects.find((o) => o.id === diff.objectId);
+    const changed = original && applyDifferences([original], [diff])[0];
     plan.cams.forEach((_, i) => {
-      const subject = target ?? plan.objects.find((o) => o.id === diff.objectId)!;
-      const v = target ? probe(plan.views[i]!, subject) : plan.views[i]!.results.get(subject.id);
-      if (v?.bounds) plan.taken[i]!.push(spread(v.bounds, diff.kind));
+      // The hit area covers the object in both scenes (a moved or grown object's old and new
+      // places, a swapped object and its replacement).
+      const boxes = [
+        original && plan.views[i]!.results.get(original.id)?.bounds,
+        target && probe(plan.views[i]!, target).bounds,
+        changed && changed !== original && probe(plan.views[i]!, changed, [changed.id]).bounds,
+      ].filter((b): b is Rect => !!b);
+      if (boxes.length) plan.taken[i]!.push(spread(boxes.reduce(unionRect), diff.kind));
     });
   }
   if (out.length < plan.ramp.differences) return `only ${out.length} differences fit`;
@@ -816,7 +928,8 @@ function verify(
         }
       }
       if (!box) return `difference ${d.id} not in frame`;
-      if (boxes.some((b) => rectsOverlap(b, box!, HIT_MARGIN))) {
+      box = spread(box, d.kind);
+      if (boxes.some((b) => hitsClash(b, box!, 0))) {
         return `difference ${d.id} overlaps another`;
       }
       boxes.push(box);
@@ -831,9 +944,31 @@ function unionRect(a: Rect, b: Rect): Rect {
   return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
 }
 
+/**
+ * The Altered camera for a Perspective level. At the start of a tier, where the tier's new kinds
+ * must appear (DR3), it is re-picked (deterministically) until both views can show them (DR4):
+ * a reflection can't be seen from overhead.
+ */
+function pickView(
+  level: number,
+  ramp: LevelRamp,
+  original: CameraSpec,
+  frame: readonly Vec3[],
+  rng: Rng,
+): CameraSpec {
+  const required = requiredKinds(ramp);
+  const shows = (cam: CameraSpec) =>
+    required.every((k) => [original, cam].every((c) => KIND_VIEWS[k].includes(c.viewClass)));
+  let cam = alteredCamera(level, original, frame, rng.fork('view'));
+  for (let i = 1; i < 12 && !shows(cam); i++) {
+    cam = alteredCamera(level, original, frame, rng.fork(`view-${i}`));
+  }
+  return cam;
+}
+
 // ---------------------------------------------------------------------------------------------
 
-function compose(mode: Mode, level: number, attempt: number): SceneDescription | string {
+export function compose(mode: Mode, level: number, attempt: number): SceneDescription | string {
   const ramp = levelRamp(level, mode);
   const cat = CATALOGUES[ramp.theme];
   const rng = createRng(sceneSeed(mode, level, attempt));
@@ -845,11 +980,17 @@ function compose(mode: Mode, level: number, attempt: number): SceneDescription |
   const frame = framePoints(objects);
   const original = originalCamera(target, frame, ramp.progress);
   const altered =
-    mode === 'perspective'
-      ? alteredCamera(level, original, frame, rng.fork('view'))
-      : sameCamera(original);
-  const scenery = addScenery(ramp, cat, rng.fork('scenery'), area, objects, [original, altered]);
+    mode === 'perspective' ? pickView(level, ramp, original, frame, rng) : sameCamera(original);
   const environment = environmentFor(ramp, cat, rng.fork('environment'), area, dusk);
+  const scenery = addScenery(
+    ramp,
+    cat,
+    rng.fork('scenery'),
+    area,
+    objects,
+    [original, altered],
+    environment,
+  );
   const all = [...objects, ...scenery];
   const plan: Plan = {
     ramp,
@@ -862,7 +1003,7 @@ function compose(mode: Mode, level: number, attempt: number): SceneDescription |
     minSize: ramp.minDifferenceFraction * VIEW_WIDTH,
     required: new Set(requiredKinds(ramp)),
     planned: attempt < RELAXED_FROM ? PLANNED_VISIBLE : PLANNED_VISIBLE - 0.06,
-    gap: attempt < RELAXED_FROM ? HIT_MARGIN * 1.5 : HIT_MARGIN,
+    gap: attempt < RELAXED_FROM ? 12 : 4,
     dusk,
     taken: [[], []],
     used: new Set(),
@@ -900,8 +1041,11 @@ function compose(mode: Mode, level: number, attempt: number): SceneDescription |
   };
   const assets = new Set<string>([environment.sky, environment.ground]);
   if (environment.path) assets.add(environment.path);
+  if (environment.sea) assets.add(environment.sea.sand).add('proc:sea');
   for (const o of [...content.objects, ...content.altered]) {
     assets.add(o.asset);
+    // People are built on Blender Studio's base meshes (credited, ADR-0016).
+    if (o.asset === 'proc:person') assets.add('bs:human-base-meshes');
     if (o.parts?.length) assets.add('proc:parts');
     if (o.lit) assets.add('proc:lamp-light');
   }

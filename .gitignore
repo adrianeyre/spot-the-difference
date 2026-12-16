@@ -14,3 +14,4 @@ public/renders/
 render/out/
 render/assets/private/
 __pycache__/
+*.blend1

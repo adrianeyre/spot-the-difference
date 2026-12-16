@@ -196,6 +196,8 @@ export interface Environment {
   pathAngle: number;
   /** Evening light: the sky is low and the lamps are lit (light differences need it). */
   dusk: boolean;
+  /** The sea: its shoreline runs across at y = shore (beyond the scene), damp sand before it. */
+  sea: { shore: number; sand: string } | null;
 }
 
 export interface SceneDescription {

@@ -28,6 +28,14 @@ if (!existsSync(join(STORE_DIR, 'index.json'))) {
 }
 
 const files = listFiles(STORE_DIR);
+// Only renders are ever published: images and their JSON, never a model or texture (ADR-0016).
+const notRenders = Object.keys(files).filter((f) => !/\.(avif|webp|json)$/.test(f));
+if (notRenders.length) {
+  console.error(
+    `Not publishing: the store holds files that are not renders:\n  ${notRenders.join('\n  ')}`,
+  );
+  process.exit(1);
+}
 const index = JSON.parse(readFileSync(join(STORE_DIR, 'index.json'), 'utf8'));
 const bytes = Object.values(files).reduce((s, f) => s + f.bytes, 0);
 const manifest = {

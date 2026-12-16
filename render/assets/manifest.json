@@ -16,11 +16,12 @@
         "provider": "polyhaven",
         "id": "CoffeeCart_01",
         "resolution": "1k",
-        "simplify": 0.7
+        "simplify": 0.7,
+        "join": true
       },
       "dimensionsMm": [2168, 1073, 1718],
       "path": "models/CoffeeCart_01.blend",
-      "sha256": "06054871313d44dac2c702148c86ac34e0e185bf7c5e808e35ac5544ad266791"
+      "sha256": "f5a790f528fa168753b107a4003d4da764a01fdd6021573071cd32525a69df7a"
     },
     {
       "id": "ph:boulder_01",
@@ -355,24 +356,6 @@
       "sha256": "08c6678868afbd1c5cd649cf99a15d2ff386d470dbd1b16299e6a7b76340f479"
     },
     {
-      "id": "ph:asphalt_02",
-      "name": "Asphalt 02",
-      "type": "texture",
-      "store": "cc0",
-      "sourceUrl": "https://polyhaven.com/a/asphalt_02",
-      "author": "Rob Tuytel",
-      "licence": "CC0 1.0",
-      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "acquired": "2026-12-15",
-      "fetch": {
-        "provider": "polyhaven",
-        "id": "asphalt_02",
-        "resolution": "1k"
-      },
-      "path": "textures/asphalt_02",
-      "sha256": "58edcf8b6e8d0344deefd406f92d92350cb191ffdb336e712969784f3511f7dd"
-    },
-    {
       "id": "ph:coast_sand_01",
       "name": "Coast Sand 01",
       "type": "texture",
@@ -529,6 +512,90 @@
       "acquired": "2026-12-15"
     },
     {
+      "id": "proc:parasol",
+      "name": "Beach umbrella",
+      "type": "model",
+      "store": "procedural",
+      "description": "A procedurally modelled beach umbrella with a fabric canopy.",
+      "sourceUrl": "https://github.com/adrianeyre/spot-the-difference/tree/main/render/blender",
+      "author": "Spot the Difference contributors",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16"
+    },
+    {
+      "id": "proc:deckchair",
+      "name": "Deckchair",
+      "type": "model",
+      "store": "procedural",
+      "description": "A procedurally modelled folding wooden deckchair with a fabric sling.",
+      "sourceUrl": "https://github.com/adrianeyre/spot-the-difference/tree/main/render/blender",
+      "author": "Spot the Difference contributors",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16"
+    },
+    {
+      "id": "proc:sandcastle",
+      "name": "Sandcastle",
+      "type": "model",
+      "store": "procedural",
+      "description": "A procedurally modelled sandcastle with a keep and corner towers.",
+      "sourceUrl": "https://github.com/adrianeyre/spot-the-difference/tree/main/render/blender",
+      "author": "Spot the Difference contributors",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16"
+    },
+    {
+      "id": "proc:surfboard",
+      "name": "Surfboard",
+      "type": "model",
+      "store": "procedural",
+      "description": "A procedurally modelled surfboard stood up in the sand.",
+      "sourceUrl": "https://github.com/adrianeyre/spot-the-difference/tree/main/render/blender",
+      "author": "Spot the Difference contributors",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16"
+    },
+    {
+      "id": "proc:beachball",
+      "name": "Beach ball",
+      "type": "model",
+      "store": "procedural",
+      "description": "A procedurally modelled six-panel inflatable beach ball.",
+      "sourceUrl": "https://github.com/adrianeyre/spot-the-difference/tree/main/render/blender",
+      "author": "Spot the Difference contributors",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16"
+    },
+    {
+      "id": "proc:building",
+      "name": "Building",
+      "type": "model",
+      "store": "procedural",
+      "description": "Procedurally modelled city buildings with windows, shopfronts and a cornice.",
+      "sourceUrl": "https://github.com/adrianeyre/spot-the-difference/tree/main/render/blender",
+      "author": "Spot the Difference contributors",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16"
+    },
+    {
+      "id": "proc:sea",
+      "name": "Sea",
+      "type": "model",
+      "store": "procedural",
+      "description": "Procedural open sea, surf and shoreline.",
+      "sourceUrl": "https://github.com/adrianeyre/spot-the-difference/tree/main/render/blender",
+      "author": "Spot the Difference contributors",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16"
+    },
+    {
       "id": "proc:lamp-light",
       "name": "Lamp light",
       "type": "model",
@@ -557,7 +624,7 @@
       "name": "Person",
       "type": "model",
       "store": "procedural",
-      "description": "Procedurally modelled people: realistic proportions and clothing, stylised faces (PRD 0003 AD2).",
+      "description": "People built from Blender Studio's Human Base Meshes (bs:human-base-meshes): posed, scaled and dressed procedurally; realistic proportions and clothing, stylised faces (PRD 0003 AD2).",
       "sourceUrl": "https://github.com/adrianeyre/spot-the-difference/tree/main/render/blender",
       "author": "Spot the Difference contributors",
       "licence": "CC0 1.0",
@@ -575,6 +642,862 @@
       "licence": "CC0 1.0",
       "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "acquired": "2026-12-15"
+    },
+    {
+      "id": "bs:human-base-meshes",
+      "name": "Human Base Meshes (realistic male and female bodies)",
+      "type": "model",
+      "store": "cc0",
+      "description": "The bodies procedural people are built from (render/blender/people.py), rigged by render/blender/prepare_people.py.",
+      "sourceUrl": "https://www.blender.org/download/demo-files/#assets",
+      "author": "Blender Studio",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "url",
+        "url": "https://mirror.blender.org/demo/asset-bundles/human-base-meshes/human-base-meshes-bundle-v1.4.1.zip",
+        "file": "human-base-meshes-bundle-v1.4.1/human_base_meshes_bundle.blend",
+        "prepare": "render/blender/prepare_people.py"
+      },
+      "path": "models/human_base_meshes_people.blend",
+      "sha256": "2f2ef0842d4422f1650812ef18f74b7611c8fffe5dee0fdd210d607b2c534791"
+    },
+    {
+      "id": "ph:fire_hydrant",
+      "name": "Fire Hydrant",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/fire_hydrant",
+      "author": "Gonçalo Felício",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "fire_hydrant",
+        "resolution": "1k",
+        "simplify": 0.5
+      },
+      "dimensionsMm": [875, 318, 799],
+      "path": "models/fire_hydrant.blend",
+      "sha256": "34e7fb4ebb7478be03672207b32d03956d4a6227c2e0fcd4db559067204f6bda"
+    },
+    {
+      "id": "ph:metal_trash_can",
+      "name": "Metal Trash Can",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/metal_trash_can",
+      "author": "GurJas Studios",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "metal_trash_can",
+        "resolution": "1k",
+        "simplify": 0.5
+      },
+      "dimensionsMm": [1847, 556, 906],
+      "path": "models/metal_trash_can.blend",
+      "sha256": "2bd4ac61cc73ddecb7fe597cf8ff5c7e52a74cd30606e10aadcd9487188dcaca"
+    },
+    {
+      "id": "ph:utility_box_01",
+      "name": "Utility Box 01",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/utility_box_01",
+      "author": "James Ray Cock",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "utility_box_01",
+        "resolution": "1k",
+        "simplify": 0.5
+      },
+      "dimensionsMm": [520, 432, 1120],
+      "path": "models/utility_box_01.blend",
+      "sha256": "627376ee5fb867412a24bbdf9a5032610040f712afffc7d3926ff3a79f299bd7"
+    },
+    {
+      "id": "ph:utility_box_02",
+      "name": "Utility Box 02",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/utility_box_02",
+      "author": "James Ray Cock",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "utility_box_02",
+        "resolution": "1k",
+        "simplify": 0.5
+      },
+      "dimensionsMm": [920, 432, 1120],
+      "path": "models/utility_box_02.blend",
+      "sha256": "0ad3dea40106c1ffdcb85ab137eb5b76aed620f5373e51f718803771638f2980"
+    },
+    {
+      "id": "ph:concrete_road_barrier",
+      "name": "Concrete Road Barrier",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/concrete_road_barrier",
+      "author": "Amal Kumar",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "concrete_road_barrier",
+        "resolution": "1k",
+        "simplify": 0.5
+      },
+      "dimensionsMm": [1545, 641, 835],
+      "path": "models/concrete_road_barrier.blend",
+      "sha256": "912d409a47f56133231a81c85920a4b2079cababd98cecdf7374f028b21dd089"
+    },
+    {
+      "id": "ph:WetFloorSign_01",
+      "name": "Wet Floor Sign 01",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/WetFloorSign_01",
+      "author": "Fran Calvente",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "WetFloorSign_01",
+        "resolution": "1k",
+        "simplify": 0.5
+      },
+      "dimensionsMm": [300, 359, 630],
+      "path": "models/WetFloorSign_01.blend",
+      "sha256": "f78c161ab41672e68566c3e9b4ff79d04eb846ffabe1c5f1fc035fde7a6a55b0"
+    },
+    {
+      "id": "ph:standing_chalkboard_01",
+      "name": "Standing Chalkboard 01",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/standing_chalkboard_01",
+      "author": "ParzivalCG",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "standing_chalkboard_01",
+        "resolution": "1k",
+        "simplify": 0.5
+      },
+      "dimensionsMm": [920, 759, 1509],
+      "path": "models/standing_chalkboard_01.blend",
+      "sha256": "de32cbbea8cc49390d374eddc73d7af3cd732108a0db08531c1a0eb0ca1a6458"
+    },
+    {
+      "id": "ph:planter_box_02",
+      "name": "Planter Box 02",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/planter_box_02",
+      "author": "James Ray Cock",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "planter_box_02",
+        "resolution": "1k",
+        "simplify": 0.5
+      },
+      "dimensionsMm": [1252, 467, 453],
+      "path": "models/planter_box_02.blend",
+      "sha256": "470668d60ac3a6e8b88c130edae47c2adef8fe4b89142d3363875942e7f35e54"
+    },
+    {
+      "id": "ph:planter_box_03",
+      "name": "Planter Box 03",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/planter_box_03",
+      "author": "James Ray Cock",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "planter_box_03",
+        "resolution": "1k",
+        "simplify": 0.5
+      },
+      "dimensionsMm": [914, 656, 855],
+      "path": "models/planter_box_03.blend",
+      "sha256": "269b4d1a8dac90bea7d48f5a562c045d76a79c3e58e02dd91f72f97cbdf9636a"
+    },
+    {
+      "id": "ph:potted_plant_01",
+      "name": "Potted Plant 01",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/potted_plant_01",
+      "author": "Rico Cilliers",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "potted_plant_01",
+        "resolution": "1k",
+        "simplify": 0.5,
+        "join": true
+      },
+      "dimensionsMm": [589, 637, 1351],
+      "path": "models/potted_plant_01.blend",
+      "sha256": "40b6c59152190ab155e6a39d7964a53e0561581bace36bdc26e5582f7e71b0df"
+    },
+    {
+      "id": "ph:potted_plant_02",
+      "name": "Potted Plant 02",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/potted_plant_02",
+      "author": "Rico Cilliers",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "potted_plant_02",
+        "resolution": "1k",
+        "simplify": 0.5,
+        "join": true
+      },
+      "dimensionsMm": [701, 657, 841],
+      "path": "models/potted_plant_02.blend",
+      "sha256": "73a15e3427ff3137cd2d633ee6f57c2abe8b12e7605b7db1ceb4b30b2d36276e"
+    },
+    {
+      "id": "ph:bar_chair_round_01",
+      "name": "Bar Chair Round 01",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/bar_chair_round_01",
+      "author": "Dairon Sanchez",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "bar_chair_round_01",
+        "resolution": "1k",
+        "simplify": 0.5
+      },
+      "dimensionsMm": [483, 486, 751],
+      "path": "models/bar_chair_round_01.blend",
+      "sha256": "ccfc953b42dad9fbe2b0aa26af7bd3e8107048d78402754030befb12bb5823df"
+    },
+    {
+      "id": "ph:plastic_crate_01",
+      "name": "Plastic Crate 01",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/plastic_crate_01",
+      "author": "PierreB3D",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "plastic_crate_01",
+        "resolution": "1k",
+        "simplify": 0.5
+      },
+      "dimensionsMm": [298, 408, 264],
+      "path": "models/plastic_crate_01.blend",
+      "sha256": "9e96d62d5138505fd9402b9691f7e01cee944aa39c98730084ae7e3a46887452"
+    },
+    {
+      "id": "ph:cardboard_box_01",
+      "name": "Cardboard Box 01",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/cardboard_box_01",
+      "author": "Rahul Chaudhary",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "cardboard_box_01",
+        "resolution": "1k",
+        "simplify": 0.5
+      },
+      "dimensionsMm": [387, 516, 342],
+      "path": "models/cardboard_box_01.blend",
+      "sha256": "ee34ca1c1adb78ce060840f0fa6b1a4e9ae1858fb1e62fd7c78988cbc7c1c83c"
+    },
+    {
+      "id": "ph:wooden_crate_01",
+      "name": "Wooden Crate 01",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/wooden_crate_01",
+      "author": "James Ray Cock",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "wooden_crate_01",
+        "resolution": "1k",
+        "simplify": 0.5,
+        "join": true
+      },
+      "dimensionsMm": [825, 409, 350],
+      "path": "models/wooden_crate_01.blend",
+      "sha256": "f8b1c3b2fc302f8c0f5870be01c8678c133073b7a3a59eab4c759589f9409600"
+    },
+    {
+      "id": "ph:hand_truck",
+      "name": "Hand Truck",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/hand_truck",
+      "author": "Mutanzom3D",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "hand_truck",
+        "resolution": "1k",
+        "simplify": 0.5
+      },
+      "dimensionsMm": [593, 693, 1403],
+      "path": "models/hand_truck.blend",
+      "sha256": "3e72ded8d40ab80507602c58b6627a8288bc4dec78291dc51ccdb62a7da07165"
+    },
+    {
+      "id": "ph:water_manhole_cover",
+      "name": "Water Manhole Cover",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/water_manhole_cover",
+      "author": "Raunox",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "water_manhole_cover",
+        "resolution": "1k",
+        "simplify": 0.5,
+        "join": true
+      },
+      "dimensionsMm": [691, 691, 68],
+      "path": "models/water_manhole_cover.blend",
+      "sha256": "a30f5a825f59d6b5e58c61749549e0b85ebc478b2523fb1072ca2201afdb4ee9"
+    },
+    {
+      "id": "ph:barrel_03",
+      "name": "Barrel 03",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/barrel_03",
+      "author": "Serhii Khromov",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "barrel_03",
+        "resolution": "1k",
+        "simplify": 0.5
+      },
+      "dimensionsMm": [634, 639, 930],
+      "path": "models/barrel_03.blend",
+      "sha256": "f4f7d5e7c0b36f5da013f609b99f7bc94562545bee56b395fe4e6a27d24c768a"
+    },
+    {
+      "id": "ph:plastic_monobloc_chair_01",
+      "name": "Plastic Monobloc Chair 01",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/plastic_monobloc_chair_01",
+      "author": "Kuutti Siitonen",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "plastic_monobloc_chair_01",
+        "resolution": "1k",
+        "simplify": 0.5
+      },
+      "dimensionsMm": [642, 628, 880],
+      "path": "models/plastic_monobloc_chair_01.blend",
+      "sha256": "93caa2583d6f23b560d54f619675bb0c3e328d0343c0a3cdf5e7af6caede2b5b"
+    },
+    {
+      "id": "ph:covered_car",
+      "name": "Covered Car",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/covered_car",
+      "author": "MP",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "covered_car",
+        "resolution": "1k",
+        "simplify": 0.3,
+        "join": true
+      },
+      "dimensionsMm": [1789, 4380, 1411],
+      "path": "models/covered_car.blend",
+      "sha256": "b2a200d11b7de895d7741907cef62f3f4695657394b7c67f8aee8405c3728e23"
+    },
+    {
+      "id": "ph:outdoor_table_chair_set_01",
+      "name": "Outdoor Table Chair Set 01",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/outdoor_table_chair_set_01",
+      "author": "James Ray Cock",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "outdoor_table_chair_set_01",
+        "resolution": "1k",
+        "simplify": 0.3,
+        "join": true
+      },
+      "dimensionsMm": [776, 1831, 859],
+      "path": "models/outdoor_table_chair_set_01.blend",
+      "sha256": "7f4b91be81bb426cbf1f0f86d748c7707977f512ccbb0766fa6052e8b0d9a2e3"
+    },
+    {
+      "id": "ph:large_grey_tiles",
+      "name": "Large Grey Tiles",
+      "type": "texture",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/large_grey_tiles",
+      "author": "Rob Tuytel",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "large_grey_tiles",
+        "resolution": "1k"
+      },
+      "path": "textures/large_grey_tiles",
+      "sha256": "f5ce66b78c897c660d07b06b8c1be4a448cc12d20688882cd93f964382003982"
+    },
+    {
+      "id": "ph:asphalt_04",
+      "name": "Asphalt 04",
+      "type": "texture",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/asphalt_04",
+      "author": "Jenelle van Heerden, Sergej Majboroda",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "asphalt_04",
+        "resolution": "1k"
+      },
+      "path": "textures/asphalt_04",
+      "sha256": "c9dcb64636fc7ae50efdba70c14385a236bc89c20dd0b6ffccce5247dbfb651c"
+    },
+    {
+      "id": "ph:dense_sand",
+      "name": "Dense Sand",
+      "type": "texture",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/dense_sand",
+      "author": "Dimitrios Savva",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "dense_sand",
+        "resolution": "1k"
+      },
+      "path": "textures/dense_sand",
+      "sha256": "a6add2ca7f40fe4212962b1200eec7952290c9d81af9106bd09257af9fdf9a46"
+    },
+    {
+      "id": "ph:damp_beach_sand",
+      "name": "Damp Beach Sand",
+      "type": "texture",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/damp_beach_sand",
+      "author": "Dimitrios Savva",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "damp_beach_sand",
+        "resolution": "1k"
+      },
+      "path": "textures/damp_beach_sand",
+      "sha256": "8e83e87c9cc24d50f8a6d086894cda227c85e30cc9164db3b781c69fbc7dd808"
+    },
+    {
+      "id": "ph:coast_rocks_05",
+      "name": "Coast Rocks 05",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/coast_rocks_05",
+      "author": "Rob Tuytel",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "coast_rocks_05",
+        "resolution": "1k",
+        "simplify": 0.15
+      },
+      "dimensionsMm": [3036, 2817, 1001],
+      "path": "models/coast_rocks_05.blend",
+      "sha256": "ff5607633e7c2207a5c4551db811f6e0d103215c0ffcdd9f672d6425fe92e59d"
+    },
+    {
+      "id": "ph:sand_rocks_small_01",
+      "name": "Sand Rocks Small 01",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/sand_rocks_small_01",
+      "author": "Rob Tuytel, Rico Cilliers",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "sand_rocks_small_01",
+        "resolution": "1k",
+        "simplify": 0.15
+      },
+      "dimensionsMm": [4627, 3884, 536],
+      "path": "models/sand_rocks_small_01.blend",
+      "sha256": "58b0ff8cb8f0b6d5b281adca4bacd06086691d58370853946c68816488f8acc4"
+    },
+    {
+      "id": "ph:namaqualand_boulder_05",
+      "name": "Namaqualand Boulder 05",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/namaqualand_boulder_05",
+      "author": "Jenelle van Heerden, Dario Barresi",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "namaqualand_boulder_05",
+        "resolution": "1k",
+        "simplify": 0.15
+      },
+      "dimensionsMm": [1364, 749, 538],
+      "path": "models/namaqualand_boulder_05.blend",
+      "sha256": "a1b8d02bced81ee9fc9a871d068358660d27061f90bb087d0473d376af649ef0"
+    },
+    {
+      "id": "ph:island_tree_01",
+      "name": "Island Tree 01",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/island_tree_01",
+      "author": "Rob Tuytel, Rico Cilliers",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "island_tree_01",
+        "resolution": "1k",
+        "simplify": 0.05
+      },
+      "dimensionsMm": [12464, 4819, 5027],
+      "path": "models/island_tree_01.blend",
+      "sha256": "11ba782a66a67d6be8d602ca4283a02cbcdd54b0befb3eacea94efe212581d61"
+    },
+    {
+      "id": "ph:island_tree_03",
+      "name": "Island Tree 03",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/island_tree_03",
+      "author": "Rob Tuytel, Rico Cilliers",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "island_tree_03",
+        "resolution": "1k",
+        "simplify": 0.05
+      },
+      "dimensionsMm": [8490, 2913, 2616],
+      "path": "models/island_tree_03.blend",
+      "sha256": "d66c55f4646bff6e088ed6b789d16a262b7e9d7d71bd3e511a896460bdbcd6a5"
+    },
+    {
+      "id": "ph:wooden_barrels_01",
+      "name": "Wooden Barrels 01",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/wooden_barrels_01",
+      "author": "James Ray Cock",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "wooden_barrels_01",
+        "resolution": "1k",
+        "simplify": 0.4
+      },
+      "dimensionsMm": [4440, 3345, 957],
+      "path": "models/wooden_barrels_01.blend",
+      "sha256": "d6300e50df90a385b7793ec0b35ffbfb14b5430941c147f49f55108a7ad0b0dd"
+    },
+    {
+      "id": "ph:wooden_crate_02",
+      "name": "Wooden Crate 02",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/wooden_crate_02",
+      "author": "James Ray Cock, Jurita Burger",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "wooden_crate_02",
+        "resolution": "1k",
+        "simplify": 0.4,
+        "join": true
+      },
+      "dimensionsMm": [1166, 529, 464],
+      "path": "models/wooden_crate_02.blend",
+      "sha256": "667c8d903ea0ea11167b740cfbea44d182fba1a136fcda050393458937d122b8"
+    },
+    {
+      "id": "ph:wooden_bucket_01",
+      "name": "Wooden Bucket 01",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/wooden_bucket_01",
+      "author": "James Ray Cock",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "wooden_bucket_01",
+        "resolution": "1k",
+        "simplify": 0.4,
+        "join": true
+      },
+      "dimensionsMm": [367, 342, 550],
+      "path": "models/wooden_bucket_01.blend",
+      "sha256": "3dd525a53fdcac22907206ddb816eaf7085e719a7a48aebd518303c21a1f1b69"
+    },
+    {
+      "id": "ph:treasure_chest",
+      "name": "Treasure Chest",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/treasure_chest",
+      "author": "Rico Cilliers",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "treasure_chest",
+        "resolution": "1k",
+        "simplify": 0.4,
+        "join": true
+      },
+      "dimensionsMm": [959, 523, 619],
+      "path": "models/treasure_chest.blend",
+      "sha256": "b26ebcba6357d0f4d45c59b10be9c0e7a6c85e553688032bc37ea55cf94d05ee"
+    },
+    {
+      "id": "ph:lifebuoy",
+      "name": "Lifebuoy",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/lifebuoy",
+      "author": "Hank Kaamura",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "lifebuoy",
+        "resolution": "1k",
+        "simplify": 0.4
+      },
+      "dimensionsMm": [783, 155, 841],
+      "path": "models/lifebuoy.blend",
+      "sha256": "d0d7f11ca650a26dc22e3001dbacc7b5364d8c60d3ecb2edbff3d3ad08135376"
+    },
+    {
+      "id": "ph:wooden_lantern_01",
+      "name": "Wooden Lantern 01",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/wooden_lantern_01",
+      "author": "James Ray Cock",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "wooden_lantern_01",
+        "resolution": "1k",
+        "simplify": 0.4,
+        "join": true
+      },
+      "dimensionsMm": [221, 235, 530],
+      "path": "models/wooden_lantern_01.blend",
+      "sha256": "cb28f70c7f8144cc5860ef1c23678041328ed753436ffa56b7e136b56317237e"
+    },
+    {
+      "id": "ph:lambis_shell",
+      "name": "Lambis Shell",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/lambis_shell",
+      "author": "Kuutti Siitonen",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "lambis_shell",
+        "resolution": "1k",
+        "simplify": 0.4
+      },
+      "dimensionsMm": [139, 75, 47],
+      "path": "models/lambis_shell.blend",
+      "sha256": "acf6afc5686c31e70afba97783ff4013cacd5f869a9ae0c52e1359d6603b9ffa"
+    },
+    {
+      "id": "ph:rock_07",
+      "name": "Rock 07",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/rock_07",
+      "author": "Jenelle van Heerden",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "rock_07",
+        "resolution": "1k",
+        "simplify": 0.4
+      },
+      "dimensionsMm": [169, 321, 144],
+      "path": "models/rock_07.blend",
+      "sha256": "76827742ce9b520b75f4a5d06278b560cc1011821abfc6cc35eb0e7a06b52d60"
+    },
+    {
+      "id": "ph:stone_01",
+      "name": "Stone 01",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/stone_01",
+      "author": "Dario Barresi, Rico Cilliers",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "stone_01",
+        "resolution": "1k",
+        "simplify": 0.4
+      },
+      "dimensionsMm": [147, 89, 72],
+      "path": "models/stone_01.blend",
+      "sha256": "d36b3d556cddf3c6e6237e9159045f31acc8b524115a6f6b33373d7b0293e7a9"
+    },
+    {
+      "id": "ph:dead_tree_trunk",
+      "name": "Dead Tree Trunk",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/dead_tree_trunk",
+      "author": "Rob Tuytel",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "dead_tree_trunk",
+        "resolution": "1k",
+        "simplify": 0.4
+      },
+      "dimensionsMm": [3051, 278, 290],
+      "path": "models/dead_tree_trunk.blend",
+      "sha256": "a2a1a78f6cdf45de2af2bc249b5dcdbc1dcc8e4bfd3abb0b23b2a10460586fb2"
+    },
+    {
+      "id": "ph:crystalline_iceplant",
+      "name": "Crystalline Iceplant",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/crystalline_iceplant",
+      "author": "James Ray Cock, Jenelle van Heerden",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "crystalline_iceplant",
+        "resolution": "1k",
+        "simplify": 0.4
+      },
+      "dimensionsMm": [1694, 738, 83],
+      "path": "models/crystalline_iceplant.blend",
+      "sha256": "ef285de1e5a54233abefb393016a2d7dbd4040ba8afb5e50619e0718798f22d1"
+    },
+    {
+      "id": "priv:store-test",
+      "name": "Private store test (Stone 01)",
+      "type": "model",
+      "store": "private",
+      "description": "A copy of a CC0 model kept in the private asset store to test that the render workflow can read it (ADR-0016). No scene uses it.",
+      "sourceUrl": "https://polyhaven.com/a/stone_01",
+      "author": "Dario Barresi, Rico Cilliers",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "path": "models/private_store_test.blend",
+      "sha256": "d36b3d556cddf3c6e6237e9159045f31acc8b524115a6f6b33373d7b0293e7a9"
     }
   ]
 }

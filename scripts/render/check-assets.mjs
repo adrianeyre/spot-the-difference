@@ -9,6 +9,8 @@
  *     have it).
  *
  *   node scripts/render/check-assets.mjs
+ *   node scripts/render/check-assets.mjs --private-report   (only lists which private-store
+ *                                                            assets this checkout can read)
  */
 import { existsSync } from 'node:fs';
 import { generateScene } from '../../scenegen/generate.ts';
@@ -18,8 +20,20 @@ import { assetPath, hashAsset, readManifest, STORES } from './lib.mjs';
 const REQUIRED = ['id', 'name', 'type', 'store', 'sourceUrl', 'author', 'licence', 'acquired'];
 const STORE_KINDS = new Set(['cc0', 'private', 'procedural']);
 
-const problems = [];
 const manifest = readManifest();
+
+if (process.argv.includes('--private-report')) {
+  const priv = manifest.assets.filter((a) => a.store === 'private');
+  const here = existsSync(STORES.private);
+  console.log(
+    here
+      ? `Private asset store present: ${priv.filter((a) => existsSync(assetPath(a))).length} of ${priv.length} private asset(s) readable.`
+      : `No private asset store: only CC0 and procedural assets (${priv.length} private asset(s) unavailable).`,
+  );
+  process.exit(0);
+}
+
+const problems = [];
 const byId = new Map(manifest.assets.map((a) => [a.id, a]));
 
 const usedBy = new Map();

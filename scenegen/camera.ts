@@ -179,8 +179,18 @@ export function alteredCamera(
   if (!move.pitch) return orbitCamera(target, distance, yaw, original.pitch, original.fov);
   const pitch = lerp(move.pitch.from, move.pitch.to, u);
   const fov = pitch >= 80 ? ORIGINAL_CAMERA.overheadFov : original.fov;
-  return centred(target, yaw, pitch, fov, frame);
+  if (pitch < 80) return centred(target, yaw, pitch, fov, frame);
+  // Straight down, the play area's longer side runs across the picture's wider side (a deep
+  // scene is turned a quarter), framed on the ground, where everything is seen from above.
+  const ground = frame.filter((p) => p[2] === 0);
+  const [square, turned] = [yaw, yaw + 90 * side].map((y) =>
+    centred(target, y, pitch, fov, ground),
+  );
+  return distanceOf(square!) <= distanceOf(turned!) ? square! : turned!;
 }
+
+const distanceOf = (c: CameraSpec) =>
+  Math.hypot(c.position[0] - c.target[0], c.position[1] - c.target[1], c.position[2] - c.target[2]);
 
 /** Classic levels: the Altered image uses the Original camera unchanged. */
 export function sameCamera(original: CameraSpec): CameraSpec {

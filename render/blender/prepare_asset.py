@@ -1,6 +1,6 @@
 """Prepares one downloaded glTF model as a render-ready .blend (ADR-0016).
 
-    blender -b --factory-startup -P render/blender/prepare_asset.py -- in.gltf out.blend [keep]
+    blender -b --factory-startup -P render/blender/prepare_asset.py -- in.gltf out.blend [keep] [join]
 
 Imports the model and turns each top-level node into one variant object, named "asset.0",
 "asset.1", … in name order (Poly Haven often ships several variants of a plant or rock side by
@@ -18,6 +18,9 @@ from mathutils import Matrix, Vector
 argv = sys.argv[sys.argv.index("--") + 1 :]
 src, out = argv[0], argv[1]
 keep = float(argv[2]) if len(argv) > 2 else 1.0
+# "join": the top-level nodes are parts of one object (a cart, its mugs and its parasol), not
+# variants of it.
+join = len(argv) > 3 and argv[3] == "join"
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=src)
@@ -35,6 +38,8 @@ for o in bpy.context.scene.objects:
         groups.setdefault(top(o).name, []).append(o)
 if not groups:
     raise SystemExit(f"{src}: no meshes")
+if join:
+    groups = {min(groups): [o for meshes in groups.values() for o in meshes]}
 
 # Bake every parent transform into the meshes, then drop empties and parents.
 for meshes in groups.values():
