@@ -18,18 +18,18 @@ Altered view: turned (yaw 15.87°, pitch 16.14°). 3 differences: swap, add, add
 | --- | --- |
 | ![perspective-005 original](perspective-005-original.webp) | ![perspective-005 altered](perspective-005-altered.webp) |
 
-## classic-160: Extremely Hard, Classic
+## classic-155: Extremely Hard, Classic
 
-Altered view: front (yaw 0°, pitch 34.75°). 8 differences: material, remove, colour-large, texture, move, add, rotate, colour-small. 96 objects.
-
-| Original | Altered |
-| --- | --- |
-| ![classic-160 original](classic-160-original.webp) | ![classic-160 altered](classic-160-altered.webp) |
-
-## perspective-160: Extremely Hard, Perspective
-
-Altered view: overhead (yaw 90°, pitch 90°). 8 differences: scale, scale, scale, material, rotate, material, remove, remove. 87 objects.
+Altered view: front (yaw 0°, pitch 34.1°). 8 differences: shadow, shadow, swap, move, colour-small, texture, swap, swap. 92 objects.
 
 | Original | Altered |
 | --- | --- |
-| ![perspective-160 original](perspective-160-original.webp) | ![perspective-160 altered](perspective-160-altered.webp) |
+| ![classic-155 original](classic-155-original.webp) | ![classic-155 altered](classic-155-altered.webp) |
+
+## perspective-155: Extremely Hard, Perspective
+
+Altered view: overhead (yaw -90°, pitch 90°). 8 differences: colour-small, colour-small, rotate, move, shadow, material, swap, scale. 83 objects.
+
+| Original | Altered |
+| --- | --- |
+| ![perspective-155 original](perspective-155-original.webp) | ![perspective-155 altered](perspective-155-altered.webp) |
