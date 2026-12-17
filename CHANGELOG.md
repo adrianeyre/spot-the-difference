@@ -1,3 +1,13 @@
+## [1.12.0](https://github.com/adrianeyre/spot-the-difference/compare/v1.11.0...v1.12.0) (2026-12-17)
+
+### Features
+
+* City Street style frames, fitted skirts and visible-change measurement ([978549a](https://github.com/adrianeyre/spot-the-difference/commit/978549a5f24c7d4a93e9bcf08be5093cf4693d4a)), references [#31](https://github.com/adrianeyre/spot-the-difference/issues/31)
+
+### Bug Fixes
+
+* **render:** record each recomposition as it happens ([58c0870](https://github.com/adrianeyre/spot-the-difference/commit/58c0870d06c6a7eb64057fd79e085f857d221494))
+
 ## [1.11.0](https://github.com/adrianeyre/spot-the-difference/compare/v1.10.0...v1.11.0) (2026-12-17)
 
 ### Features
