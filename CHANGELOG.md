@@ -1,3 +1,14 @@
+## [1.9.0](https://github.com/adrianeyre/spot-the-difference/compare/v1.8.0...v1.9.0) (2026-12-17)
+
+### Features
+
+* **render:** publish valid levels with allow-failures; drop failed levels ([d8a506a](https://github.com/adrianeyre/spot-the-difference/commit/d8a506aff56b609eaa91a53f372733727d901649)), references [#26](https://github.com/adrianeyre/spot-the-difference/issues/26)
+
+### Bug Fixes
+
+* **render:** merge shards without undoing each other; keep the pin ([e5f89ef](https://github.com/adrianeyre/spot-the-difference/commit/e5f89ef8efa18b79c5f703a8ab25621e0fb61404)), references [#26](https://github.com/adrianeyre/spot-the-difference/issues/26)
+* **render:** reliable CI sample, sharded render workflow, deploy fetch check ([21b0008](https://github.com/adrianeyre/spot-the-difference/commit/21b00089ac0b1cea6857083a0b7c8461e2adff18)), references [#26](https://github.com/adrianeyre/spot-the-difference/issues/26)
+
 ## [1.8.0](https://github.com/adrianeyre/spot-the-difference/compare/v1.7.0...v1.8.0) (2026-12-16)
 
 ### Features
