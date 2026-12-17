@@ -4,7 +4,16 @@ name: Render levels
 # starts from the last published render store and re-renders only the levels whose scene,
 # generator version, assets or renderer changed (render-levels.mjs compares each level's render
 # key), validates every level, publishes the result as a `renders-<version>` release with a
-# manifest of every file and its hash, and opens a pull request pinning the new version.
+# manifest of every file and its hash, and opens a pull request pinning the new version into
+# the branch it ran from.
+#
+# Each theme and mode is split into `shards` jobs side by side (every n-th level), so a full
+# CPU render on GitHub's hosted runners fits their 6-hour job limit: 4 levels a job at
+# the default 10. A self-hosted GPU runner (the `runner` input) renders a level in a couple of
+# minutes and can take a whole theme and mode in one job (`shards: 1`).
+#
+# A composition that fails validation is recomposed, up to `recompose` times: Extremely Hard
+# levels, with ten differences that must all show, can need well over the script's default of 8.
 #
 # Bought models live in a private asset store (ADR-0016): set the ASSET_STORE_REPO variable and
 # either an ASSET_STORE_KEY secret (the private half of a read-only deploy key on that
@@ -25,6 +34,16 @@ on:
       runner:
         description: Runner label (a self-hosted GPU runner renders much faster)
         default: ubuntu-latest
+      shards:
+        description: Parallel jobs per theme and mode (10 fits hosted CPU runners; 1 for a GPU runner)
+        default: '10'
+      recompose:
+        description: Most recompositions per level before it fails
+        default: '30'
+      allow-failures:
+        description: Publish the valid levels even if some could not be made valid (they are left out)
+        type: boolean
+        default: false
       levels:
         description: Only these levels (space-separated ids, e.g. "classic-001 perspective-156"); empty for all of the themes
         default: ''
@@ -46,8 +65,23 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  plan:
+    name: Plan the shards
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      shards: ${{ steps.plan.outputs.shards }}
+    steps:
+      - id: plan
+        env:
+          SHARDS: ${{ inputs.shards }}
+        run: |
+          [[ "$SHARDS" =~ ^[1-9][0-9]?$ ]] || { echo "::error::shards must be 1 to 99"; exit 1; }
+          echo "shards=[$(seq -s, 1 "$SHARDS")]" >> "$GITHUB_OUTPUT"
+
   render:
-    name: Render ${{ matrix.theme }} (${{ matrix.mode }})
+    name: Render ${{ matrix.theme }} (${{ matrix.mode }}, ${{ matrix.shard }}/${{ inputs.shards }})
+    needs: plan
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 360
     strategy:
@@ -55,6 +89,7 @@ jobs:
       matrix:
         theme: ${{ fromJSON(inputs.themes) }}
         mode: [classic, perspective]
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
@@ -80,16 +115,20 @@ jobs:
       - run: pnpm render:check-assets
       - name: Start from the last published render store
         run: node scripts/render/fetch-renders.mjs --optional
+      # With allow-failures, a level that can't be made valid doesn't stop the publish: it is
+      # left out of the store, and the publish job lists it.
       - name: Render (only what changed)
+        continue-on-error: ${{ inputs.allow-failures }}
         env:
           RENDER_CPU: ${{ inputs.runner == 'ubuntu-latest' && '1' || '' }}
         run: >-
           pnpm render:levels ${{ inputs.levels }} --theme ${{ matrix.theme }}
           --mode ${{ matrix.mode }} --quality ${{ inputs.quality }}
+          --shard ${{ matrix.shard }}/${{ inputs.shards }} --recompose ${{ inputs.recompose }}
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: renders-${{ matrix.theme }}-${{ matrix.mode }}
+          name: renders-${{ matrix.theme }}-${{ matrix.mode }}-${{ matrix.shard }}
           path: |
             public/renders/${{ matrix.mode }}/
             render/out/report.json
@@ -114,10 +153,7 @@ jobs:
           path: render/out/shards
       - name: Merge the shards
         run: |
-          for shard in render/out/shards/*/; do
-            cp -R "$shard"public/renders/. public/renders/
-            node scripts/render/merge-attempts.mjs "$shard"scenegen
-          done
+          node scripts/render/merge-shards.mjs render/out/shards | tee -a "$GITHUB_STEP_SUMMARY"
           pnpm render:levels --index-only
       - name: Pack
         id: pack
@@ -125,10 +161,10 @@ jobs:
           version="$(date -u +%Y%m%d)-${{ github.run_number }}"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           node scripts/render/publish-renders.mjs "$version"
+      # The build copies public/renders (the merged store) into dist/, as the deploy's does.
       - name: Site size check (whole site under 1 GB)
         run: |
           pnpm build
-          cp -R public/renders dist/renders
           pnpm site-check
       - name: Release
         env:
@@ -139,17 +175,51 @@ jobs:
           --title "Level renders ${{ steps.pack.outputs.version }}"
           --notes "Render store version ${{ steps.pack.outputs.version }} (run ${{ github.run_id }})."
           --prerelease
+      # The pin (render-version.json and the recomposed levels' records) is also kept as the
+      # run's `render-pin` artifact, so it is never lost once the release is published.
+      - name: Keep the pin
+        run: pnpm exec prettier --write scenegen/attempts.json scenegen/snapshot.json render/render-version.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: render-pin
+          path: |
+            render/render-version.json
+            scenegen/attempts.json
+            scenegen/snapshot.json
+          retention-days: 90
+      # The pin goes to a branch off the one this run started from. GitHub refuses that push
+      # when the branch changes workflow files that main doesn't have (the workflow token can't
+      # touch workflows), and only lets the workflow open the pull request itself when the
+      # repository allows Actions to create pull requests (Settings → Actions → General). Either
+      # way the run's summary says what to do. A pull request opened by the workflow doesn't
+      # trigger CI (GitHub's rule for its token): close and reopen it to run the checks.
       - name: Pull request pinning the new version
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.pack.outputs.version }}
+          BASE: ${{ github.ref_name }}
         run: |
-          branch="renders/${{ steps.pack.outputs.version }}"
+          branch="renders/$VERSION"
+          title="chore(renders): pin render store $VERSION"
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           git switch -c "$branch"
           git add render/render-version.json scenegen/attempts.json scenegen/snapshot.json
-          git commit -m "chore(renders): pin render store ${{ steps.pack.outputs.version }}"
-          git push origin "$branch"
-          gh pr create --base main --head "$branch" \
-            --title "chore(renders): pin render store ${{ steps.pack.outputs.version }}" \
-            --body "Pins the level images rendered by run ${{ github.run_id }}."
+          git commit -m "$title"
+          if ! out="$(git push origin "$branch" 2>&1)"; then
+            echo "$out"
+            echo "::warning::Could not push $branch; the pin is in the render-pin artifact"
+            {
+              echo "Render store $VERSION is published, but the pin branch could not be pushed:"
+              echo "copy the three files from this run's \`render-pin\` artifact into $BASE and commit them."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          body="Pins the level images rendered by run ${{ github.run_id }} (release renders-$VERSION)."
+          if url="$(gh pr create --base "$BASE" --head "$branch" --title "$title" --body "$body" 2>&1)"; then
+            echo "Opened $url" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::Could not open the pull request ($url)"
+            compare="${{ github.server_url }}/${{ github.repository }}/compare/$BASE...$branch?expand=1"
+            echo "Render store $VERSION is published. Open the pull request pinning it: $compare" >> "$GITHUB_STEP_SUMMARY"
+          fi
