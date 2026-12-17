@@ -71,16 +71,39 @@ jobs:
       - name: Site check (no level model files, under 1 GB)
         run: pnpm site-check
 
+  # The deploy with realistic levels on (deploy.yml with REALISTIC_LEVELS=1), short of
+  # deploying: fetch the render store version pinned in render/render-version.json, check every
+  # file against its manifest, build with the flag on and check the site (under 1 GB, no model
+  # files). So the pull request that pins a new version proves the deploy fetch before it merges.
+  # With no version pinned, the fetch does nothing and the build has SVG levels only.
+  deploy-renders:
+    name: Deploy build with the pinned renders
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Fetch the pinned level renders
+        run: pnpm render:fetch
+      - run: pnpm build
+        env:
+          VITE_REALISTIC_LEVELS: '1'
+      - run: pnpm site-check
+
   # The render pipeline on a fixed sample of about ten levels across every theme, tier and both
   # modes, at low quality on the CPU (PRD 0003 N7, issue #26): every level must pass validation.
+  # A level takes about two minutes on a hosted runner's CPU, so the sample runs as five jobs of
+  # two levels each. Every sample level's valid composition is recorded in scenegen/attempts.json,
+  # so it renders first time; `--recompose 2` keeps a level that stops validating (a renderer or
+  # generator change) to a few minutes and a clear failure rather than the job's time limit.
   render-sample:
-    name: Render sample levels (low quality, ${{ matrix.shard }}/2)
+    name: Render sample levels (low quality, ${{ matrix.shard }}/5)
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
@@ -95,7 +118,7 @@ jobs:
           RENDER_CPU: '1'
         run: >-
           pnpm render:levels --sample --quality low --store render/out/sample
-          --shard ${{ matrix.shard }}/2
+          --recompose 2 --shard ${{ matrix.shard }}/5
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
