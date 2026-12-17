@@ -228,6 +228,63 @@ describe('Park (issue #30)', () => {
   });
 });
 
+describe('Farm (issue #33)', () => {
+  const farmLevels = (mode: 'classic' | 'perspective') =>
+    scenes.filter((s) => s.mode === mode && s.theme === 'farm');
+
+  it('the Farm catalogue is final', () => {
+    expect(CATALOGUES.farm.final).toBe(true);
+  });
+
+  it('Easy Farm levels start with 6–10 large objects (DR1)', () => {
+    for (const mode of ['classic', 'perspective'] as const) {
+      const first = farmLevels(mode)[0]!;
+      expect(first.level).toBe(4);
+      expect(play(first).length).toBeGreaterThanOrEqual(6);
+      expect(play(first).length).toBeLessThanOrEqual(10);
+      // Every object is large (at least 0.8 m tall or across): small props arrive from Medium.
+      const size = (o: { height: number; radius: number }) => Math.max(o.height, 2 * o.radius);
+      expect(Math.min(...play(first).map(size))).toBeGreaterThanOrEqual(0.8);
+    }
+  });
+
+  it('Extremely Hard Farm scenes are busy: about 120 objects (DR2)', () => {
+    const s = generateScene('classic', 199);
+    expect(s.theme).toBe('farm');
+    expect(play(s).length).toBeGreaterThanOrEqual(110);
+    expect(s.objects.length).toBeGreaterThan(play(s).length);
+  });
+
+  it('Farm scenes are farmyards: livestock, bales and machinery, with people', () => {
+    const own = new Set(CATALOGUES.farm.kinds.map((k) => k.id));
+    const used = new Set(
+      [...farmLevels('classic'), ...farmLevels('perspective')].flatMap((s) =>
+        play(s).map((o) => o.kind),
+      ),
+    );
+    expect([...used].filter((k) => !own.has(k))).toEqual([]);
+    for (const kind of ['cow', 'sheep', 'pig', 'hen', 'round-bale', 'tractor', 'person']) {
+      expect(used.has(kind), kind).toBe(true);
+    }
+  });
+
+  it('every procedural Farm model is built by the renderer and can be tinted', async () => {
+    const { readFileSync } = await import('node:fs');
+    const farmPy = readFileSync('render/blender/farm.py', 'utf8');
+    const materialsPy = readFileSync('render/blender/materials.py', 'utf8');
+    const cat = CATALOGUES.farm;
+    const procedural = new Set(
+      [...cat.kinds, ...cat.backdrop, ...cat.clutter]
+        .map((k) => k.asset)
+        .filter((a) => a.startsWith('proc:') && !['proc:person', 'proc:puddle'].includes(a)),
+    );
+    for (const asset of procedural) {
+      expect(farmPy, asset).toContain(`"${asset}":`);
+      expect(materialsPy, asset).toContain(`"${asset}":`);
+    }
+  });
+});
+
 it('the generator version is the one the snapshot records', () => {
   expect(GENERATOR_VERSION).toBe(snapshot.generatorVersion);
 });

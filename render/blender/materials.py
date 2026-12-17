@@ -25,6 +25,20 @@ TINT_ONLY = {
     "proc:surfboard": ("board",),
     "proc:beachball": ("ball",),
     "proc:building": ("wall",),
+    "proc:cow": ("coat",),
+    "proc:sheep": ("coat",),
+    "proc:pig": ("coat",),
+    "proc:chicken": ("coat",),
+    "proc:bale": ("hay", "wrap"),
+    "proc:tractor": ("paint",),
+    "proc:wheelbarrow": ("tray",),
+    "proc:trough": ("tank",),
+    "proc:churn": ("churn",),
+    "proc:fence": ("fence",),
+    "proc:pumpkin": ("skin",),
+    "proc:barn": ("wall",),
+    "proc:silo": ("silo-steel",),
+    "ph:compost_bags": ("compost",),
 }
 NEVER_TINT = ("glass", "bulb", "mugs", "props", "trunk", "branches", "base")
 LAMP_GLOW = ("glass", "bulb")
@@ -281,10 +295,14 @@ def glow(mat, strength):
     return out
 
 
-# Ground textures recoloured for their theme (asset id → (lush, dry) hex): Poly Haven's leafy
-# grass is a dry, leaf-strewn ground; a park lawn is green, lusher in some patches and drier,
-# yellower in others.
-GROUND_TINT = {"ph:leafy_grass": ("#5a8a3c", "#8a9244")}
+# Ground textures recoloured for their theme (asset id → (lush, dry) hex, with an optional
+# brightness gain for a darker texture): Poly Haven's leafy grass is a dry, leaf-strewn ground,
+# and its sparse grass mostly dark earth; a park lawn and a farm's pasture are green, lusher in
+# some patches and drier, yellower in others.
+GROUND_TINT = {
+    "ph:leafy_grass": ("#5a8a3c", "#8a9244"),
+    "ph:sparse_grass": ("#6f9238", "#8a9244", 5.5),
+}
 
 
 def textured_ground(name, folder, tile=2.5, variation=True, tint=None):
@@ -335,7 +353,8 @@ def textured_ground(name, folder, tile=2.5, variation=True, tint=None):
         nt.links.new(shade.outputs[0], mul.inputs[7])
         color = mul.outputs[2]
     if tint:
-        lush, dry = tint if isinstance(tint, tuple) else (tint, tint)
+        lush, dry, *rest = tint if isinstance(tint, tuple) else (tint, tint)
+        k = 3.2 * (rest[0] if rest else 1.0)
         bw = nt.nodes.new("ShaderNodeRGBToBW")
         nt.links.new(color, bw.inputs["Color"])
         # Between the lush and the dry colour by slow, irregular patches (worn and sunlit
@@ -353,9 +372,9 @@ def textured_ground(name, folder, tile=2.5, variation=True, tint=None):
         hue.data_type = "RGBA"
         nt.links.new(ramp.outputs["Result"], hue.inputs[0])
         r, g, b, _ = hex_rgba(lush)
-        hue.inputs[6].default_value = (r * 3.2, g * 3.2, b * 3.2, 1)
+        hue.inputs[6].default_value = (r * k, g * k, b * k, 1)
         r, g, b, _ = hex_rgba(dry)
-        hue.inputs[7].default_value = (r * 3.2, g * 3.2, b * 3.2, 1)
+        hue.inputs[7].default_value = (r * k, g * k, b * k, 1)
         tinted = nt.nodes.new("ShaderNodeMix")
         tinted.data_type = "RGBA"
         tinted.blend_type = "MULTIPLY"

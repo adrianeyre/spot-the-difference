@@ -374,24 +374,6 @@
       "sha256": "5ceaab990a6d2b0fe864bae02e517af2e094e1cb909db713632908339e236207"
     },
     {
-      "id": "ph:farm_soil",
-      "name": "Farm Soil",
-      "type": "texture",
-      "store": "cc0",
-      "sourceUrl": "https://polyhaven.com/a/farm_soil",
-      "author": "Amal Kumar",
-      "licence": "CC0 1.0",
-      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "acquired": "2026-12-15",
-      "fetch": {
-        "provider": "polyhaven",
-        "id": "farm_soil",
-        "resolution": "1k"
-      },
-      "path": "textures/farm_soil",
-      "sha256": "f8a0c70c79355688a285dc2e00b5e5a6f9e43de1804659405e64c48dd18c38ee"
-    },
-    {
       "id": "ph:gravel_floor",
       "name": "Gravel Floor",
       "type": "texture",
@@ -426,24 +408,6 @@
       },
       "path": "textures/leafy_grass",
       "sha256": "f8f5195fe2e62e3c1470ae152312247693956e945d5721bfc6a85e4eb43f388d"
-    },
-    {
-      "id": "ph:park_dirt",
-      "name": "Park Dirt",
-      "type": "texture",
-      "store": "cc0",
-      "sourceUrl": "https://polyhaven.com/a/park_dirt",
-      "author": "Christopher Melani",
-      "licence": "CC0 1.0",
-      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "acquired": "2026-12-15",
-      "fetch": {
-        "provider": "polyhaven",
-        "id": "park_dirt",
-        "resolution": "1k"
-      },
-      "path": "textures/park_dirt",
-      "sha256": "8040136c3906e607f1f7e42b7a126bfaa090ae26c75a89918cdc5c7d38571541"
     },
     {
       "id": "ph:kloofendal_48d_partly_cloudy_puresky",
@@ -1498,6 +1462,358 @@
       "acquired": "2026-12-16",
       "path": "models/private_store_test.blend",
       "sha256": "d36b3d556cddf3c6e6237e9159045f31acc8b524115a6f6b33373d7b0293e7a9"
+    },
+    {
+      "id": "ph:sparse_grass",
+      "name": "Sparse Grass",
+      "type": "texture",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/sparse_grass",
+      "author": "Amal Kumar",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "sparse_grass",
+        "resolution": "1k"
+      },
+      "path": "textures/sparse_grass",
+      "sha256": "0bcb4ac5019d9b73a37118b641a84012f8c5a3a30f8275c774022c658e65d164"
+    },
+    {
+      "id": "ph:muddy_tracks",
+      "name": "Muddy Tracks",
+      "type": "texture",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/muddy_tracks",
+      "author": "Amal Kumar",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "muddy_tracks",
+        "resolution": "1k"
+      },
+      "path": "textures/muddy_tracks",
+      "sha256": "28a71edfa3ddfae5f32f0c6107040606fd170c5e498f4529bf1693634ff15bce"
+    },
+    {
+      "id": "ph:compost_bags",
+      "name": "Compost Bags",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/compost_bags",
+      "author": "James Ray Cock",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "compost_bags",
+        "resolution": "1k",
+        "simplify": 0.5
+      },
+      "dimensionsMm": [1847, 946, 768],
+      "path": "models/compost_bags.blend",
+      "sha256": "b74e9081ceb0b1b71ab87498b6d8fa4083e79a46bcb86443992a746bec4e4a4b"
+    },
+    {
+      "id": "ph:Barrel_02",
+      "name": "Barrel 02",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/Barrel_02",
+      "author": "Jorge Camacho",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "Barrel_02",
+        "resolution": "1k",
+        "simplify": 0.5
+      },
+      "dimensionsMm": [488, 485, 880],
+      "path": "models/Barrel_02.blend",
+      "sha256": "76ac8ae457891123b0ccdedeb3006d509cdb9c4e3bc11872246b316b1a139dda"
+    },
+    {
+      "id": "ph:old_tyre",
+      "name": "Old Tyre",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/old_tyre",
+      "author": "MP",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "old_tyre",
+        "resolution": "1k",
+        "simplify": 0.5
+      },
+      "dimensionsMm": [600, 165, 600],
+      "path": "models/old_tyre.blend",
+      "sha256": "7933c9415609b0d9d467fe89f1e6aece970a7f8c527aeec0adb62c107a57f0ba"
+    },
+    {
+      "id": "ph:wooden_bucket_02",
+      "name": "Wooden Bucket 02",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/wooden_bucket_02",
+      "author": "James Ray Cock",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "wooden_bucket_02",
+        "resolution": "1k",
+        "simplify": 0.5
+      },
+      "dimensionsMm": [615, 616, 350],
+      "path": "models/wooden_bucket_02.blend",
+      "sha256": "775c1cc071272ba3f9e8efb65d4901465d8fa030356ccf46bfe7436dc198da51"
+    },
+    {
+      "id": "ph:watering_can_metal_01",
+      "name": "Watering Can Metal 01",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/watering_can_metal_01",
+      "author": "Charles Nderitu",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "watering_can_metal_01",
+        "resolution": "1k",
+        "simplify": 0.5
+      },
+      "dimensionsMm": [191, 452, 197],
+      "path": "models/watering_can_metal_01.blend",
+      "sha256": "21745edaecf9f309b7039244561044f17f25f9478d0ac0f12347a1b5bd9f4250"
+    },
+    {
+      "id": "ph:celandine_01",
+      "name": "Celandine 01",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/celandine_01",
+      "author": "Rob Tuytel, Rico Cilliers",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "celandine_01",
+        "resolution": "1k",
+        "simplify": 0.4
+      },
+      "dimensionsMm": [3493, 933, 935],
+      "path": "models/celandine_01.blend",
+      "sha256": "5ecde201fd7b93011dd3543cca9f05e07fdc07e8ce34ebf16d97941719d16cbe"
+    },
+    {
+      "id": "ph:nettle_plant",
+      "name": "Nettle Plant",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/nettle_plant",
+      "author": "Rob Tuytel, Rico Cilliers",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "nettle_plant",
+        "resolution": "1k",
+        "simplify": 0.4
+      },
+      "dimensionsMm": [1084, 95, 219],
+      "path": "models/nettle_plant.blend",
+      "sha256": "08d045b473980d0cc5f91e2b4006131d398715b113d28b10aa4c88eab92ab012"
+    },
+    {
+      "id": "ph:grass_medium_01",
+      "name": "Grass Medium 01",
+      "type": "model",
+      "store": "cc0",
+      "sourceUrl": "https://polyhaven.com/a/grass_medium_01",
+      "author": "Rob Tuytel, Rico Cilliers",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16",
+      "fetch": {
+        "provider": "polyhaven",
+        "id": "grass_medium_01",
+        "resolution": "1k",
+        "simplify": 0.4
+      },
+      "dimensionsMm": [7266, 1259, 1177],
+      "path": "models/grass_medium_01.blend",
+      "sha256": "89087c7c7bf043b936132ddd8b84f0e8f1545b1461a7ae4ed5acc1daadb9a89e"
+    },
+    {
+      "id": "proc:cow",
+      "name": "Cow",
+      "type": "model",
+      "store": "procedural",
+      "description": "A procedurally modelled dairy cow, standing or grazing, with a short-haired coat.",
+      "sourceUrl": "https://github.com/adrianeyre/spot-the-difference/tree/main/render/blender",
+      "author": "Spot the Difference contributors",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16"
+    },
+    {
+      "id": "proc:sheep",
+      "name": "Sheep",
+      "type": "model",
+      "store": "procedural",
+      "description": "A procedurally modelled sheep in full fleece, black- or white-faced.",
+      "sourceUrl": "https://github.com/adrianeyre/spot-the-difference/tree/main/render/blender",
+      "author": "Spot the Difference contributors",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16"
+    },
+    {
+      "id": "proc:pig",
+      "name": "Pig",
+      "type": "model",
+      "store": "procedural",
+      "description": "A procedurally modelled pig with a snout and forward-flopping ears.",
+      "sourceUrl": "https://github.com/adrianeyre/spot-the-difference/tree/main/render/blender",
+      "author": "Spot the Difference contributors",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16"
+    },
+    {
+      "id": "proc:chicken",
+      "name": "Hen",
+      "type": "model",
+      "store": "procedural",
+      "description": "A procedurally modelled hen with a comb, wattles and yellow legs.",
+      "sourceUrl": "https://github.com/adrianeyre/spot-the-difference/tree/main/render/blender",
+      "author": "Spot the Difference contributors",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16"
+    },
+    {
+      "id": "proc:bale",
+      "name": "Bales",
+      "type": "model",
+      "store": "procedural",
+      "description": "Procedurally modelled round straw bales, stacks of small square bales and wrapped silage bales.",
+      "sourceUrl": "https://github.com/adrianeyre/spot-the-difference/tree/main/render/blender",
+      "author": "Spot the Difference contributors",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16"
+    },
+    {
+      "id": "proc:tractor",
+      "name": "Tractor",
+      "type": "model",
+      "store": "procedural",
+      "description": "A procedurally modelled farm tractor with a glazed cab and big rear wheels.",
+      "sourceUrl": "https://github.com/adrianeyre/spot-the-difference/tree/main/render/blender",
+      "author": "Spot the Difference contributors",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16"
+    },
+    {
+      "id": "proc:wheelbarrow",
+      "name": "Wheelbarrow",
+      "type": "model",
+      "store": "procedural",
+      "description": "A procedurally modelled wheelbarrow: a pressed steel tray on a tube frame.",
+      "sourceUrl": "https://github.com/adrianeyre/spot-the-difference/tree/main/render/blender",
+      "author": "Spot the Difference contributors",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16"
+    },
+    {
+      "id": "proc:trough",
+      "name": "Water trough",
+      "type": "model",
+      "store": "procedural",
+      "description": "A procedurally modelled galvanised water trough, nearly full of water.",
+      "sourceUrl": "https://github.com/adrianeyre/spot-the-difference/tree/main/render/blender",
+      "author": "Spot the Difference contributors",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16"
+    },
+    {
+      "id": "proc:churn",
+      "name": "Milk churn",
+      "type": "model",
+      "store": "procedural",
+      "description": "A procedurally modelled steel milk churn with handles.",
+      "sourceUrl": "https://github.com/adrianeyre/spot-the-difference/tree/main/render/blender",
+      "author": "Spot the Difference contributors",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16"
+    },
+    {
+      "id": "proc:fence",
+      "name": "Fence",
+      "type": "model",
+      "store": "procedural",
+      "description": "A procedurally modelled section of timber post-and-rail fence.",
+      "sourceUrl": "https://github.com/adrianeyre/spot-the-difference/tree/main/render/blender",
+      "author": "Spot the Difference contributors",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16"
+    },
+    {
+      "id": "proc:pumpkin",
+      "name": "Pumpkin",
+      "type": "model",
+      "store": "procedural",
+      "description": "A procedurally modelled ribbed pumpkin with a stalk.",
+      "sourceUrl": "https://github.com/adrianeyre/spot-the-difference/tree/main/render/blender",
+      "author": "Spot the Difference contributors",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16"
+    },
+    {
+      "id": "proc:barn",
+      "name": "Farm buildings",
+      "type": "model",
+      "store": "procedural",
+      "description": "Procedurally modelled timber barns with braced doors, and a rendered farmhouse with windows and a chimney.",
+      "sourceUrl": "https://github.com/adrianeyre/spot-the-difference/tree/main/render/blender",
+      "author": "Spot the Difference contributors",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16"
+    },
+    {
+      "id": "proc:silo",
+      "name": "Silo",
+      "type": "model",
+      "store": "procedural",
+      "description": "A procedurally modelled corrugated steel grain silo with a ladder.",
+      "sourceUrl": "https://github.com/adrianeyre/spot-the-difference/tree/main/render/blender",
+      "author": "Spot the Difference contributors",
+      "licence": "CC0 1.0",
+      "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquired": "2026-12-16"
     }
   ]
 }

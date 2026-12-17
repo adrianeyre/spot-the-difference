@@ -98,8 +98,11 @@ author, licence, the date it was acquired and its store (ADR-0016):
   failed (a missing or revoked key) instead of quietly rendering CC0 only. CI's sample render
   never has the store, so every pull request renders as a fork would.
 - **Procedural** assets (people, puddles, detail parts, beach umbrellas, deckchairs,
-  sandcastles, surfboards, beach balls, the City's buildings and the sea) are made by the
-  renderer's own code (`render/blender/procedural.py`, `people.py`). People are built on Blender
+  sandcastles, surfboards, beach balls, the City's buildings, the sea, and the Farm's animals,
+  bales, tractor, yard kit and buildings) are made by the renderer's own code
+  (`render/blender/procedural.py`, `farm.py`, `people.py`). No CC0 library has realistic farm
+  animals, so cows, sheep, pigs and hens are built from overlapping primitives fused into one
+  smooth surface by a voxel remesh, then coated by region. People are built on Blender
   Studio's CC0 human base meshes (`bs:human-base-meshes`), posed with an automatic rig.
 
 ### What the checks enforce
@@ -264,8 +267,8 @@ its first Extremely Hard level with an overhead Perspective view, and its last l
 busiest scene, about 120 objects); the **Style frames**
 workflow (`style-frames.yml`, run by hand) renders them and opens a pull request with them for
 review.
-The style frames are in [`docs/images/style-frames/`](../images/style-frames/): Park and
-Beach so far.
+The style frames are in [`docs/images/style-frames/`](../images/style-frames/): Park, City
+Street, Beach and Farm.
 
 ## Themes
 
@@ -284,5 +287,8 @@ the scene, the ground clutter, the skies, the ground and the path.
   surf, open water beyond the scene, never anything standing in it), with beach umbrellas,
   deckchairs, towels, sandcastles, surfboards, lanterns, rocks, driftwood and people dressed
   for summer (short sleeves or none, shorts or a knee-length skirt).
-- **Farm** and **Underwater** still use the Park's models on their own ground until their
-  issues build them.
+- **Farm** (`farm.ts`): a farmyard on pasture crossed by a muddy track, with cows, sheep, pigs
+  and hens, round, stacked and silage bales, tractors, wheelbarrows, troughs, milk churns,
+  fences, pumpkins, feed sacks, drums, tyres and farmers, and barns, a farmhouse, silos and
+  trees round the yard.
+- **Underwater** still uses the Park's models on its own ground until its issue builds it.
