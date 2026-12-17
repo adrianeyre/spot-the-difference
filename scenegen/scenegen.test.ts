@@ -222,10 +222,110 @@ describe('Park (issue #30)', () => {
     expect(CATALOGUES.park.final).toBe(true);
   });
   it('Extremely Hard Park scenes are busy: about 120 objects', () => {
-    const s = generateScene('classic', 200);
+    const s = generateScene('classic', 196);
+    expect(s.theme).toBe('park');
     expect(play(s).length).toBeGreaterThanOrEqual(100);
     expect(s.objects.length).toBeGreaterThan(play(s).length);
   });
+});
+
+describe('Underwater (issue #34)', () => {
+  const underwater = scenes.filter((s) => s.theme === 'underwater');
+
+  it('the Underwater catalogue is final, with its own models', () => {
+    const cat = CATALOGUES.underwater;
+    expect(cat.final).toBe(true);
+    const parkAssets = new Set(CATALOGUES.park.kinds.map((k) => k.asset));
+    const own = cat.kinds.filter((k) => !parkAssets.has(k.asset));
+    // Only people are shared with the Park (as divers); everything else is the sea's own.
+    expect(cat.kinds.length - own.length).toBe(1);
+  });
+
+  it('Easy Underwater levels start simple: 6–10 objects (DR1)', () => {
+    for (const mode of ['classic', 'perspective'] as const) {
+      const first = underwater.filter((s) => s.mode === mode).sort((a, b) => a.level - b.level)[0]!;
+      expect(first.tier).toBe('easy');
+      expect(play(first).length).toBeGreaterThanOrEqual(6);
+      expect(play(first).length).toBeLessThanOrEqual(10);
+    }
+  });
+
+  it('Extremely Hard Underwater scenes are busy: about 120 objects (DR2)', () => {
+    for (const mode of ['classic', 'perspective'] as const) {
+      const s = generateScene(mode, 200);
+      expect(s.theme).toBe('underwater');
+      expect(play(s).length).toBeGreaterThanOrEqual(110);
+      expect(s.objects.length).toBeGreaterThan(play(s).length);
+    }
+  });
+
+  it('every Underwater scene is in water that hazes more as scenes get busier (AD4)', () => {
+    for (const s of scenes) {
+      if (s.theme !== 'underwater') {
+        expect(s.environment.water, s.id).toBeUndefined();
+        continue;
+      }
+      const w = s.environment.water!;
+      expect(w.surface).toBeGreaterThanOrEqual(9);
+      expect(w.surface).toBeLessThanOrEqual(14);
+      expect(w.haze).toBeCloseTo(0.012 + (0.022 - 0.012) * s.ramp.busyness, 3);
+      expect(s.assets).toContain('proc:water');
+      expect(s.environment.path).toBeNull();
+    }
+  });
+
+  it('has no reflection differences and no puddles: there is no still water to reflect in', () => {
+    for (const s of underwater) {
+      expect(s.differences.map((d) => d.kind)).not.toContain('reflection');
+      expect(s.objects.map((o) => o.kind)).not.toContain('puddle');
+    }
+  });
+
+  it('never swaps one metal finish for another: both mirror the dark water alike (LI7)', () => {
+    const metals = ['painted-metal', 'brushed-metal', 'bronze'];
+    let material = 0;
+    for (const s of underwater) {
+      for (const d of s.differences) {
+        if (d.change.op !== 'material') continue;
+        material++;
+        expect(metals.includes(d.change.from) && metals.includes(d.change.to), s.id).toBe(false);
+      }
+    }
+    expect(material).toBeGreaterThan(10);
+  });
+
+  it('its people are divers in wetsuits, with fins and a tank (AD2, AD4)', () => {
+    const people = underwater.flatMap((s) => [...s.objects, ...s.altered]).filter((o) => o.person);
+    expect(people.length).toBeGreaterThan(50);
+    for (const o of people) {
+      expect(o.kind).toBe('diver');
+      expect(o.person!.wetsuit?.tank).toMatch(/^#[0-9a-f]{6}$/);
+      expect(o.person!.skirt).toBe(false);
+      expect(o.person!.pose).toBe('stand');
+    }
+    for (const s of underwater) {
+      if (s.objects.some((o) => o.person)) expect(s.assets).toContain('proc:dive-gear');
+    }
+    // Nobody else wears one.
+    for (const s of scenes.filter((x) => x.theme !== 'underwater'))
+      for (const o of s.objects) expect(o.person?.wetsuit, s.id).toBeUndefined();
+  });
+
+  it('uses every kind of reef life, wreck and statue across its levels', () => {
+    const used = new Set(underwater.flatMap((s) => play(s).map((o) => o.kind)));
+    for (const k of CATALOGUES.underwater.kinds) expect(used.has(k.id), k.id).toBe(true);
+  });
+});
+
+it('the renderer knows every detail part the generator can add', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { PART_SIZE } = await import('./catalogue/index.ts');
+  const py = readFileSync('render/blender/scene.py', 'utf8');
+  const order = /PART_ORDER = \[([^\]]*)\]/.exec(py)![1]!;
+  const known = [...order.matchAll(/"(\w+)"/g)].map((m) => m[1]);
+  expect(new Set(known)).toEqual(new Set(Object.keys(PART_SIZE)));
+  // Each part's pass index is id × 16 + its place in the order (scene.part_index).
+  expect(known.length).toBeLessThanOrEqual(16);
 });
 
 describe('Farm (issue #33)', () => {

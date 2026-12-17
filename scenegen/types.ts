@@ -75,7 +75,20 @@ export type PatternPreset = 'plain' | 'stripes' | 'checks' | 'spots';
 
 /** Small removable parts on an object (detail differences toggle one). */
 export type DetailPart =
-  'parasol' | 'umbrella' | 'hat' | 'glasses' | 'bag' | 'scarf' | 'cup' | 'bird' | 'book' | 'ball';
+  | 'parasol'
+  | 'umbrella'
+  | 'hat'
+  | 'glasses'
+  | 'bag'
+  | 'scarf'
+  | 'cup'
+  | 'bird'
+  | 'book'
+  | 'ball'
+  // Underwater: a small fish by an object, a starfish on it, a diver's torch.
+  | 'fish'
+  | 'starfish'
+  | 'torch';
 
 /** The parameters of a procedurally modelled person (realistic proportions, stylised face, AD2). */
 export interface PersonParams {
@@ -92,6 +105,11 @@ export interface PersonParams {
   shoes: string;
   /** Skirt or dress instead of trousers. */
   skirt: boolean;
+  /**
+   * A diver (Underwater): a wetsuit (the top is the object's colour, `bottom` the legs), a hood,
+   * mask, fins (`shoes` is their colour) and an air tank of this colour.
+   */
+  wetsuit?: { tank: string };
 }
 
 export interface SceneObject {
@@ -198,6 +216,12 @@ export interface Environment {
   dusk: boolean;
   /** The sea: its shoreline runs across at y = shore (beyond the scene), damp sand before it. */
   sea: { shore: number; sand: string } | null;
+  /**
+   * Underwater only: the scene is on the seabed, `surface` metres under the water's surface, in
+   * water that hazes the distance (`haze`, extinction per metre), with caustics from the
+   * surface and suspended particles (PRD 0003 AD4).
+   */
+  water?: { surface: number; haze: number };
 }
 
 export interface SceneDescription {

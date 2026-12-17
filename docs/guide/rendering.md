@@ -98,12 +98,13 @@ author, licence, the date it was acquired and its store (ADR-0016):
   failed (a missing or revoked key) instead of quietly rendering CC0 only. CI's sample render
   never has the store, so every pull request renders as a fork would.
 - **Procedural** assets (people, puddles, detail parts, beach umbrellas, deckchairs,
-  sandcastles, surfboards, beach balls, the City's buildings, the sea, and the Farm's animals,
-  bales, tractor, yard kit and buildings) are made by the renderer's own code
-  (`render/blender/procedural.py`, `farm.py`, `people.py`). No CC0 library has realistic farm
-  animals, so cows, sheep, pigs and hens are built from overlapping primitives fused into one
-  smooth surface by a voxel remesh, then coated by region. People are built on Blender
-  Studio's CC0 human base meshes (`bs:human-base-meshes`), posed with an automatic rig.
+  sandcastles, surfboards, beach balls, the City's buildings, the sea, the Farm's animals,
+  bales, tractor, yard kit and buildings, and Underwater's reef life, anchor, diving helmet,
+  beacons, divers' gear and the water itself) are made by the renderer's own code
+  (`render/blender/procedural.py`, `farm.py`, `underwater.py`, `people.py`). No CC0 library has
+  realistic farm animals, so cows, sheep, pigs and hens are built from overlapping primitives
+  fused into one smooth surface by a voxel remesh, then coated by region. People are built on
+  Blender Studio's CC0 human base meshes (`bs:human-base-meshes`), posed with an automatic rig.
 
 ### What the checks enforce
 
@@ -268,7 +269,7 @@ busiest scene, about 120 objects); the **Style frames**
 workflow (`style-frames.yml`, run by hand) renders them and opens a pull request with them for
 review.
 The style frames are in [`docs/images/style-frames/`](../images/style-frames/): Park, City
-Street, Beach and Farm.
+Street, Beach, Farm and Underwater.
 
 ## Themes
 
@@ -291,4 +292,13 @@ the scene, the ground clutter, the skies, the ground and the path.
   and hens, round, stacked and silage bales, tractors, wheelbarrows, troughs, milk churns,
   fences, pumpkins, feed sacks, drums, tyres and farmers, and barns, a farmhouse, silos and
   trees round the yard.
-- **Underwater** still uses the Park's models on its own ground until its issue builds it.
+- **Underwater** (`underwater.ts`): a sandy seabed strewn with rubble, shells and sea grass, with
+  brain and branching corals, sea fans, tube sponges, anemones, giant clams, starfish and fish,
+  a wreck's cannon, anchor, chests, barrels, crates and pottery, a brass diving helmet, bronze
+  statues (an underwater sculpture garden), beacon lamps and divers in wetsuits, masks, fins and
+  air tanks. Kelp and reefs ring the scene. The water (`render/blender/underwater.py`, PRD 0003
+  AD4) has depth haze (a scattering, absorbing volume from the seabed up to the surface, denser
+  in busier scenes), caustics (a sheet under the surface that only shadow rays see, so the sun
+  throws a web of light over the seabed and shafts through the water) and suspended particles
+  in front of both cameras. Its evening scenes are deep blue, with the beacons lit. There is no
+  still water to reflect in, so the theme has no reflection differences (`excludedKinds`).

@@ -1,4 +1,11 @@
-import type { DetailPart, MaterialPreset, ThemeId, TierId, Vec3 } from '../types.ts';
+import type {
+  DetailPart,
+  DifferenceKind,
+  MaterialPreset,
+  ThemeId,
+  TierId,
+  Vec3,
+} from '../types.ts';
 
 /** One kind of object a theme's scenes are built from (models live in render/assets). */
 export interface KindDef {
@@ -45,6 +52,14 @@ export interface KindDef {
   faceCentre?: boolean;
   /** A procedurally modelled person. */
   person?: 'adult' | 'child';
+  /**
+   * How much of its bounding box its silhouette fills (default 1). Open and slender things (a sea
+   * fan's lattice, an anchor, a fish above the sand) look smaller than their box, so the planner
+   * scales their estimated size by this before checking a difference is big enough (#27).
+   */
+  fill?: number;
+  /** The person is a diver in a wetsuit, with a mask, fins and an air tank (Underwater). */
+  diver?: boolean;
 }
 
 /** A theme's object set and environment (PRD 0003 §4.1). */
@@ -75,6 +90,27 @@ export interface ThemeCatalogue {
   clutterDensity?: number;
   /** The sea beyond the back of the scene, with this damp sand at the water's edge. */
   sea?: { sand: string };
+  /**
+   * The scene is underwater (PRD 0003 AD4): water haze from `haze[0]` in the plainest scenes to
+   * `haze[1]` in the busiest (extinction per metre), the surface `surface` metres up.
+   */
+  underwater?: { haze: [number, number]; surface: [number, number] };
+  /**
+   * Planned colour and material changes are this many times larger than elsewhere (default 1):
+   * underwater, the water's haze and colour flatten brightness changes (LI7).
+   */
+  luminanceMargin?: number;
+  /**
+   * A further multiple for colour and material changes on metal finishes (default 1): underwater,
+   * metal mirrors the dark water around it, so a repaint or a swap from one metal to another
+   * barely changes its brightness on screen (LI7).
+   */
+  metalMargin?: number;
+  /**
+   * Difference kinds the theme can't show (DR4): underwater there is no still water to reflect
+   * in, so no reflection differences.
+   */
+  excludedKinds?: readonly DifferenceKind[];
 }
 
 /** Size of each detail part, metres (used to check a detail is big enough to see). */
@@ -89,4 +125,7 @@ export const PART_SIZE: Record<DetailPart, number> = {
   bird: 0.22,
   book: 0.24,
   ball: 0.22,
+  fish: 0.3,
+  starfish: 0.22,
+  torch: 0.28,
 };

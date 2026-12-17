@@ -25,6 +25,19 @@ TINT_ONLY = {
     "proc:surfboard": ("board",),
     "proc:beachball": ("ball",),
     "proc:building": ("wall",),
+    "proc:brain-coral": ("coral",),
+    "proc:branch-coral": ("coral",),
+    "proc:sea-fan": ("coral",),
+    "proc:tube-sponge": ("sponge",),
+    "proc:anemone": ("tentacle",),
+    "proc:giant-clam": ("mantle",),
+    "proc:starfish": ("starfish",),
+    "proc:fish": ("body",),
+    "proc:kelp": ("blade",),
+    "proc:sea-grass": ("blade",),
+    "proc:anchor": ("iron",),
+    "proc:diving-helmet": ("brass",),
+    "proc:beacon": ("housing",),
     "proc:cow": ("coat",),
     "proc:sheep": ("coat",),
     "proc:pig": ("coat",),
@@ -282,6 +295,22 @@ def cloth(name, color, kind="cotton"):
         nt.links.new(both.outputs[0], amount.inputs[0])
         nt.links.new(amount.outputs[0], mix.inputs[0])
         nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+    return mat
+
+
+def neoprene(name, color):
+    """Wetsuit neoprene: a soft, slightly glossy rubber with a fine knit face."""
+    mat = simple(name, color, roughness=0.5, sheen=0.25, coat=0.12)
+    nt = mat.node_tree
+    coord = nt.nodes.new("ShaderNodeTexCoord")
+    noise = nt.nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 500
+    nt.links.new(coord.outputs["Object"], noise.inputs["Vector"])
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.08
+    bump.inputs["Distance"].default_value = 0.001
+    nt.links.new(noise.outputs["Fac"], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], principled(mat).inputs["Normal"])
     return mat
 
 
