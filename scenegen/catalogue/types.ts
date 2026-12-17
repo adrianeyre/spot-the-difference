@@ -66,6 +66,11 @@ export interface ThemeCatalogue {
   path: string | null;
   /** How wide the path is, metres, from the quietest to the busiest scenes (default 1.6–3). */
   pathWidth?: [number, number];
+  /**
+   * How dense the far ring of backdrop trees is (default 1). Above 1, a deeper band of bigger
+   * trees stands beyond it, so the horizon is a continuous tree line, not bare ground.
+   */
+  treeLine?: number;
   /** Clutter relative to the Park's (default 1): a street has less on the ground than a lawn. */
   clutterDensity?: number;
   /** The sea beyond the back of the scene, with this damp sand at the water's edge. */

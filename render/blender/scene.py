@@ -169,6 +169,7 @@ class Builder:
             self.person_cache[key] = people.person(
                 f"person-{o['id']}", p, self.material_cache[top_key], seed,
                 self.asset_file("bs:human-base-meshes"),
+                summer=self.desc.get("theme") == "beach",
             )
         tpl, anchors = self.person_cache[key]
         return tpl.copy(), anchors

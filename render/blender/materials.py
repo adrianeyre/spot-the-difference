@@ -11,7 +11,9 @@ import bpy
 TINT_ONLY = {
     "ph:island_tree_02": ("leaves",),
     "ph:tree_small_02": ("leaves",),
-    "ph:CoffeeCart_01": ("cart",),
+    # The cart's body only: "cart" alone would also match its coffee machine and mugs
+    # (CoffeeCart_01_props, CoffeeCart_01_mugs), tinting the whole thing.
+    "ph:CoffeeCart_01": ("_cart",),
     "ph:wooden_picnic_table": ("table",),
     "ph:standing_chalkboard_01": ("frame",),
     "ph:potted_plant_01": ("pot",),
@@ -121,7 +123,7 @@ def restyle(mat, asset, color=None, preset=None, pattern=None, accent="#f2f0ea")
             nt.links.new(mul.outputs[2], flat.inputs[7])
             tinted = flat.outputs[2]
         if pattern and pattern != "plain":
-            tinted = _pattern(nt, tinted, pattern, accent)
+            tinted = _pattern(nt, tinted, pattern, _contrast(accent, target), asset)
         nt.links.new(tinted, bsdf.inputs["Base Color"])
     if spec:
         _unlink(nt, bsdf.inputs["Metallic"])
@@ -141,14 +143,33 @@ def _unlink(nt, socket):
             nt.links.remove(l)
 
 
-def _pattern(nt, base_socket, pattern, accent):
+def _luminance(h):
+    r, g, b, _ = hex_rgba(h)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def _contrast(accent, base):
+    """The accent, or a dark one when the base is as light as it (a cream top's stripes)."""
+    if base and abs(_luminance(accent) - _luminance(base)) < 0.25:
+        return "#1f2a44" if _luminance(base) > 0.18 else "#f2f0ea"
+    return accent
+
+
+# How stripes lie on an asset (direction, bands per object unit). They run up upright things;
+# a flat blanket has no height, so its stripes run across it. On clothing (people are built in
+# metres) they are fine enough that a top shows several.
+STRIPES = {"proc:blanket": ("X", 2.6), "proc:person": ("Z", 9.0)}
+
+
+def _pattern(nt, base_socket, pattern, accent, asset=None):
     """Mixes an accent colour over `base_socket` in stripes, checks or spots (object space)."""
     coord = nt.nodes.new("ShaderNodeTexCoord")
     if pattern == "stripes":
+        direction, scale = STRIPES.get(asset, ("Z", 2.2))
         tex = nt.nodes.new("ShaderNodeTexWave")
         tex.wave_type = "BANDS"
-        tex.bands_direction = "Z"
-        tex.inputs["Scale"].default_value = 2.2
+        tex.bands_direction = direction
+        tex.inputs["Scale"].default_value = scale
         tex.inputs["Distortion"].default_value = 0
         nt.links.new(coord.outputs["Object"], tex.inputs["Vector"])
         ramp = nt.nodes.new("ShaderNodeMath")
@@ -226,7 +247,8 @@ def cloth(name, color, kind="cotton"):
     wave = nt.nodes.new("ShaderNodeTexWave")
     wave.wave_type = "BANDS"
     wave.bands_direction = "DIAGONAL"
-    wave.inputs["Scale"].default_value = spec["scale"] / 20
+    # Fine enough to read as cloth, never as stripes, at any distance a person is seen from.
+    wave.inputs["Scale"].default_value = spec["scale"] / 3
     nt.links.new(coord.outputs["Object"], wave.inputs["Vector"])
     noise = nt.nodes.new("ShaderNodeTexNoise")
     noise.inputs["Scale"].default_value = spec["scale"]
@@ -273,10 +295,14 @@ def glow(mat, strength):
     return out
 
 
-# Ground textures recoloured for their theme (asset id → hex): Poly Haven's leafy grass is
-# a dry, leaf-strewn ground, and its sparse grass mostly dark earth; a park lawn and a farm's
-# pasture are green. A darker texture takes a brightness gain with its tint: (hex, gain).
-GROUND_TINT = {"ph:leafy_grass": "#5a8a3c", "ph:sparse_grass": ("#6f9238", 5.5)}
+# Ground textures recoloured for their theme (asset id → (lush, dry) hex, with an optional
+# brightness gain for a darker texture): Poly Haven's leafy grass is a dry, leaf-strewn ground,
+# and its sparse grass mostly dark earth; a park lawn and a farm's pasture are green, lusher in
+# some patches and drier, yellower in others.
+GROUND_TINT = {
+    "ph:leafy_grass": ("#5a8a3c", "#8a9244"),
+    "ph:sparse_grass": ("#6f9238", "#8a9244", 5.5),
+}
 
 
 def textured_ground(name, folder, tile=2.5, variation=True, tint=None):
@@ -327,17 +353,34 @@ def textured_ground(name, folder, tile=2.5, variation=True, tint=None):
         nt.links.new(shade.outputs[0], mul.inputs[7])
         color = mul.outputs[2]
     if tint:
+        lush, dry, *rest = tint if isinstance(tint, tuple) else (tint, tint)
+        k = 3.2 * (rest[0] if rest else 1.0)
         bw = nt.nodes.new("ShaderNodeRGBToBW")
-        nt.links.new(diff.outputs["Color"], bw.inputs["Color"])
+        nt.links.new(color, bw.inputs["Color"])
+        # Between the lush and the dry colour by slow, irregular patches (worn and sunlit
+        # ground), so the lawn isn't one flat green.
+        patches = nt.nodes.new("ShaderNodeTexNoise")
+        patches.inputs["Scale"].default_value = 0.035
+        patches.inputs["Detail"].default_value = 4
+        patches.inputs["Roughness"].default_value = 0.6
+        nt.links.new(coord.outputs["Position"], patches.inputs["Vector"])
+        ramp = nt.nodes.new("ShaderNodeMapRange")
+        ramp.inputs["From Min"].default_value = 0.42
+        ramp.inputs["From Max"].default_value = 0.68
+        nt.links.new(patches.outputs["Fac"], ramp.inputs["Value"])
+        hue = nt.nodes.new("ShaderNodeMix")
+        hue.data_type = "RGBA"
+        nt.links.new(ramp.outputs["Result"], hue.inputs[0])
+        r, g, b, _ = hex_rgba(lush)
+        hue.inputs[6].default_value = (r * k, g * k, b * k, 1)
+        r, g, b, _ = hex_rgba(dry)
+        hue.inputs[7].default_value = (r * k, g * k, b * k, 1)
         tinted = nt.nodes.new("ShaderNodeMix")
         tinted.data_type = "RGBA"
         tinted.blend_type = "MULTIPLY"
         tinted.inputs[0].default_value = 1
         nt.links.new(bw.outputs["Val"], tinted.inputs[6])
-        tint, gain = tint if isinstance(tint, tuple) else (tint, 1.0)
-        r, g, b, _ = hex_rgba(tint)
-        k = 3.2 * gain
-        tinted.inputs[7].default_value = (r * k, g * k, b * k, 1)
+        nt.links.new(hue.outputs[2], tinted.inputs[7])
         blend = nt.nodes.new("ShaderNodeMix")
         blend.data_type = "RGBA"
         blend.inputs[0].default_value = 0.8
