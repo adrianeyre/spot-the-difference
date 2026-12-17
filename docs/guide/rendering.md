@@ -59,7 +59,7 @@ A level is valid when, measured from its renders:
 | `pnpm render:publish <version>` | Pack `public/renders/` as a render store version and pin it |
 | `pnpm render:fetch` | Fetch the pinned render store version into `public/renders/`, checking every file |
 | `pnpm render:style-frames --theme park` | Render a theme's style frames and copy them, with a page, to `docs/images/style-frames/<theme>/` |
-| `pnpm site-check` | After a build: no model, scene or sky files in `dist/`, and the site under 1 GB (projected to all 400 levels while only some are rendered) |
+| `pnpm site-check` | After a build: no model, scene or sky files in `dist/`, and the site under 1 GB: as built, projected to all 400 levels from the rendered ones' average, and at worst (all 800 images in both formats at the 250 KB cap, about 430 MB) |
 
 Rendering needs [Blender](https://www.blender.org/download/) 5.3 (`$BLENDER`, the macOS app or
 `blender` on the `PATH`). On a Mac with Apple silicon it renders on the GPU (Metal); set
@@ -185,23 +185,72 @@ nothing; it is checked again next time.
 
 Rendered levels are not kept in git. Each full render is published as a GitHub release,
 `renders-<version>`, holding `renders.tar.gz` and `renders-manifest.json` (every file with its
-size and SHA-256). `render/render-version.json` pins the version the site uses; the deploy
-fetches exactly that version and checks every file, so the same commit always deploys the same
-images.
+size and SHA-256). `render/render-version.json` pins the version the site uses, with the hash of
+its manifest; the deploy fetches exactly that version and checks every file, so the same commit
+always deploys the same images.
+
+Each level in the store records its render key: a hash of its scene description (which covers
+its recorded attempt, but not `GENERATOR_VERSION` or the fingerprint), the SHA-256 of every asset it uses, the
+renderer's Python code and the quality. A render starts from the pinned store and re-renders
+only levels whose key changed; the rest are reused as they are.
+
+To publish a render made locally (on a GPU, say) instead of by the workflow:
+
+```sh
+pnpm render:fetch                       # start from the pinned version
+pnpm render:levels --theme park         # re-renders only what changed
+pnpm render:publish 20261216-local1     # packs into render/out/publish/ and pins the version
+gh release create renders-20261216-local1 render/out/publish/* --prerelease \
+  --title "Level renders 20261216-local1"
+```
+
+then commit `render/render-version.json`, `scenegen/attempts.json` and `scenegen/snapshot.json`.
 
 ## Workflows
 
-- **Render levels** (`.github/workflows/render.yml`, run by hand): starts from the pinned store,
-  re-renders only what changed (per theme and mode, in parallel), validates everything,
-  publishes a new store version and opens a pull request pinning it. Inputs: the `themes`, the
-  `quality`, `levels` (only these ids, for a quick run), `private-store` (off renders as a fork
-  would) and `publish`. Publishing refuses a store holding anything but images and JSON, and
-  runs the site check first. GitHub's hosted runners render on the CPU, at several minutes a
-  level; give the `runner` input a self-hosted GPU runner's label for full renders, or render
-  locally on a GPU and publish with `pnpm render:publish`.
+- **Render levels** (`.github/workflows/render.yml`, run by hand, from any branch): starts from
+  the pinned store, re-renders only what changed, validates everything, publishes a new store
+  version and pins it on a `renders/<version>` branch, with a pull request into the branch it
+  ran from. Inputs: the `themes`, the `quality`, `levels` (only these ids, for a quick run),
+  `runner`, `shards`, `recompose`, `allow-failures`, `private-store` (off renders as a fork
+  would) and `publish`. Each theme and mode is split into `shards` jobs side by side (10 by default), and
+  a level whose composition fails validation is recomposed up to `recompose` times (30 by
+  default: an Extremely Hard level can need over a dozen). A level that still isn't valid fails
+  the run, and nothing is published, unless `allow-failures` is on: then the valid levels are
+  published, the run's summary lists the ones left out, and the game plays those as before. A
+  level that fails is always taken out of the store, never published with images of an earlier
+  scene. Publishing refuses a store holding anything but images and JSON, and runs the site
+  check first.
+  - **Runners.** GitHub's hosted runners render on the CPU: about two minutes a level at low
+    quality and about 15 at full quality. At full quality each composition is first rendered
+    at low quality and checked, so one that fails is recomposed for about three minutes
+    rather than a full render (Park's first run: 4 levels a job, about 80 minutes, a Hard
+    level recomposed three times among them). Sharding keeps each job well inside the hosted runners' 6-hour limit, so
+    no self-hosted runner is needed; raise `shards` if a job comes close. A self-hosted GPU
+    runner (give its label as `runner`, with `shards: 1`) or a local GPU render published by
+    hand (above) is much faster when one is to hand.
+  - **The pull request.** The pin (`render/render-version.json` and the recomposed levels'
+    records) is always kept as the run's `render-pin` artifact. GitHub only lets the workflow
+    open the pull request when the repository allows Actions to create pull requests (Settings
+    → Actions → General); otherwise the run's summary links to open it. Run from a branch that
+    changes workflow files, the pin branch can't be pushed at all (the workflow's token can't
+    touch workflows): commit the `render-pin` artifact's files instead. A pull request the
+    workflow opens doesn't start CI (GitHub's rule for its token): close and reopen it to run
+    the checks.
+  - **Merging the shards.** Each job uploads its theme and mode's store folder and records;
+    the publish job takes from each only the levels it rendered or reused, leaves out any that
+    failed, and takes only the records each job changed (`scripts/render/merge-shards.mjs`).
+  - **Recomposed levels.** A level recomposed during the render has its attempt recorded in
+    `scenegen/attempts.json` and `scenegen/snapshot.json` on the pin branch. Merge the pin pull
+    request before the next render, so that render starts from the same compositions and reuses
+    them.
 - **CI** (`ci.yml`): every pull request renders the fixed sample of ten levels in
   `scenegen/sample.ts` (all five themes, all tiers, both modes) at low quality (half
-  resolution, few samples) in two parallel jobs and validates them, and runs the site check.
+  resolution, few samples) in five parallel jobs of two levels and validates them. Every sample
+  level's valid composition is recorded in `scenegen/attempts.json`, so it renders first time
+  (each job takes about ten minutes). The **Deploy build with the pinned renders** job does what
+  the deploy does with realistic levels on, short of deploying: it fetches the pinned version,
+  checks every file, builds with the flag on and runs the site check.
 - **Deploy** (`deploy.yml`): with the `REALISTIC_LEVELS` repository variable set to `1`, fetches
   the pinned render store and builds with the flag on. Otherwise nothing changes.
 

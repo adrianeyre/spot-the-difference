@@ -7,19 +7,52 @@ inputs:
 runs:
   using: composite
   steps:
-    - uses: actions/cache@v6
+    # Restore and save as separate steps: actions/cache only saves when the whole job succeeds,
+    # so a job that failed later (a render problem, a timeout) never cached Blender, and every
+    # run downloaded it again.
+    - uses: actions/cache/restore@v6
       id: cache
       with:
         path: ~/blender
         key: blender-${{ runner.os }}-${{ inputs.version }}
+    # download.blender.org sometimes answers runners with 403s, so try it a few times and then
+    # its official mirrors, and check the archive against the release's published sha256.
     - name: Download Blender
       if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
       run: |
         v='${{ inputs.version }}'
+        file="blender-${v}-linux-x64.tar.xz"
+        hosts=(
+          "https://download.blender.org/release"
+          "https://mirrors.ocf.berkeley.edu/blender/release"
+          "https://ftp.nluug.nl/pub/graphics/blender/release"
+          "https://mirror.clarkson.edu/blender/release"
+        )
+        get() { curl -fsSL --retry 3 --retry-delay 5 --retry-all-errors -o "$2" "$1"; }
+        ok=''
+        for host in "${hosts[@]}"; do
+          base="$host/Blender${v%.*}"
+          if get "$base/$file" "/tmp/$file" && get "$base/blender-${v}.sha256" /tmp/blender.sha256; then
+            if (cd /tmp && grep " $file\$" blender.sha256 | sha256sum -c --quiet -); then
+              ok="$host"
+              break
+            fi
+            echo "::warning::$host: $file failed its sha256 check"
+          else
+            echo "::warning::$host: download failed"
+          fi
+        done
+        [ -n "$ok" ] || { echo "::error::Could not download Blender $v from any mirror"; exit 1; }
+        echo "Downloaded Blender $v from $ok"
         mkdir -p ~/blender
-        curl -fsSL "https://download.blender.org/release/Blender${v%.*}/blender-${v}-linux-x64.tar.xz" \
-          | tar -xJ -C ~/blender --strip-components=1
+        tar -xJf "/tmp/$file" -C ~/blender --strip-components=1
+        rm -f "/tmp/$file" /tmp/blender.sha256
+    - uses: actions/cache/save@v6
+      if: steps.cache.outputs.cache-hit != 'true'
+      with:
+        path: ~/blender
+        key: blender-${{ runner.os }}-${{ inputs.version }}
     # Blender's own libraries need a few system ones the runner image lacks. Only Ubuntu's own
     # archive is needed: a third-party source on the runner image that is down (it has returned
     # 403s) must not fail the job.
