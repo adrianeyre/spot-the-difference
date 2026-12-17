@@ -1,3 +1,24 @@
+## [1.11.0](https://github.com/adrianeyre/spot-the-difference/compare/v1.10.0...v1.11.0) (2026-12-17)
+
+### Features
+
+* Beach style frames, summer clothing, Blender retries ([1fef2ba](https://github.com/adrianeyre/spot-the-difference/commit/1fef2ba19cedabd6a7e4db3fd3a3c9d9738cab6d)), references [#32](https://github.com/adrianeyre/spot-the-difference/issues/32)
+
+### Bug Fixes
+
+* rebuild the scene snapshot for GENERATOR_VERSION 3 ([e419439](https://github.com/adrianeyre/spot-the-difference/commit/e41943908aa5c08fef520d24d21a6f3b5e22196d))
+
+## [1.10.0](https://github.com/adrianeyre/spot-the-difference/compare/v1.9.0...v1.10.0) (2026-12-17)
+
+### Features
+
+* Park polish, realistic people and refreshed style frames ([74e836a](https://github.com/adrianeyre/spot-the-difference/commit/74e836aeceba821a2bc32bc4d89f57d00b828bca)), references [#30](https://github.com/adrianeyre/spot-the-difference/issues/30)
+
+### Bug Fixes
+
+* **render:** count changes the eye sees in dark areas ([001024f](https://github.com/adrianeyre/spot-the-difference/commit/001024ff1c6c276fb9d3909dbb3ad9faa85ce915)), references [#30](https://github.com/adrianeyre/spot-the-difference/issues/30)
+* **render:** stripes that show on blankets and clothing ([85a4371](https://github.com/adrianeyre/spot-the-difference/commit/85a4371241536580c799d996b20f6e61f195f82c)), references [#30](https://github.com/adrianeyre/spot-the-difference/issues/30)
+
 ## [1.9.0](https://github.com/adrianeyre/spot-the-difference/compare/v1.8.0...v1.9.0) (2026-12-17)
 
 ### Features

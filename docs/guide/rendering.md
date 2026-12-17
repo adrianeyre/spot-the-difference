@@ -43,9 +43,9 @@ A level is valid when, measured from its renders:
   smallest board, and no two hit areas overlap in either view (L8, L10, LI3);
 - every colour, material and light difference changes relative luminance by at least 0.08
   (L7, LI7), and every shadow, reflection, light and texture (pattern) change shows in the
-  pixels: at least 120 measured pixels change by about 6 of 255 display levels. That is judged
-  on display (sRGB-encoded) values, as a player sees them, because a reflection gone from a
-  dark puddle barely moves linear luminance;
+  pixels: at least 120 measured pixels change, in linear luminance or in perceived lightness
+  (a reflection gone from a dark puddle barely moves linear luminance, though anyone can see
+  it);
 - nothing else differs between the two images (V6);
 - each image is 1600×1200 and at most 250 KB, and each placeholder at most 20 KB (LI2).
 
@@ -65,7 +65,9 @@ A level is valid when, measured from its renders:
 
 Rendering needs [Blender](https://www.blender.org/download/) 5.3 (`$BLENDER`, the macOS app or
 `blender` on the `PATH`). On a Mac with Apple silicon it renders on the GPU (Metal); set
-`RENDER_CPU=1` to force the CPU, as CI does.
+`RENDER_CPU=1` to force the CPU, as CI does. A Blender run that dies (the GPU out of memory, or
+killed by a signal, as happens when several renders share one machine) is retried in place, up
+to `BLENDER_TRIES` times in all (default 3), so the level's recompose sequence carries on.
 
 To try rendered levels locally:
 
@@ -257,12 +259,13 @@ then commit `render/render-version.json`, `scenegen/attempts.json` and `scenegen
 
 Before a theme is mass-rendered, one Easy and one Extremely Hard level are rendered in both
 modes at full quality, including an overhead view, and the product owner approves them on the
-theme's issue (AD3). `pnpm render:style-frames --theme <theme>` picks the theme's first level
-and its first Extremely Hard level with an overhead Perspective view; the **Style frames**
+theme's issue (AD3). `pnpm render:style-frames --theme <theme>` picks the theme's first level,
+its first Extremely Hard level with an overhead Perspective view, and its last level (the
+busiest scene, about 120 objects); the **Style frames**
 workflow (`style-frames.yml`, run by hand) renders them and opens a pull request with them for
 review.
-The style frames are in [`docs/images/style-frames/`](../images/style-frames/): Park, City
-Street and Beach.
+The style frames are in [`docs/images/style-frames/`](../images/style-frames/): Park and
+Beach so far.
 
 ## Themes
 
@@ -271,12 +274,15 @@ Each theme's catalogue is in `scenegen/catalogue/`: the kinds of object that car
 the scene, the ground clutter, the skies, the ground and the path.
 
 - **Park** (`park.ts`): a lawn with a gravel path, benches, picnic tables, lamps, trees,
-  statues, a coffee cart, blankets and people.
+  statues, a coffee cart, blankets and people. The lawn shifts between lush and drier, yellower
+  patches (`GROUND_TINT` in `materials.py`), and `treeLine: 2` closes the horizon with a dense
+  tree line and a deeper band of bigger trees beyond it.
 - **City Street** (`city.ts`): a paved square crossed by a road, with street furniture, café
   tables, cabinets, hydrants, bins, planters, shop clutter, covered cars and people, and
   procedural buildings round it that face the square.
 - **Beach** (`beach.ts`): sand running down to the sea (`sea` in the catalogue: damp sand,
   surf, open water beyond the scene, never anything standing in it), with beach umbrellas,
-  deckchairs, towels, sandcastles, surfboards, lanterns, rocks, driftwood and people.
+  deckchairs, towels, sandcastles, surfboards, lanterns, rocks, driftwood and people dressed
+  for summer (short sleeves or none, shorts or a knee-length skirt).
 - **Farm** and **Underwater** still use the Park's models on their own ground until their
   issues build them.

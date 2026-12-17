@@ -305,14 +305,9 @@ def measure(builder, desc, tmp):
     return result, ids
 
 
-# The smallest visible change in a pixel, in display values (about 6 of 255 levels).
-PIXEL_CHANGE = 0.025
-
-
-def encoded(lum):
-    """Relative luminance encoded as the display shows it (the sRGB transfer curve)."""
-    lum = np.clip(lum, 0.0, 1.0)
-    return np.where(lum <= 0.0031308, lum * 12.92, 1.055 * lum ** (1 / 2.4) - 0.055)
+# A visible change in perceived lightness (cube root of luminance, as CIE L*, 0–1): well above
+# the render noise (99% of unchanged pixels differ by under 0.025 at either quality).
+PERCEIVED_CHANGE = 0.05
 
 
 def smooth(img):
@@ -329,11 +324,12 @@ def beauty_masks(desc, result, images):
             obj = v["objectMask"]
             mask = obj.copy()
             if d["change"]["op"] in ("shadow", "reflection", "light", "texture"):
-                # A 3 × 3 box blur, then a threshold: what really changed, not render noise.
-                # Judged on display (sRGB-encoded) values, as a player sees them: a reflection
-                # gone from a dark puddle or a soft shadow on grey paving is plain to see but
-                # moves linear luminance very little.
-                changed = smooth(np.abs(encoded(a) - encoded(b))) > PIXEL_CHANGE
+                # A 3 × 3 box blur, then a threshold: what really changed, not render noise. In
+                # linear luminance, and in perceived lightness too: a reflection going from a
+                # dark puddle changes linear luminance by under 0.02, though anyone can see it.
+                changed = (smooth(np.abs(a - b)) > 0.02) | (
+                    smooth(np.abs(np.cbrt(a) - np.cbrt(b))) > PERCEIVED_CHANGE
+                )
                 bx = bounds(obj)
                 if bx:
                     near = np.zeros((H, W), bool)

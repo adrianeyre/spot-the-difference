@@ -300,4 +300,5 @@ export const park: ThemeCatalogue = {
   duskSkies: ['ph:qwantani_dusk_2_puresky'],
   ground: 'ph:leafy_grass',
   path: 'ph:gravel_floor',
+  treeLine: 2,
 };
