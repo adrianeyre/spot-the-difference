@@ -19,9 +19,8 @@ import people
 import procedural as P
 import underwater as U
 
-PROPS = {**P.PROPS, **U.PROPS}
 
-PROPS = {**P.PROPS, **farm.PROPS}
+PROPS = {**P.PROPS, **farm.PROPS, **U.PROPS}
 
 PART_INDEX_BASE = 10000
 PART_ORDER = [
