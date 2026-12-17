@@ -109,7 +109,7 @@ def restyle(mat, asset, color=None, preset=None, pattern=None, accent="#f2f0ea")
             nt.links.new(mul.outputs[2], flat.inputs[7])
             tinted = flat.outputs[2]
         if pattern and pattern != "plain":
-            tinted = _pattern(nt, tinted, pattern, accent)
+            tinted = _pattern(nt, tinted, pattern, _contrast(accent, target), asset)
         nt.links.new(tinted, bsdf.inputs["Base Color"])
     if spec:
         _unlink(nt, bsdf.inputs["Metallic"])
@@ -129,14 +129,33 @@ def _unlink(nt, socket):
             nt.links.remove(l)
 
 
-def _pattern(nt, base_socket, pattern, accent):
+def _luminance(h):
+    r, g, b, _ = hex_rgba(h)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def _contrast(accent, base):
+    """The accent, or a dark one when the base is as light as it (a cream top's stripes)."""
+    if base and abs(_luminance(accent) - _luminance(base)) < 0.25:
+        return "#1f2a44" if _luminance(base) > 0.18 else "#f2f0ea"
+    return accent
+
+
+# How stripes lie on an asset (direction, bands per object unit). They run up upright things;
+# a flat blanket has no height, so its stripes run across it. On clothing (people are built in
+# metres) they are fine enough that a top shows several.
+STRIPES = {"proc:blanket": ("X", 2.6), "proc:person": ("Z", 9.0)}
+
+
+def _pattern(nt, base_socket, pattern, accent, asset=None):
     """Mixes an accent colour over `base_socket` in stripes, checks or spots (object space)."""
     coord = nt.nodes.new("ShaderNodeTexCoord")
     if pattern == "stripes":
+        direction, scale = STRIPES.get(asset, ("Z", 2.2))
         tex = nt.nodes.new("ShaderNodeTexWave")
         tex.wave_type = "BANDS"
-        tex.bands_direction = "Z"
-        tex.inputs["Scale"].default_value = 2.2
+        tex.bands_direction = direction
+        tex.inputs["Scale"].default_value = scale
         tex.inputs["Distortion"].default_value = 0
         nt.links.new(coord.outputs["Object"], tex.inputs["Vector"])
         ramp = nt.nodes.new("ShaderNodeMath")
