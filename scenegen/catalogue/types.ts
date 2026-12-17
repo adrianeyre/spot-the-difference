@@ -96,6 +96,12 @@ export interface ThemeCatalogue {
    */
   luminanceMargin?: number;
   /**
+   * A further multiple for colour and material changes on metal finishes (default 1): underwater,
+   * metal mirrors the dark water around it, so a repaint or a swap from one metal to another
+   * barely changes its brightness on screen (LI7).
+   */
+  metalMargin?: number;
+  /**
    * Difference kinds the theme can't show (DR4): underwater there is no still water to reflect
    * in, so no reflection differences.
    */

@@ -501,9 +501,18 @@ function materialOptions(
     (m) =>
       m !== from &&
       luminanceShift(albedoOf(from, color), albedoOf(m, color)) >=
-        MIN_LUMINANCE_DELTA * LUMINANCE_MARGIN * (cat?.luminanceMargin ?? 1),
+        MIN_LUMINANCE_DELTA *
+          LUMINANCE_MARGIN *
+          (cat?.luminanceMargin ?? 1) *
+          (METALS.has(from) && METALS.has(m) ? (cat?.metalMargin ?? 1) : 1),
   );
 }
+
+/** Finishes that mirror their surroundings (render/blender/materials.py PRESETS metallic). */
+const METALS = new Set<MaterialPreset>(['painted-metal', 'brushed-metal', 'bronze']);
+/** The extra margin a colour change on this object needs (ThemeCatalogue.metalMargin). */
+const metalMarginOf = (o: SceneObject, cat: ThemeCatalogue) =>
+  o.material && METALS.has(o.material) ? (cat.metalMargin ?? 1) : 1;
 
 /** Whether an object's colour shows: its finish doesn't bring a colour of its own. */
 const showsColour = (o: SceneObject) => !o.material || MATERIAL_ALBEDO[o.material] === null;
@@ -692,7 +701,9 @@ function tryDifference(plan: Plan, kind: DifferenceKind, rng: Rng): DifferenceSp
           const options = def.colours.filter(
             (c) =>
               luminanceShift(from, c) >=
-              (LARGE_LUMINANCE_DELTA + 0.08 + 0.05 * strength) * (plan.cat.luminanceMargin ?? 1),
+              (LARGE_LUMINANCE_DELTA + 0.08 + 0.05 * strength) *
+                (plan.cat.luminanceMargin ?? 1) *
+                metalMarginOf(o, plan.cat),
           );
           to = options.length ? rng.pick(options) : null;
         } else {
@@ -700,7 +711,8 @@ function tryDifference(plan: Plan, kind: DifferenceKind, rng: Rng): DifferenceSp
           to = shade(
             from,
             (MIN_LUMINANCE_DELTA * SMALL_COLOUR_MARGIN + 0.06 * strength) *
-              (plan.cat.luminanceMargin ?? 1),
+              (plan.cat.luminanceMargin ?? 1) *
+              metalMarginOf(o, plan.cat),
           );
         }
         if (to) change = { op: 'colour', from, to };

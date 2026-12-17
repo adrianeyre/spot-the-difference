@@ -527,5 +527,6 @@ export const underwater: ThemeCatalogue = {
   clutterDensity: 1.1,
   underwater: { haze: [0.012, 0.022], surface: [9, 14] },
   luminanceMargin: 1.5,
+  metalMargin: 2,
   excludedKinds: ['reflection'],
 };

@@ -281,6 +281,19 @@ describe('Underwater (issue #34)', () => {
     }
   });
 
+  it('never swaps one metal finish for another: both mirror the dark water alike (LI7)', () => {
+    const metals = ['painted-metal', 'brushed-metal', 'bronze'];
+    let material = 0;
+    for (const s of underwater) {
+      for (const d of s.differences) {
+        if (d.change.op !== 'material') continue;
+        material++;
+        expect(metals.includes(d.change.from) && metals.includes(d.change.to), s.id).toBe(false);
+      }
+    }
+    expect(material).toBeGreaterThan(10);
+  });
+
   it('its people are divers in wetsuits, with fins and a tank (AD2, AD4)', () => {
     const people = underwater.flatMap((s) => [...s.objects, ...s.altered]).filter((o) => o.person);
     expect(people.length).toBeGreaterThan(50);
