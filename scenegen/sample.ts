@@ -12,7 +12,7 @@ export const SAMPLE_LEVELS = [
   'classic-152',
   'perspective-158',
   'classic-196',
-  'perspective-200',
+  'perspective-186',
 ] as const;
 
 export function sampleLevelIds(): string[] {
