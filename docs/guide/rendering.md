@@ -43,7 +43,9 @@ A level is valid when, measured from its renders:
   smallest board, and no two hit areas overlap in either view (L8, L10, LI3);
 - every colour, material and light difference changes relative luminance by at least 0.08
   (L7, LI7), and every shadow, reflection, light and texture (pattern) change shows in the
-  pixels;
+  pixels: at least 120 measured pixels change, in linear luminance or in perceived lightness
+  (a reflection gone from a dark puddle barely moves linear luminance, though anyone can see
+  it);
 - nothing else differs between the two images (V6);
 - each image is 1600×1200 and at most 250 KB, and each placeholder at most 20 KB (LI2).
 

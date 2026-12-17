@@ -306,6 +306,9 @@ def person(name, p, top_material, seed, bodies_path, summer=False):
                 if 1e-4 < d.length < r:
                     v.co = Vector((c.x, c.y, v.co.z)) + d.normalized() * (d.length + (r - d.length) * 0.85)
                 break
+    # The body itself (never the arms that hang beside the hips), for fitting a skirt; read
+    # while vertex indices still match the base mesh (before the hem cut adds vertices).
+    body_pts = np.array([v.co[:] for v in bm.verts if dom[v.index].startswith(("pelvis", "spine", "thigh"))])
     # The top's hem is a clean level line round the hips, not the mesh's jagged region edge:
     # the torso is cut there and coloured by side (face layers survive the cut).
     body_bones = ("pelvis", "spine", "chest")
@@ -374,20 +377,42 @@ def person(name, p, top_material, seed, bodies_path, summer=False):
         hem = j["knee"].z + 0.07
         top_z = waist + 0.02
         sk = bmesh.new()
-        waist_pts = np.array([v.co[:] for v in bm.verts if abs(v.co.z - top_z) < 0.03 and v[reg_layer] != SKIN and abs(v.co.x) < 0.25])
-        hipw = float(np.abs(waist_pts[:, 0]).max()) + 0.015
+
+        def band(z0, z1):
+            """Half-width, and front and back, of the body between two heights."""
+            pts = body_pts[(body_pts[:, 2] > z0) & (body_pts[:, 2] < z1)]
+            return float(np.abs(pts[:, 0]).max()), float(pts[:, 1].min()), float(pts[:, 1].max())
+
+        # Sized from the body, not from everything at waist height: the arms hang beside the
+        # hips, and measuring them made a stiff, too-wide tube.
+        wx, wy0, wy1 = band(top_z - 0.03, top_z + 0.03)
+        hx, hy0, hy1 = band(top_z - 0.2, top_z)
+        lx, ly0, ly1 = band(hem, top_z)
+        cy = (hy0 + hy1) / 2
+        hip_d = (hy1 - hy0) / 2
+        # An A-line: snug at the waist, clear of the hips and (mid-stride) the legs, flaring a
+        # little to the hem, but never a barrel.
+        r_top = wx + 0.012
+        r_hem = max(hx * 1.12, lx) + 0.02
+        d_top = (wy1 - wy0) / 2 + 0.012
+        d_hem = min(max(hip_d * 1.12, ly1 - cy, cy - ly0) + 0.02, hip_d * 1.7)
         bmesh.ops.create_cone(
-            # An A-line: snug at the waist, flaring to the hem.
-            sk, cap_ends=False, segments=48, radius1=hipw * 1.3, radius2=hipw * 0.98,
-            depth=top_z - hem, matrix=Matrix.Translation((0, 0.0, (top_z + hem) / 2)) @ Matrix.Diagonal((1, 0.72, 1, 1)),
+            sk, cap_ends=False, segments=48, radius1=1.0, radius2=1.0,
+            depth=top_z - hem, matrix=Matrix.Translation((0, cy, (top_z + hem) / 2)),
         )
-        bmesh.ops.subdivide_edges(sk, edges=[e for e in sk.edges if abs(e.verts[0].co.z - e.verts[1].co.z) > 1e-4], cuts=6)
+        bmesh.ops.subdivide_edges(sk, edges=[e for e in sk.edges if abs(e.verts[0].co.z - e.verts[1].co.z) > 1e-4], cuts=8)
+        for v in sk.verts:
+            f = (v.co.z - hem) / (top_z - hem)  # 0 at the hem, 1 at the waist
+            # Hips fill out quickly below the waist; the skirt falls straight from them.
+            g = min(1.0, (1 - f) * 2.2)
+            v.co.x *= r_top + (r_hem - r_top) * g
+            v.co.y = cy + (v.co.y - cy) * (d_top + (d_hem - d_top) * g)
         # Soft folds that deepen towards the hem.
         folds = rnd.randint(7, 11)
         phase = rnd.uniform(0, math.tau)
         for v in sk.verts:
             down = (top_z - v.co.z) / (top_z - hem)
-            a = math.atan2(v.co.y, v.co.x)
+            a = math.atan2(v.co.y - cy, v.co.x)
             v.co.x += math.cos(a) * 0.02 * down * math.sin(folds * a + phase)
             v.co.y += math.sin(a) * 0.02 * down * math.sin(folds * a + phase)
         _append(bm, sk, BOTTOM)
