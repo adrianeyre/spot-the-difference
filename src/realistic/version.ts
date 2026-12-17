@@ -14,7 +14,7 @@
  * A level's fingerprint is computed from its scene description, not from this number or the
  * rendered pixels, so a bump only drops best scores on levels whose scene actually changed.
  */
-export const GENERATOR_VERSION = 4;
+export const GENERATOR_VERSION = 5;
 
 /**
  * The last generator version of the SVG levels. A save checked against it, or an earlier one,
