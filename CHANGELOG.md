@@ -1,3 +1,13 @@
+## [1.11.0](https://github.com/adrianeyre/spot-the-difference/compare/v1.10.0...v1.11.0) (2026-12-17)
+
+### Features
+
+* Beach style frames, summer clothing, Blender retries ([1fef2ba](https://github.com/adrianeyre/spot-the-difference/commit/1fef2ba19cedabd6a7e4db3fd3a3c9d9738cab6d)), references [#32](https://github.com/adrianeyre/spot-the-difference/issues/32)
+
+### Bug Fixes
+
+* rebuild the scene snapshot for GENERATOR_VERSION 3 ([e419439](https://github.com/adrianeyre/spot-the-difference/commit/e41943908aa5c08fef520d24d21a6f3b5e22196d))
+
 ## [1.10.0](https://github.com/adrianeyre/spot-the-difference/compare/v1.9.0...v1.10.0) (2026-12-17)
 
 ### Features
