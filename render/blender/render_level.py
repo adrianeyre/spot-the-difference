@@ -305,6 +305,11 @@ def measure(builder, desc, tmp):
     return result, ids
 
 
+# A visible change in perceived lightness (cube root of luminance, as CIE L*, 0–1): well above
+# the render noise (99% of unchanged pixels differ by under 0.025 at either quality).
+PERCEIVED_CHANGE = 0.05
+
+
 def smooth(img):
     """A 3 × 3 box blur (render noise is per pixel; a real change covers an area)."""
     pad = np.pad(img, 1, mode="edge")
@@ -319,8 +324,12 @@ def beauty_masks(desc, result, images):
             obj = v["objectMask"]
             mask = obj.copy()
             if d["change"]["op"] in ("shadow", "reflection", "light", "texture"):
-                # A 3 × 3 box blur, then a threshold: what really changed, not render noise.
-                changed = smooth(np.abs(a - b)) > 0.02
+                # A 3 × 3 box blur, then a threshold: what really changed, not render noise. In
+                # linear luminance, and in perceived lightness too: a reflection going from a
+                # dark puddle changes linear luminance by under 0.02, though anyone can see it.
+                changed = (smooth(np.abs(a - b)) > 0.02) | (
+                    smooth(np.abs(np.cbrt(a) - np.cbrt(b))) > PERCEIVED_CHANGE
+                )
                 bx = bounds(obj)
                 if bx:
                     near = np.zeros((H, W), bool)

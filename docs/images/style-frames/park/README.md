@@ -12,7 +12,7 @@ Altered view: front (yaw 0°, pitch 16°). 3 differences: add, remove, add. 8 ob
 
 ## perspective-001: Easy, Perspective
 
-Altered view: turned (yaw 15°, pitch 16°). 3 differences: add, remove, add. 8 objects.
+Altered view: turned (yaw -15°, pitch 16°). 3 differences: add, remove, add. 8 objects.
 
 | Original | Altered |
 | --- | --- |
@@ -20,7 +20,7 @@ Altered view: turned (yaw 15°, pitch 16°). 3 differences: add, remove, add. 8 
 
 ## classic-151: Extremely Hard, Classic
 
-Altered view: front (yaw 0°, pitch 33.59°). 8 differences: light, detail, rotate, detail, rotate, detail, remove, move. 90 objects.
+Altered view: front (yaw 0°, pitch 33.59°). 8 differences: light, detail, detail, light, detail, detail, rotate, rotate. 90 objects.
 
 | Original | Altered |
 | --- | --- |
