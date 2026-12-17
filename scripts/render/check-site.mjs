@@ -7,21 +7,30 @@
  *   - every asset a shipped level uses is in the shipped credits.json, which Settings lists
  *     (PRD 0003 RO3);
  *   - the whole site is under 1 GB (PRD 0003 N6). While only some levels are rendered, the check
- *     also projects the size with all 400 levels (800 images), from the rendered levels' average.
+ *     also projects the size with all 400 levels (800 images), from the rendered levels' average;
+ *   - the worst case with all 400 levels is under 1 GB too: render validation caps every image
+ *     file (LI2), so 800 images in both formats at that cap, plus each level's JSON, bound the
+ *     renders whatever the scenes turn out to be.
  *
  *   node scripts/render/check-site.mjs [dist]
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { forbiddenSiteFiles, uncreditedAssets } from './asset-checks.mjs';
+import { LIMITS } from './validate.mjs';
 
 const dist = process.argv[2] ?? 'dist';
 const MAX_BYTES = 1024 ** 3;
 
 const LEVELS = 400;
+/** Each level ships both views in both formats (AVIF and WebP), each capped by validation. */
+const IMAGE_FILES_PER_LEVEL = 4;
+/** A level's JSON (hit areas and two inline placeholders) when none is rendered to measure. */
+const JSON_ALLOWANCE = 64 * 1024;
 
 let total = 0;
 let renders = 0;
+let renderJson = 0;
 const problems = [];
 const files = [];
 const walk = (dir) => {
@@ -34,7 +43,10 @@ const walk = (dir) => {
     }
     total += st.size;
     const rel = relative(dist, p).split('\\').join('/');
-    if (rel.startsWith('renders/')) renders += st.size;
+    if (rel.startsWith('renders/')) {
+      renders += st.size;
+      if (/^renders\/(classic|perspective)\/[^/]+\.json$/.test(rel)) renderJson += st.size;
+    }
     files.push(rel);
   }
 };
@@ -75,10 +87,19 @@ if (levels > 0 && levels < LEVELS) {
     );
   }
 }
+// The bound with every level at the validation cap. Measured JSON (when there is any) with a
+// margin stands in for the levels not rendered yet.
+const jsonPerLevel =
+  levels > 0 ? Math.max(JSON_ALLOWANCE, (renderJson / levels) * 2) : JSON_ALLOWANCE;
+const worst =
+  total - renders + LEVELS * (IMAGE_FILES_PER_LEVEL * LIMITS.maxImageBytes + jsonPerLevel);
+if (worst >= MAX_BYTES) {
+  problems.push(`with all ${LEVELS} levels at the image size cap the site could be ${mb(worst)}`);
+}
 if (problems.length) {
   console.error(`Site check failed:\n${problems.map((p) => `  - ${p}`).join('\n')}`);
   process.exit(1);
 }
 console.log(
-  `Site check OK: ${mb(total)}${projection}, no level source assets, every level asset credited.`,
+  `Site check OK: ${mb(total)}${projection}; at most ${mb(worst)} with all ${LEVELS} levels at the image size cap; no level source assets, every level asset credited.`,
 );

@@ -5,7 +5,7 @@
  * version pinned in render/render-version.json, so the same commit always ships the same images.
  */
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { ROOT } from './lib.mjs';
 
@@ -45,4 +45,20 @@ export function verifyFiles(dir, manifest) {
     if (!manifest.files[path]) problems.push(`${path}: not in the manifest`);
   }
   return problems;
+}
+
+/**
+ * Removes a level from a render store folder (its JSON and images), so a level that could not
+ * be made valid is never published with images of an earlier scene. Returns whether it was there.
+ */
+export function dropLevel(storeDir, id) {
+  const [mode, num] = id.split('-');
+  const jsonPath = join(storeDir, mode, `${Number(num)}.json`);
+  if (!existsSync(jsonPath)) return false;
+  const json = JSON.parse(readFileSync(jsonPath, 'utf8'));
+  for (const image of Object.values(json.images ?? {})) {
+    for (const f of [image.avif, image.webp]) rmSync(join(storeDir, mode, f), { force: true });
+  }
+  rmSync(jsonPath);
+  return true;
 }
