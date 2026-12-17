@@ -1,3 +1,15 @@
+## [1.14.0](https://github.com/adrianeyre/spot-the-difference/compare/v1.13.0...v1.14.0) (2026-12-17)
+
+### Features
+
+* Underwater theme: reef life, wreck props, divers and realistic water ([7882f0e](https://github.com/adrianeyre/spot-the-difference/commit/7882f0e735f746a98cedcdfb66f9b376e33d8dea)), references [#34](https://github.com/adrianeyre/spot-the-difference/issues/34)
+
+### Bug Fixes
+
+* keep Underwater's procedural props after merging the Farm's ([3db241c](https://github.com/adrianeyre/spot-the-difference/commit/3db241c3dd0449380e68070ee745cfe8ea9797f9))
+* Underwater beacons carry no colour or finish changes; fuller clam mantle ([790355c](https://github.com/adrianeyre/spot-the-difference/commit/790355c832b11585208f089cd8130dd2ed152b02))
+* Underwater metal finishes need bigger colour and material changes ([424ff38](https://github.com/adrianeyre/spot-the-difference/commit/424ff38fbad91a3d70568cdba2d7853a0058b4b0))
+
 ## [1.13.0](https://github.com/adrianeyre/spot-the-difference/compare/v1.12.0...v1.13.0) (2026-12-17)
 
 ### Features
