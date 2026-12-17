@@ -13,12 +13,15 @@ import zlib
 
 import bpy
 
+import farm
 import materials as M
 import people
 import procedural as P
 import underwater as U
 
 PROPS = {**P.PROPS, **U.PROPS}
+
+PROPS = {**P.PROPS, **farm.PROPS}
 
 PART_INDEX_BASE = 10000
 PART_ORDER = [
@@ -148,7 +151,7 @@ class Builder:
         obj.pass_index = o["id"] + 1
         # The backdrop buildings don't shade the square: every object there keeps its own shadow
         # (shadow differences) and the scene stays evenly lit.
-        if o.get("noShadow") or o["asset"] == "proc:building":
+        if o.get("noShadow") or o["asset"] in ("proc:building", "proc:barn", "proc:silo"):
             obj.visible_shadow = False
         if o.get("noReflection"):
             obj.visible_glossy = False
@@ -179,6 +182,7 @@ class Builder:
             self.person_cache[key] = people.person(
                 f"person-{o['id']}", p, self.material_cache[top_key], seed,
                 self.asset_file("bs:human-base-meshes"),
+                summer=self.desc.get("theme") == "beach",
             )
         tpl, anchors = self.person_cache[key]
         return tpl.copy(), anchors

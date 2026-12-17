@@ -43,7 +43,9 @@ A level is valid when, measured from its renders:
   smallest board, and no two hit areas overlap in either view (L8, L10, LI3);
 - every colour, material and light difference changes relative luminance by at least 0.08
   (L7, LI7), and every shadow, reflection, light and texture (pattern) change shows in the
-  pixels;
+  pixels: at least 120 measured pixels change, in linear luminance or in perceived lightness
+  (a reflection gone from a dark puddle barely moves linear luminance, though anyone can see
+  it);
 - nothing else differs between the two images (V6);
 - each image is 1600×1200 and at most 250 KB, and each placeholder at most 20 KB (LI2).
 
@@ -63,7 +65,9 @@ A level is valid when, measured from its renders:
 
 Rendering needs [Blender](https://www.blender.org/download/) 5.3 (`$BLENDER`, the macOS app or
 `blender` on the `PATH`). On a Mac with Apple silicon it renders on the GPU (Metal); set
-`RENDER_CPU=1` to force the CPU, as CI does.
+`RENDER_CPU=1` to force the CPU, as CI does. A Blender run that dies (the GPU out of memory, or
+killed by a signal, as happens when several renders share one machine) is retried in place, up
+to `BLENDER_TRIES` times in all (default 3), so the level's recompose sequence carries on.
 
 To try rendered levels locally:
 
@@ -94,11 +98,13 @@ author, licence, the date it was acquired and its store (ADR-0016):
   failed (a missing or revoked key) instead of quietly rendering CC0 only. CI's sample render
   never has the store, so every pull request renders as a fork would.
 - **Procedural** assets (people, puddles, detail parts, beach umbrellas, deckchairs,
-  sandcastles, surfboards, beach balls, the City's buildings and the sea, and Underwater's reef
-  life, anchor, diving helmet, beacons, divers' gear and the water itself) are made by the
-  renderer's own code (`render/blender/procedural.py`, `underwater.py`, `people.py`). People are
-  built on Blender Studio's CC0 human base meshes (`bs:human-base-meshes`), posed with an
-  automatic rig.
+  sandcastles, surfboards, beach balls, the City's buildings, the sea, the Farm's animals,
+  bales, tractor, yard kit and buildings, and Underwater's reef life, anchor, diving helmet,
+  beacons, divers' gear and the water itself) are made by the renderer's own code
+  (`render/blender/procedural.py`, `farm.py`, `underwater.py`, `people.py`). No CC0 library has
+  realistic farm animals, so cows, sheep, pigs and hens are built from overlapping primitives
+  fused into one smooth surface by a voxel remesh, then coated by region. People are built on
+  Blender Studio's CC0 human base meshes (`bs:human-base-meshes`), posed with an automatic rig.
 
 ### What the checks enforce
 
@@ -257,12 +263,13 @@ then commit `render/render-version.json`, `scenegen/attempts.json` and `scenegen
 
 Before a theme is mass-rendered, one Easy and one Extremely Hard level are rendered in both
 modes at full quality, including an overhead view, and the product owner approves them on the
-theme's issue (AD3). `pnpm render:style-frames --theme <theme>` picks the theme's first level
-and its first Extremely Hard level with an overhead Perspective view; the **Style frames**
+theme's issue (AD3). `pnpm render:style-frames --theme <theme>` picks the theme's first level,
+its first Extremely Hard level with an overhead Perspective view, and its last level (the
+busiest scene, about 120 objects); the **Style frames**
 workflow (`style-frames.yml`, run by hand) renders them and opens a pull request with them for
 review.
 The style frames are in [`docs/images/style-frames/`](../images/style-frames/): Park, City
-Street, Beach and Underwater.
+Street, Beach, Farm and Underwater.
 
 ## Themes
 
@@ -271,13 +278,20 @@ Each theme's catalogue is in `scenegen/catalogue/`: the kinds of object that car
 the scene, the ground clutter, the skies, the ground and the path.
 
 - **Park** (`park.ts`): a lawn with a gravel path, benches, picnic tables, lamps, trees,
-  statues, a coffee cart, blankets and people.
+  statues, a coffee cart, blankets and people. The lawn shifts between lush and drier, yellower
+  patches (`GROUND_TINT` in `materials.py`), and `treeLine: 2` closes the horizon with a dense
+  tree line and a deeper band of bigger trees beyond it.
 - **City Street** (`city.ts`): a paved square crossed by a road, with street furniture, café
   tables, cabinets, hydrants, bins, planters, shop clutter, covered cars and people, and
   procedural buildings round it that face the square.
 - **Beach** (`beach.ts`): sand running down to the sea (`sea` in the catalogue: damp sand,
   surf, open water beyond the scene, never anything standing in it), with beach umbrellas,
-  deckchairs, towels, sandcastles, surfboards, lanterns, rocks, driftwood and people.
+  deckchairs, towels, sandcastles, surfboards, lanterns, rocks, driftwood and people dressed
+  for summer (short sleeves or none, shorts or a knee-length skirt).
+- **Farm** (`farm.ts`): a farmyard on pasture crossed by a muddy track, with cows, sheep, pigs
+  and hens, round, stacked and silage bales, tractors, wheelbarrows, troughs, milk churns,
+  fences, pumpkins, feed sacks, drums, tyres and farmers, and barns, a farmhouse, silos and
+  trees round the yard.
 - **Underwater** (`underwater.ts`): a sandy seabed strewn with rubble, shells and sea grass, with
   brain and branching corals, sea fans, tube sponges, anemones, giant clams, starfish and fish,
   a wreck's cannon, anchor, chests, barrels, crates and pottery, a brass diving helmet, bronze
@@ -288,4 +302,3 @@ the scene, the ground clutter, the skies, the ground and the path.
   throws a web of light over the seabed and shafts through the water) and suspended particles
   in front of both cameras. Its evening scenes are deep blue, with the beacons lit. There is no
   still water to reflect in, so the theme has no reflection differences (`excludedKinds`).
-- **Farm** still uses the Park's models on its own ground until its issue builds them.

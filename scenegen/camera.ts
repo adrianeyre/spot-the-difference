@@ -113,15 +113,29 @@ export function fitDistance(
   return round(hi, 3);
 }
 
-/** The Original image's camera: straight on (yaw 0), framing the play area (V1). */
-export function originalCamera(target: Vec3, frame: readonly Vec3[], progress: number): CameraSpec {
+/**
+ * The Original image's camera: straight on (yaw 0), framing the play area (V1). With `low`, the
+ * content sits low in the picture, its nearest objects near the bottom edge and the tree line
+ * above, as a photographer frames a scene, instead of floating in the middle over empty
+ * foreground (Classic, where no other view orbits round this camera's aim).
+ */
+export function originalCamera(
+  target: Vec3,
+  frame: readonly Vec3[],
+  progress: number,
+  low = false,
+): CameraSpec {
   const pitch = round(lerp(ORIGINAL_CAMERA.pitch.from, ORIGINAL_CAMERA.pitch.to, progress), 2);
-  return centred(target, 0, pitch, ORIGINAL_CAMERA.fov, frame);
+  return centred(target, 0, pitch, ORIGINAL_CAMERA.fov, frame, low ? LOW_CONTENT_BOTTOM : null);
 }
+
+/** Where a low-framed picture's content ends, as a fraction of the picture's height. */
+const LOW_CONTENT_BOTTOM = 0.95;
 
 /**
  * Fits the camera to the frame points, then slides its aim along the ground until the content
- * sits in the middle of the picture (no empty foreground), refitting each time.
+ * sits in the middle of the picture (or, with `bottom`, ends that far down it), refitting each
+ * time.
  */
 function centred(
   target: Vec3,
@@ -129,6 +143,7 @@ function centred(
   pitch: number,
   fov: number,
   frame: readonly Vec3[],
+  bottom: number | null = null,
 ): CameraSpec {
   let aim: Vec3 = [...target];
   let cam = orbitCamera(aim, fitDistance(aim, yaw, pitch, fov, frame, 0.02), yaw, pitch, fov);
@@ -140,7 +155,10 @@ function centred(
   for (let i = 0; i < 8; i++) {
     const b = basisOf(cam);
     const ys = frame.map((p) => project(b, p).y);
-    const offset = (Math.min(...ys) + Math.max(...ys)) / 2 - VIEW_HEIGHT / 2;
+    const offset =
+      bottom === null
+        ? (Math.min(...ys) + Math.max(...ys)) / 2 - VIEW_HEIGHT / 2
+        : Math.max(...ys) - VIEW_HEIGHT * bottom;
     if (Math.abs(offset) < 4) break;
     const d = Math.hypot(
       ...([0, 1, 2].map((k) => cam.position[k]! - aim[k]!) as [number, number, number]),
