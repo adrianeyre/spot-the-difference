@@ -1,3 +1,9 @@
+## [1.13.0](https://github.com/adrianeyre/spot-the-difference/compare/v1.12.0...v1.13.0) (2026-12-17)
+
+### Features
+
+* Farm theme with procedural livestock, machinery and farm buildings ([8ddeccd](https://github.com/adrianeyre/spot-the-difference/commit/8ddeccdf7e824b3ac84c97823056b469dbe7df11)), references [#33](https://github.com/adrianeyre/spot-the-difference/issues/33)
+
 ## [1.12.0](https://github.com/adrianeyre/spot-the-difference/compare/v1.11.0...v1.12.0) (2026-12-17)
 
 ### Features
