@@ -23,9 +23,10 @@ export interface SceneSnapshot {
 
 export const snapshotEntry = (attempt: number, fingerprint: string) => `${attempt}:${fingerprint}`;
 
-export function buildSnapshot(): SceneSnapshot {
+/** The snapshot of every level, or of only the levels given. */
+export function buildSnapshot(ids: readonly string[] = allLevelIds()): SceneSnapshot {
   const levels: Record<string, string> = {};
-  for (const id of allLevelIds()) {
+  for (const id of ids) {
     const { mode, level } = parseLevelId(id);
     const scene = generateScene(mode, level);
     levels[id] = snapshotEntry(scene.attempt, scene.fingerprint);
@@ -36,4 +37,29 @@ export function buildSnapshot(): SceneSnapshot {
     render: renderSettingsHash(),
     levels,
   };
+}
+
+/**
+ * What stops `current` being accepted against the recorded snapshot (ADR-0003): a generator
+ * version the snapshot wasn't written for (rewrite it), or, at the same version, any level whose
+ * scene changed, or a changed asset set or render settings (bump the version). Only the levels
+ * `current` holds are compared.
+ */
+export function snapshotProblems(current: SceneSnapshot, recorded: SceneSnapshot): string[] {
+  if (current.generatorVersion !== recorded.generatorVersion) {
+    return [
+      `GENERATOR_VERSION is ${current.generatorVersion} but the snapshot is for ` +
+        `${recorded.generatorVersion}: run pnpm scenegen:snapshot and commit it.`,
+    ];
+  }
+  const problems = Object.keys(current.levels)
+    .filter((id) => current.levels[id] !== recorded.levels[id])
+    .map((id) => `${id}: scene changed without a GENERATOR_VERSION bump`);
+  if (current.assets !== recorded.assets) {
+    problems.push('the asset set changed without a GENERATOR_VERSION bump');
+  }
+  if (current.render !== recorded.render) {
+    problems.push('the render settings changed without a GENERATOR_VERSION bump');
+  }
+  return problems;
 }

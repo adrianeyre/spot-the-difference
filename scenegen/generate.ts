@@ -32,7 +32,6 @@ import {
   KIND_VIEWS,
   MIN_BOARD_WIDTH_PX,
   MIN_HIT_CSS_PX,
-  KINDS_BY_TIER,
   LARGE_LUMINANCE_DELTA,
   MIN_LUMINANCE_DELTA,
   ORIGINAL_CAMERA,
@@ -40,7 +39,7 @@ import {
   GENERATOR_VERSION,
   VIEW_WIDTH,
 } from './constants.ts';
-import { levelRamp, strengthOf, tierOf } from './ramp.ts';
+import { introducedAt, levelRamp, strengthOf, tierOf } from './ramp.ts';
 import {
   buildView,
   estimateView,
@@ -879,13 +878,7 @@ function clean(o: SceneObject): SceneObject {
  * first two levels, so each level's views and objects only have to suit a couple of them.
  */
 function requiredKinds(ramp: LevelRamp): DifferenceKind[] {
-  const tier = tierOf(ramp.level);
-  const offset = ramp.level - tier.first;
-  if (offset > 1) return [];
-  const excluded = CATALOGUES[ramp.theme].excludedKinds ?? [];
-  const fresh = KINDS_BY_TIER[tier.id].filter((k) => !excluded.includes(k));
-  const per = Math.ceil(fresh.length / 2);
-  return fresh.slice(offset * per, offset * per + per).slice(0, ramp.differences);
+  return introducedAt(ramp.level, CATALOGUES[ramp.theme].excludedKinds).slice(0, ramp.differences);
 }
 
 function planDifferences(plan: Plan, rng: Rng): DifferenceSpec[] | string {

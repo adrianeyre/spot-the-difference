@@ -37,6 +37,7 @@
     "render:publish": "node scripts/render/publish-renders.mjs",
     "scenegen": "node scenegen/cli.ts",
     "scenegen:snapshot": "node scenegen/write-snapshot.ts",
+    "scenegen:ramp": "node scenegen/list-ramp.ts",
     "render:style-frames": "node scripts/render/style-frames.mjs",
     "render:add-asset": "node scripts/render/add-polyhaven.mjs"
   },
