@@ -136,6 +136,16 @@ export function creditsFor(manifest, ids) {
 }
 
 /**
+ * The manifest Blender renders a scene with: only the entries of the assets the scene declares.
+ * A level's credits are made from its declared assets, so the renderer, which refuses an asset
+ * with no manifest entry, can't use one that would go uncredited.
+ */
+export function declaredManifest(manifest, ids) {
+  const declared = new Set(ids);
+  return { ...manifest, assets: manifest.assets.filter((a) => declared.has(a.id)) };
+}
+
+/**
  * Assets a shipped level uses that the shipped credits.json doesn't list (PRD 0003 RO3): Settings
  * must credit every asset of every level the site ships.
  *
@@ -147,4 +157,66 @@ export function uncreditedAssets(levelAssets, credits) {
   const missing = new Set();
   for (const assets of levelAssets) for (const a of assets) if (!credited.has(a)) missing.add(a);
   return [...missing].sort();
+}
+
+/** The files a render store release carries (scripts/render/store.mjs). */
+export const RENDER_RELEASE_FILES = ['renders-manifest.json', 'renders.tar.gz'];
+
+/**
+ * What is wrong with one GitHub release's attached files (ADR-0016): a release may only ever
+ * carry renders, never a model. A render store release (`renders-<version>`) holds exactly
+ * the tarball and its manifest, and every file in either must be a render (an image or its
+ * JSON). The game's own releases attach nothing; a file attached to one is reported, so the
+ * check is extended to inspect it before it is allowed.
+ *
+ * @param {{tag: string, assets: {name: string, entries?: string[]}[]}} release each asset's
+ *   name and, for the render store's, the files it lists (the tarball's entries, the
+ *   manifest's files)
+ */
+export function releaseProblems({ tag, assets }) {
+  const problems = [];
+  if (!tag.startsWith('renders-')) {
+    for (const a of assets) problems.push(`${tag}: ${a.name}: the game's releases attach no files`);
+    return problems;
+  }
+  const names = assets.map((a) => a.name);
+  for (const name of names) {
+    if (!RENDER_RELEASE_FILES.includes(name)) {
+      problems.push(`${tag}: ${name}: not a render store file`);
+    }
+  }
+  for (const name of RENDER_RELEASE_FILES) {
+    if (!names.includes(name)) problems.push(`${tag}: ${name} is missing`);
+  }
+  for (const a of assets) {
+    if (!RENDER_RELEASE_FILES.includes(a.name)) continue;
+    if (!a.entries) {
+      problems.push(`${tag}: ${a.name} was not inspected`);
+      continue;
+    }
+    for (const f of nonRenderFiles(a.entries)) {
+      problems.push(`${tag}: ${a.name} holds ${f}, which is not a render`);
+    }
+  }
+  return problems;
+}
+
+/**
+ * Files in a tagged source tree (the archives GitHub attaches to every release) that come from
+ * the private store: anything under its checkout folder, or any file whose content is one of the
+ * store's files wherever it sits (matched by git blob id). A match that is a CC0 asset's own file
+ * is allowed: the same content is published under CC0 (the store's test asset is such a copy).
+ *
+ * @param {{path: string, blob: string}[]} tree the tag's files
+ * @param {Set<string>} privateBlobs the git blob ids of the private store's files, when it is here
+ * @param {string[]} cc0Paths repository paths of the CC0 assets' files and folders
+ */
+export function privateFilesInTree(tree, privateBlobs = new Set(), cc0Paths = []) {
+  const isCc0 = (path) => cc0Paths.some((p) => path === p || path.startsWith(`${p}/`));
+  return tree
+    .filter(
+      (f) =>
+        f.path.startsWith('render/assets/private/') || (privateBlobs.has(f.blob) && !isCc0(f.path)),
+    )
+    .map((f) => f.path);
 }

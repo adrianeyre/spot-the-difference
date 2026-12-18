@@ -30,16 +30,17 @@
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { generateScene } from '../../scenegen/generate.ts';
 import { renderSettingsHash } from '../../scenegen/inputs.ts';
 import { allLevelIds, parseLevelId } from '../../scenegen/ids.ts';
 import { sampleLevelIds } from '../../scenegen/sample.ts';
 import { themeOf } from '../../scenegen/ramp.ts';
+import { declaredManifest } from './asset-checks.mjs';
 import { encodeLevel } from './encode.mjs';
 import { refreshedLevel, renderKey as keyOf } from './render-key.mjs';
-import { dropLevel } from './store.mjs';
-import { assetPath, blenderBinary, creditsFor, readManifest, ROOT, STORES } from './lib.mjs';
+import { dropLevel, storeCredits } from './store.mjs';
+import { assetPath, blenderBinary, readManifest, ROOT, STORES } from './lib.mjs';
 import { validateImages, validateMeasurements } from './validate.mjs';
 
 const argv = process.argv.slice(2);
@@ -118,7 +119,7 @@ function blenderOnce(scenePath, outDir, measureOnly, renderQuality) {
       '--out',
       outDir,
       '--manifest',
-      join(ROOT, 'render/assets/manifest.json'),
+      join(dirname(scenePath), 'manifest.json'),
       '--cc0',
       STORES.cc0,
       '--private',
@@ -169,6 +170,12 @@ async function renderOne(id) {
     mkdirSync(dir, { recursive: true });
     const scenePath = join(dir, 'scene.json');
     writeFileSync(scenePath, `${JSON.stringify(desc, null, 1)}\n`);
+    // Blender gets only the entries of the assets the scene declares: the level's credits are
+    // made from that list, so an asset outside it fails the render instead of going uncredited.
+    writeFileSync(
+      join(dir, 'manifest.json'),
+      `${JSON.stringify(declaredManifest(manifest, desc.assets), null, 1)}\n`,
+    );
     const quick = blender(scenePath, dir, true);
     let problems = validateMeasurements(desc, quick, 'measure');
     let probe = null;
@@ -286,16 +293,8 @@ function writeIndex() {
  * its author, licence and source, from the asset manifest. Settings lists it.
  */
 function writeCredits() {
-  const used = new Set();
-  for (const mode of ['classic', 'perspective']) {
-    const dir = join(store, mode);
-    if (!existsSync(dir)) continue;
-    for (const f of readdirSync(dir).filter((f) => f.endsWith('.json'))) {
-      for (const a of JSON.parse(readFileSync(join(dir, f), 'utf8')).assets ?? []) used.add(a);
-    }
-  }
   writeFileSync(
     join(store, 'credits.json'),
-    `${JSON.stringify({ schema: 1, assets: creditsFor(manifest, used) }, null, 1)}\n`,
+    `${JSON.stringify(storeCredits(store, manifest), null, 1)}\n`,
   );
 }

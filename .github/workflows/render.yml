@@ -191,6 +191,13 @@ jobs:
             scenegen/attempts.json
             scenegen/snapshot.json
           retention-days: 90
+      # What was published, inspected as anyone downloading it would see it (ADR-0016): the
+      # release's files hold only renders, and its source archive nothing from the private store.
+      # After the pin is kept, so a failure here still leaves it; the pin's pull request waits.
+      - name: Release check (only renders published)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: pnpm render:check-releases --tag "renders-${{ steps.pack.outputs.version }}"
       # The pin goes to a branch off the one this run started from. GitHub refuses that push
       # when the branch changes workflow files that main doesn't have (the workflow token can't
       # touch workflows), and only lets the workflow open the pull request itself when the
