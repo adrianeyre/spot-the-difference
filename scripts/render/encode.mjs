@@ -6,7 +6,7 @@
 import { mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
-import { hitOutline, LIMITS } from './validate.mjs';
+import { exportedArea, LIMITS } from './validate.mjs';
 
 /** Encodes `png` to `out`, stepping the quality down until it is within the limit. */
 async function fit(png, out, format) {
@@ -32,31 +32,6 @@ async function fit(png, out, format) {
 async function placeholder(png) {
   const buf = await sharp(png).resize(48, 36).blur(1.2).webp({ quality: 40 }).toBuffer();
   return { uri: `data:image/webp;base64,${buf.toString('base64')}`, bytes: buf.length };
-}
-
-const clip = (r) => {
-  const x = Math.max(0, r.x);
-  const y = Math.max(0, r.y);
-  return {
-    x,
-    y,
-    w: Math.min(800, r.x + r.w) - x,
-    h: Math.min(600, r.y + r.h) - y,
-  };
-};
-
-/** The game's view of one difference in one image (LI3). */
-function area(v) {
-  const outline = hitOutline(v.outline);
-  const b = v.bounds;
-  const m = LIMITS.hitMargin;
-  return {
-    bounds: b,
-    hitArea: clip({ x: b.x - m, y: b.y - m, w: b.w + 2 * m, h: b.h + 2 * m }),
-    outline,
-    // How much of the difference shows in this image, from the object-ID pass (LI6).
-    visible: v.visible,
-  };
 }
 
 /**
@@ -92,8 +67,9 @@ export async function encodeLevel(desc, measure, renderDir, outDir) {
     height: LIMITS.imageHeight,
     images,
     differences: measure.differences.map((d) => {
-      const original = area(d.views.original);
-      const altered = area(d.views.altered);
+      // The game's view of the difference in each image (LI3).
+      const original = exportedArea(d.views.original);
+      const altered = exportedArea(d.views.altered);
       return { id: d.id, kind: d.kind, ...original, altered };
     }),
   };

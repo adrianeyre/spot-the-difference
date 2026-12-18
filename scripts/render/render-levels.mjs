@@ -26,8 +26,11 @@
  *    pixel changes: a composition that fails them is recomposed without paying for a full
  *    render (on a hosted runner's CPU a full render takes many minutes, and Hard levels often
  *    need several compositions). The low render finds the same problems as the full one.
- * 4. Renders both images, measures luminance and pixel changes, encodes AVIF, WebP and a
- *    placeholder, validates everything again and writes the level JSON and images to the store.
+ * 4. Renders both images, measures luminance and pixel changes (and any visible change no
+ *    difference explains), encodes AVIF, WebP and a placeholder, validates everything again
+ *    (an image over its size limit is recomposed too) and writes the level JSON and images to
+ *    the store. A level the store already holds with the same key is checked against the same
+ *    rules (check-store.mjs) before it is reused.
  *
  * Writes a report of timings and sizes to render/out/report.json. Exits non-zero if any level
  * could not be made valid.
@@ -41,6 +44,7 @@ import { allLevelIds, parseLevelId } from '../../scenegen/ids.ts';
 import { sampleLevelIds } from '../../scenegen/sample.ts';
 import { themeOf } from '../../scenegen/ramp.ts';
 import { declaredManifest } from './asset-checks.mjs';
+import { storedLevelProblems } from './check-store.mjs';
 import { encodeLevel } from './encode.mjs';
 import { refreshedLevel, renderKey as keyOf } from './render-key.mjs';
 import { dropLevel, storeCredits, storedLevel } from './store.mjs';
@@ -162,9 +166,16 @@ async function renderOne(id) {
     const jsonPath = join(store, mode, `${level}.json`);
     const stored = flag('force') ? { reuse: false } : storedLevel(store, mode, level, key);
     if (stored.reuse) {
-      const refreshed = refreshedLevel(stored.json, desc);
-      if (refreshed) writeFileSync(jsonPath, `${JSON.stringify(refreshed)}\n`);
-      return { ...report, reused: true, attempt: desc.attempt };
+      // A stored level is held to today's rules before it is reused (#27): one rendered when
+      // validation was looser, or a store edited by hand, is re-rendered instead.
+      const stale = await storedLevelProblems(join(store, mode), stored.json);
+      if (!stale.length) {
+        const refreshed = refreshedLevel(stored.json, desc);
+        if (refreshed) writeFileSync(jsonPath, `${JSON.stringify(refreshed)}\n`);
+        return { ...report, reused: true, attempt: desc.attempt };
+      }
+      console.log(`  ${id}: the stored level fails validation, re-rendering`);
+      for (const p of stale.slice(0, 4)) console.log(`    - ${p}`);
     }
     checkAssets(desc);
     const dir = join(OUT, 'levels', id);
@@ -189,6 +200,13 @@ async function renderOne(id) {
       full = blender(scenePath, dir, false);
       problems = validateMeasurements(desc, full, 'full');
     }
+    let encoded = null;
+    if (!problems.length) {
+      // Each image 1600 × 1200 and within the byte limits, each placeholder too (LI2). A scene
+      // too busy to fit is recomposed like any other failure.
+      encoded = await encodeLevel(desc, full, dir, join(store, mode));
+      problems = validateImages(encoded.files);
+    }
     report.attempts.push({
       attempt: desc.attempt,
       problems,
@@ -204,12 +222,7 @@ async function renderOne(id) {
       record(id, desc);
       continue;
     }
-    const { level: json, files } = await encodeLevel(desc, full, dir, join(store, mode));
-    const imageProblems = validateImages(files);
-    if (imageProblems.length) {
-      report.error = imageProblems;
-      return report;
-    }
+    const { level: json, files } = encoded;
     json.renderKey = key;
     json.quality = quality;
     writeFileSync(jsonPath, `${JSON.stringify(json)}\n`);

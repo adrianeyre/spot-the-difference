@@ -31,6 +31,7 @@
     "render:assets": "node scripts/render/fetch-assets.mjs",
     "render:check-assets": "node scripts/render/check-assets.mjs",
     "render:check-releases": "node scripts/render/check-releases.mjs",
+    "render:check-store": "node scripts/render/check-store.mjs",
     "render:levels": "node scripts/render/render-levels.mjs",
     "render:fetch": "node scripts/render/fetch-renders.mjs",
     "render:publish": "node scripts/render/publish-renders.mjs",
