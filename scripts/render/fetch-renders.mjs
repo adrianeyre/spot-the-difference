@@ -3,10 +3,12 @@
  * checking every file against the version's manifest (issue #26). With no version pinned yet it
  * does nothing, and the site builds with SVG levels only.
  *
- *   node scripts/render/fetch-renders.mjs [--version <v>] [--optional]
+ *   node scripts/render/fetch-renders.mjs [--version <v>]
  *
- * `--optional` (the render workflow, fetching the last version to re-use its unchanged levels)
- * succeeds when there is nothing to fetch.
+ * A pinned version that can't be fetched, or fails its check, always fails: the render workflow
+ * starts from it to reuse its unchanged levels and publishes on top of it, so carrying on
+ * without it would re-render every level, and publish a store without the levels it didn't
+ * render (another theme's, say). To render from nothing, set the pin's version to null.
  *
  * The repository is private, so the files are downloaded through the GitHub API with a token:
  * GH_TOKEN or GITHUB_TOKEN (the workflows pass theirs), else the GitHub CLI's login.
@@ -19,7 +21,6 @@ import { FILE_MANIFEST, PIN, sha256, STORE_DIR, TARBALL, verifyFiles } from './s
 
 const REPO = process.env.RENDER_STORE_REPO ?? 'adrianeyre/spot-the-difference';
 const args = process.argv.slice(2);
-const optional = args.includes('--optional');
 const at = args.indexOf('--version');
 const pin = existsSync(PIN) ? JSON.parse(readFileSync(PIN, 'utf8')) : { version: null };
 const version = at >= 0 ? args[at + 1] : pin.version;
@@ -95,12 +96,8 @@ try {
   if (problems.length) throw new Error(`${tag} failed its check:\n  ${problems.join('\n  ')}`);
   console.log(`Fetched render store ${tag} into ${STORE_DIR}.`);
 } catch (e) {
-  if (optional) {
-    console.log(`No render store fetched (${e.message}); every level will render.`);
-  } else {
-    console.error(String(e.message ?? e));
-    process.exitCode = 1;
-  }
+  console.error(String(e.message ?? e));
+  process.exitCode = 1;
 } finally {
   rmSync(tmp, { recursive: true, force: true });
 }

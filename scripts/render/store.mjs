@@ -49,6 +49,23 @@ export function verifyFiles(dir, manifest) {
 }
 
 /**
+ * Whether a level already in a render store folder can be reused as it is (issue #26): it is
+ * there, it was rendered with the same render key, and all its images are there. Returns
+ * `{ reuse: true, json }` with the stored level JSON, or `{ reuse: false, why }`.
+ */
+export function storedLevel(storeDir, mode, level, key) {
+  const jsonPath = join(storeDir, mode, `${level}.json`);
+  if (!existsSync(jsonPath)) return { reuse: false, why: 'not in the store' };
+  const json = JSON.parse(readFileSync(jsonPath, 'utf8'));
+  if (json.renderKey !== key) return { reuse: false, why: 'render key changed' };
+  const files = Object.values(json.images ?? {}).flatMap((i) => [i.avif, i.webp]);
+  if (!files.length || !files.every((f) => existsSync(join(storeDir, mode, f)))) {
+    return { reuse: false, why: 'images missing' };
+  }
+  return { reuse: true, json };
+}
+
+/**
  * Removes a level from a render store folder (its JSON and images), so a level that could not
  * be made valid is never published with images of an earlier scene. Returns whether it was there.
  */

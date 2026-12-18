@@ -6,6 +6,10 @@
  *                      [--quality full|low] [--store public/renders] [--force] [--shard 1/2]
  *   pnpm render:levels --index-only   (rewrite the store's index.json and credits.json only,
  *                                      after merging stores rendered in parallel)
+ *   pnpm render:levels [ids…] [--theme …] [--mode …] [--quality …] --plan
+ *                                     (list which levels would be reused and which re-rendered,
+ *                                      and why, without running Blender; Markdown, for the
+ *                                      render workflow's summary)
  *
  * For each level:
  *
@@ -39,7 +43,7 @@ import { themeOf } from '../../scenegen/ramp.ts';
 import { declaredManifest } from './asset-checks.mjs';
 import { encodeLevel } from './encode.mjs';
 import { refreshedLevel, renderKey as keyOf } from './render-key.mjs';
-import { dropLevel, storeCredits } from './store.mjs';
+import { dropLevel, storeCredits, storedLevel } from './store.mjs';
 import { assetPath, blenderBinary, readManifest, ROOT, STORES } from './lib.mjs';
 import { validateImages, validateMeasurements } from './validate.mjs';
 
@@ -156,14 +160,11 @@ async function renderOne(id) {
   for (let tries = 0; tries <= maxRecompose; tries++) {
     const key = renderKey(desc);
     const jsonPath = join(store, mode, `${level}.json`);
-    if (!flag('force') && existsSync(jsonPath)) {
-      const prev = JSON.parse(readFileSync(jsonPath, 'utf8'));
-      const files = Object.values(prev.images).flatMap((i) => [i.avif, i.webp]);
-      if (prev.renderKey === key && files.every((f) => existsSync(join(store, mode, f)))) {
-        const refreshed = refreshedLevel(prev, desc);
-        if (refreshed) writeFileSync(jsonPath, `${JSON.stringify(refreshed)}\n`);
-        return { ...report, reused: true, attempt: desc.attempt };
-      }
+    const stored = flag('force') ? { reuse: false } : storedLevel(store, mode, level, key);
+    if (stored.reuse) {
+      const refreshed = refreshedLevel(stored.json, desc);
+      if (refreshed) writeFileSync(jsonPath, `${JSON.stringify(refreshed)}\n`);
+      return { ...report, reused: true, attempt: desc.attempt };
     }
     checkAssets(desc);
     const dir = join(OUT, 'levels', id);
@@ -241,6 +242,11 @@ if (flag('index-only')) {
   process.exit(0);
 }
 
+if (flag('plan')) {
+  plan();
+  process.exit(0);
+}
+
 const results = [];
 console.log(`Rendering ${ids.length} level(s) at ${quality} quality into ${store}`);
 for (const id of ids) {
@@ -297,4 +303,32 @@ function writeCredits() {
     join(store, 'credits.json'),
     `${JSON.stringify(storeCredits(store, manifest), null, 1)}\n`,
   );
+}
+
+/**
+ * What a render of these levels would do (issue #26), without running Blender: which levels the
+ * store already holds with the same render key (reused) and which would be re-rendered, and
+ * why. A level that fails validation and is recomposed is re-rendered whatever the plan says.
+ */
+function plan() {
+  const rows = ids.map((id) => {
+    const { mode, level } = parseLevelId(id);
+    const desc = generateScene(mode, level);
+    const stored = flag('force')
+      ? { reuse: false, why: '--force' }
+      : storedLevel(store, mode, level, renderKey(desc));
+    return { id, ...stored };
+  });
+  const render = rows.filter((r) => !r.reuse);
+  console.log(
+    `**Render plan** (${quality} quality): ${rows.length} level(s), ` +
+      `${rows.length - render.length} reused, ${render.length} to render.`,
+  );
+  if (!render.length) return;
+  const why = new Map();
+  for (const r of render) why.set(r.why, [...(why.get(r.why) ?? []), r.id]);
+  console.log('');
+  for (const [reason, list] of why) {
+    console.log(`- ${reason} (${list.length}): ${list.join(', ')}`);
+  }
 }

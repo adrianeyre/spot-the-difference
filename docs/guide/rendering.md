@@ -57,9 +57,9 @@ A level is valid when, measured from its renders:
 | `pnpm scenegen:snapshot` | Rewrite the scene snapshot. Bump `GENERATOR_VERSION` (`src/realistic/version.ts`) first. |
 | `pnpm render:assets` | Download and prepare the CC0 assets in the manifest (Poly Haven) into `render/assets/cc0/` |
 | `pnpm render:check-assets` | Fail naming any asset a scene uses that the manifest lacks, or any CC0 file that's missing or changed |
-| `pnpm render:levels [ids…]` | Render, validate and encode levels into `public/renders/`. Options: `--sample`, `--theme park`, `--mode classic`, `--quality full\|low`, `--store dir`, `--force`, `--shard i/n` (every n-th level from the i-th, for parallel jobs). Only levels whose render key changed are re-rendered. |
+| `pnpm render:levels [ids…]` | Render, validate and encode levels into `public/renders/`. Options: `--sample`, `--theme park`, `--mode classic`, `--quality full\|low`, `--store dir`, `--force`, `--shard i/n` (every n-th level from the i-th, for parallel jobs). Only levels whose render key changed are re-rendered. With `--plan`, renders nothing: lists which levels the store would reuse and which it would re-render, and why. |
 | `pnpm render:publish <version>` | Pack `public/renders/` as a render store version and pin it |
-| `pnpm render:fetch` | Fetch the pinned render store version into `public/renders/`, checking every file. The repository is private, so it needs a token: `GH_TOKEN` or `GITHUB_TOKEN`, else your `gh` login. |
+| `pnpm render:fetch` | Fetch the pinned render store version into `public/renders/`, checking every file. The repository is private, so it needs a token: `GH_TOKEN` or `GITHUB_TOKEN`, else your `gh` login. A pinned version that can't be fetched, or fails the check, is an error. |
 | `pnpm render:style-frames --theme park` | Render a theme's style frames and copy them, with a page, to `docs/images/style-frames/<theme>/` |
 | `pnpm site-check` | After a build: no model, scene or sky files in `dist/`, and the site under 1 GB: as built, projected to all 400 levels from the rendered ones' average, and at worst (all 800 images in both formats at the 250 KB cap, about 430 MB) |
 
@@ -206,9 +206,16 @@ its manifest; the deploy fetches exactly that version and checks every file, so 
 always deploys the same images.
 
 Each level in the store records its render key: a hash of its scene description (which covers
-its recorded attempt, but not `GENERATOR_VERSION` or the fingerprint), the SHA-256 of every asset it uses, the
-renderer's Python code and the quality. A render starts from the pinned store and re-renders
-only levels whose key changed; the rest are reused as they are.
+its recorded attempt, but not `GENERATOR_VERSION` or the fingerprint), the SHA-256 of every
+asset it uses, the render settings (the renderer's Python code and the encoder) and the quality.
+A render starts from the pinned store and re-renders only levels whose key changed; the rest are
+reused as they are. `pnpm render:levels --plan` (with the same ids, `--theme` and `--quality`)
+lists which levels a render would re-render and why, without running Blender.
+
+A render always starts from the pinned version: if it can't be fetched, or fails its check,
+`pnpm render:fetch` fails rather than let the render carry on without it, which would re-render
+every level and publish a store missing the ones it didn't render. To render from nothing, set
+`version` in `render/render-version.json` to `null`.
 
 To publish a render made locally (on a GPU, say) instead of by the workflow:
 
@@ -225,7 +232,8 @@ then commit `render/render-version.json`, `scenegen/attempts.json` and `scenegen
 ## Workflows
 
 - **Render levels** (`.github/workflows/render.yml`, run by hand, from any branch): starts from
-  the pinned store, re-renders only what changed, validates everything, publishes a new store
+  the pinned store, lists in the run's summary which levels it will reuse and which it will
+  re-render (and why), re-renders only what changed, validates everything, publishes a new store
   version and pins it on a `renders/<version>` branch, with a pull request into the branch it
   ran from. Inputs: the `themes`, the `quality`, `levels` (only these ids, for a quick run),
   `runner`, `shards`, `recompose`, `allow-failures`, `private-store` (off renders as a fork
