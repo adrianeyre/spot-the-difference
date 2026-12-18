@@ -223,7 +223,11 @@ describe('difficulty ramp (DR1, DR2)', () => {
         expect(r.busyness).toBeGreaterThanOrEqual(prev.busyness);
         // Smoothly: no level jumps ahead of its neighbour.
         expect(r.objects - prev.objects).toBeLessThanOrEqual(2);
-        expect(prev.minDifferenceFraction - r.minDifferenceFraction).toBeLessThanOrEqual(0.015);
+        // The smallest difference shrinks by the same ratio at every level (to its rounding).
+        const step = (RAMP.minDifferenceFraction.to / RAMP.minDifferenceFraction.from) ** (1 / 199);
+        expect(
+          Math.abs(r.minDifferenceFraction - prev.minDifferenceFraction * step),
+        ).toBeLessThanOrEqual(0.0001);
         expect(r.busyness - prev.busyness).toBeLessThanOrEqual(0.01);
         prev = r;
       }

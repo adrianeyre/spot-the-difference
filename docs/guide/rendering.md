@@ -22,8 +22,9 @@ scenegen/ (TypeScript)        render/blender/ (Python, Blender)      scripts/ren
    writes everything the renderer needs as plain JSON. Same level, mode and generator version →
    byte-identical description. All the difficulty settings are tunable constants in
    `scenegen/constants.ts`: the ramp (differences 3 → 10, objects 8 → about 120, smallest
-   difference 15% → 1.5% of the width, background busyness), the difference kinds per tier
-   (DR3) and the views each kind can be seen from (DR4), and the Perspective view ladder.
+   difference 15% → 1.5% of the width, about 1.15% smaller at each level, background
+   busyness), the difference kinds per tier (DR3) and the views each kind can be seen from
+   (DR4), and the Perspective view ladder.
    `pnpm scenegen:ramp` lists what they give, level by level for both modes: differences,
    objects, smallest difference, busyness, spacing, the kinds allowed and the kinds each level
    introduces. Each new kind first appears at the first or second level of its tier, at full

@@ -40,12 +40,19 @@ export function positionOf(level: number): number {
   return (level - 1) / (LEVEL_COUNT - 1);
 }
 
-type Dimension = { from: number; to: number; curve: number; perspective: number };
+type Dimension = {
+  from: number;
+  to: number;
+  curve: number;
+  perspective: number;
+  geometric?: boolean;
+};
 
 /** A ramp dimension's value at a level, on the mode's curve (DR2, PRD 0002 V4). */
 export function rampValue(dim: Dimension, level: number, mode: Mode): number {
   const curve = dim.curve * (mode === 'perspective' ? dim.perspective : 1);
-  return lerp(dim.from, dim.to, positionOf(level) ** curve);
+  const t = positionOf(level) ** curve;
+  return dim.geometric ? dim.from * (dim.to / dim.from) ** t : lerp(dim.from, dim.to, t);
 }
 
 const TIER_ORDER: readonly TierId[] = ['easy', 'medium', 'hard', 'extreme'];
