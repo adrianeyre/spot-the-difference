@@ -117,8 +117,19 @@ author, licence, the date it was acquired and its store (ADR-0016):
   leaves out an asset a shipped level uses.
 - `pnpm render:publish` refuses to pack a render store holding anything but images and their
   JSON, so a render store release carries renders only. The game's own releases attach no files.
+- `pnpm render:check-releases` inspects what the repository's releases actually publish: it
+  downloads each render store release and lists its tarball and manifest (renders only), checks
+  that the game's releases attach no files, and checks every release tag's source tree (GitHub's
+  source archives) for private-store files. With the store checked out it matches the store's
+  files by content wherever they sit. The render workflow runs it on the release it publishes;
+  `--tag <tag>` checks one release.
+- `render-levels.mjs` hands Blender a manifest holding only the assets the scene description
+  lists in its `assets` (`declaredManifest`), and Blender refuses an asset with no entry, so a
+  level's credits (made from that list) can't leave out an asset its images use.
 - Settings → About & credits → **Level images** lists `renders/credits.json`, which
-  `render-levels.mjs` writes from the manifest for every asset the store's levels use.
+  `render-levels.mjs` writes from the manifest for every asset the store's levels use
+  (`storeCredits` in `store.mjs`). The e2e fixture store's credits are written the same way, and
+  `e2e/rendered.spec.ts` checks Settings lists every asset of every shipped level.
 
 The rules live in `scripts/render/asset-checks.mjs`, tested by `asset-checks.test.mjs`.
 

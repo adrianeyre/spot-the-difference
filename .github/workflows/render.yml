@@ -179,6 +179,12 @@ jobs:
           --title "Level renders ${{ steps.pack.outputs.version }}"
           --notes "Render store version ${{ steps.pack.outputs.version }} (run ${{ github.run_id }})."
           --prerelease
+      # What was published, inspected as anyone downloading it would see it (ADR-0016): the
+      # release's files hold only renders, and its source archive nothing from the private store.
+      - name: Release check (only renders published)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: pnpm render:check-releases --tag "renders-${{ steps.pack.outputs.version }}"
       # The pin (render-version.json and the recomposed levels' records) is also kept as the
       # run's `render-pin` artifact, so it is never lost once the release is published.
       - name: Keep the pin

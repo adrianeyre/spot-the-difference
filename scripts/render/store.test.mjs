@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { dropLevel, listFiles, verifyFiles } from './store.mjs';
+import { dropLevel, listFiles, storeCredits, verifyFiles } from './store.mjs';
 
 let dir;
 afterEach(() => dir && rmSync(dir, { recursive: true, force: true }));
@@ -54,5 +54,31 @@ describe('render store', () => {
       'extra.json: not in the manifest',
     ]);
     expect(existsSync(join(s, 'classic', '3.json'))).toBe(true);
+  });
+
+  it('credits every asset of every level in both modes, from the manifest', () => {
+    const s = store();
+    mkdirSync(join(s, 'perspective'));
+    writeFileSync(join(s, 'classic', '3.json'), JSON.stringify({ assets: ['ph:bench', 'ph:sky'] }));
+    writeFileSync(join(s, 'perspective', '9.json'), JSON.stringify({ assets: ['bs:people'] }));
+    const asset = (id, name) => ({
+      id,
+      name,
+      author: `${name} author`,
+      licence: 'CC0 1.0',
+      licenceUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
+      sourceUrl: `https://example.com/${id}`,
+    });
+    const manifest = {
+      assets: [asset('ph:bench', 'Bench'), asset('ph:sky', 'Sky'), asset('bs:people', 'People')],
+    };
+    const credits = storeCredits(s, manifest);
+    expect(credits.assets.map((c) => [c.name, c.author, c.licence])).toEqual([
+      ['Bench', 'Bench author', 'CC0 1.0'],
+      ['People', 'People author', 'CC0 1.0'],
+      ['Sky', 'Sky author', 'CC0 1.0'],
+    ]);
+    writeFileSync(join(s, 'classic', '4.json'), JSON.stringify({ assets: ['priv:car'] }));
+    expect(() => storeCredits(s, manifest)).toThrow('No manifest entry to credit: priv:car');
   });
 });

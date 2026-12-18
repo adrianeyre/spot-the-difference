@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   creditsFor,
+  declaredManifest,
   forbiddenSiteFiles,
   manifestProblems,
   nonRenderFiles,
+  privateFilesInTree,
   privateStoreReport,
+  releaseProblems,
   REQUIRED_FIELDS,
   uncreditedAssets,
 } from './asset-checks.mjs';
@@ -230,5 +233,75 @@ describe('uncreditedAssets', () => {
       'priv:car',
     ]);
     expect(uncreditedAssets([['ph:rock', 'ph:bench']], credits)).toEqual([]);
+  });
+});
+
+describe('releaseProblems', () => {
+  const store = (entries) => [
+    { name: 'renders-manifest.json', entries },
+    { name: 'renders.tar.gz', entries },
+  ];
+
+  it('passes a render store release holding only renders, and a game release with no files', () => {
+    const renders = ['index.json', 'credits.json', 'classic/1.json', 'classic/1-original.avif'];
+    expect(releaseProblems({ tag: 'renders-20261216-4', assets: store(renders) })).toEqual([]);
+    expect(releaseProblems({ tag: 'v1.14.0', assets: [] })).toEqual([]);
+  });
+
+  it('names a model or texture in a render store release, and any stray or missing file', () => {
+    const assets = [
+      ...store(['classic/1.json', 'models/car.blend', 'textures/bark.png']),
+      { name: 'car.glb' },
+    ];
+    expect(releaseProblems({ tag: 'renders-1', assets }).sort()).toEqual([
+      'renders-1: car.glb: not a render store file',
+      'renders-1: renders-manifest.json holds models/car.blend, which is not a render',
+      'renders-1: renders-manifest.json holds textures/bark.png, which is not a render',
+      'renders-1: renders.tar.gz holds models/car.blend, which is not a render',
+      'renders-1: renders.tar.gz holds textures/bark.png, which is not a render',
+    ]);
+    expect(releaseProblems({ tag: 'renders-2', assets: [{ name: 'renders.tar.gz' }] })).toEqual([
+      'renders-2: renders-manifest.json is missing',
+      'renders-2: renders.tar.gz was not inspected',
+    ]);
+  });
+
+  it("reports any file attached to one of the game's releases", () => {
+    expect(releaseProblems({ tag: 'v2.0.0', assets: [{ name: 'site.zip' }] })).toEqual([
+      "v2.0.0: site.zip: the game's releases attach no files",
+    ]);
+  });
+});
+
+describe('privateFilesInTree', () => {
+  it('finds private-store files by folder, and by content wherever they were copied', () => {
+    const tree = [
+      { path: 'render/assets/cc0/models/rock.blend', blob: 'b1' },
+      { path: 'render/assets/private/models/car.blend', blob: 'b2' },
+      { path: 'public/car.blend', blob: 'b3' },
+    ];
+    expect(privateFilesInTree(tree)).toEqual(['render/assets/private/models/car.blend']);
+    expect(privateFilesInTree(tree, new Set(['b3']))).toEqual([
+      'render/assets/private/models/car.blend',
+      'public/car.blend',
+    ]);
+    // The same content as a CC0 asset's file, at that asset's path, is published under CC0.
+    const cc0 = ['render/assets/cc0/models/rock.blend'];
+    expect(privateFilesInTree(tree, new Set(['b1', 'b3']), cc0)).toEqual([
+      'render/assets/private/models/car.blend',
+      'public/car.blend',
+    ]);
+  });
+});
+
+describe('declaredManifest', () => {
+  it('keeps only the entries of the assets a scene declares', () => {
+    const manifest = {
+      schema: 1,
+      assets: [entry({ id: 'ph:rock' }), entry({ id: 'ph:bench' }), entry({ id: 'priv:car' })],
+    };
+    const m = declaredManifest(manifest, ['ph:bench', 'ph:rock']);
+    expect(m.schema).toBe(1);
+    expect(m.assets.map((a) => a.id)).toEqual(['ph:rock', 'ph:bench']);
   });
 });

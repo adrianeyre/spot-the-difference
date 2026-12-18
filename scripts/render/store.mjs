@@ -7,6 +7,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { creditsFor } from './asset-checks.mjs';
 import { ROOT } from './lib.mjs';
 
 export const PIN = join(ROOT, 'render/render-version.json');
@@ -61,4 +62,21 @@ export function dropLevel(storeDir, id) {
   }
   rmSync(jsonPath);
   return true;
+}
+
+/**
+ * The store's credits.json (PRD 0003 RO3, ADR-0016): every asset any level in `storeDir` uses,
+ * with its author, licence and source from the asset manifest. Settings lists it. Fails naming
+ * any asset the manifest lacks.
+ */
+export function storeCredits(storeDir, manifest) {
+  const used = new Set();
+  for (const mode of ['classic', 'perspective']) {
+    const dir = join(storeDir, mode);
+    if (!existsSync(dir)) continue;
+    for (const f of readdirSync(dir).filter((f) => f.endsWith('.json'))) {
+      for (const a of JSON.parse(readFileSync(join(dir, f), 'utf8')).assets ?? []) used.add(a);
+    }
+  }
+  return { schema: 1, assets: creditsFor(manifest, used) };
 }

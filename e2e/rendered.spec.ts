@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import {
   clickAt,
@@ -339,5 +340,42 @@ test.describe('without WebGL (PRD 0003 goal 4, ADR-0015)', () => {
     await playable(page);
     await completePerspectiveLevel(page, 1);
     await expect(page.getByRole('heading', { name: 'Level complete!' })).toBeVisible();
+  });
+});
+
+test.describe('level image credits (PRD 0003 RO3, ADR-0016)', () => {
+  test('Settings credits every asset of every shipped level, with its author and licence from the manifest', async ({
+    page,
+  }) => {
+    // What the build ships: every level's JSON in its render store, and the asset manifest.
+    const store = 'dist-e2e/renders';
+    const used = new Set<string>();
+    for (const mode of ['classic', 'perspective'])
+      for (const f of readdirSync(join(store, mode)).filter((f) => f.endsWith('.json')))
+        for (const a of JSON.parse(readFileSync(join(store, mode, f), 'utf8')).assets ?? [])
+          used.add(a);
+    expect(used.size).toBeGreaterThan(0);
+    const manifest = JSON.parse(readFileSync('render/assets/manifest.json', 'utf8')) as {
+      assets: { id: string; name: string; author: string; licence: string; sourceUrl: string }[];
+    };
+    const byId = new Map(manifest.assets.map((a) => [a.id, a]));
+
+    await seedSave(page, SEEN_HOW_TO);
+    await page.goto('./#/settings');
+    const credits = page.getByTestId('level-credits');
+    await expect(page.getByRole('heading', { name: 'Level images' })).toBeVisible();
+    await expect(credits.locator('li')).toHaveCount(used.size);
+    for (const id of used) {
+      const a = byId.get(id)!;
+      expect(a, `${id} has a manifest entry`).toBeDefined();
+      const item = credits
+        .locator('li')
+        .filter({ hasText: `${a.name} by ${a.author} (${a.licence})` });
+      await expect(item, id).toHaveCount(1);
+      await expect(item.getByRole('link', { name: a.name, exact: true })).toHaveAttribute(
+        'href',
+        a.sourceUrl,
+      );
+    }
   });
 });
