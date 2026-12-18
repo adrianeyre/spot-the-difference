@@ -17,7 +17,7 @@
  */
 import { hashString, round, stableStringify } from '../src/generator/hash.ts';
 import { createRng, type Rng } from '../src/generator/prng.ts';
-import { alteredCamera, originalCamera, sameCamera } from './camera.ts';
+import { alteredCamera, originalCamera, sameCamera, viewMoveOf } from './camera.ts';
 import {
   CATALOGUES,
   FOOTPRINT,
@@ -995,9 +995,11 @@ function unionRect(a: Rect, b: Rect): Rect {
 }
 
 /**
- * The Altered camera for a Perspective level. At the start of a tier, where the tier's new kinds
- * must appear (DR3), it is re-picked (deterministically) until both views can show them (DR4):
- * a reflection can't be seen from overhead.
+ * The Altered camera for a Perspective level. Its move on the view ladder is seeded by the
+ * level alone, so every composition attempt makes the same move (V3); only its direction and
+ * extent vary with the attempt. At the start of a tier, where the tier's new kinds must appear
+ * (DR3), the move is re-picked (deterministically) until both views can show them (DR4): a
+ * reflection can't be seen from overhead.
  */
 function pickView(
   level: number,
@@ -1009,9 +1011,12 @@ function pickView(
   const required = requiredKinds(ramp);
   const shows = (cam: CameraSpec) =>
     required.every((k) => [original, cam].every((c) => KIND_VIEWS[k].includes(c.viewClass)));
-  let cam = alteredCamera(level, original, frame, rng.fork('view'));
+  const levelRng = createRng(sceneSeed('perspective', level, 0));
+  let move = viewMoveOf(level, levelRng.fork('view-move'));
+  let cam = alteredCamera(level, original, frame, rng.fork('view'), move);
   for (let i = 1; i < 12 && !shows(cam); i++) {
-    cam = alteredCamera(level, original, frame, rng.fork(`view-${i}`));
+    move = viewMoveOf(level, levelRng.fork(`view-move-${i}`));
+    cam = alteredCamera(level, original, frame, rng.fork(`view-${i}`), move);
   }
   return cam;
 }

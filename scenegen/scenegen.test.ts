@@ -447,6 +447,34 @@ describe('views (PRD 0002 V3, ADR-0014 amended)', () => {
     );
     expect(overheadOrBehind.length / ext.length).toBeGreaterThan(0.6);
   });
+
+  it('Extremely Hard levels see every theme from overhead and from behind, in the ladder’s mix', () => {
+    const ext = scenes.filter((s) => s.mode === 'perspective' && s.tier === 'extreme');
+    for (const theme of Object.keys(CATALOGUES))
+      for (const cls of ['overhead', 'behind'])
+        expect(
+          ext.some((s) => s.theme === theme && s.views.altered.viewClass === cls),
+          `${theme} ${cls}`,
+        ).toBe(true);
+    // Overhead and from behind each weigh 0.42–0.45 on the ladder: neither crowds out the other.
+    const share = (cls: string) =>
+      ext.filter((s) => s.views.altered.viewClass === cls).length / ext.length;
+    expect(share('overhead')).toBeGreaterThan(0.25);
+    expect(share('behind')).toBeGreaterThan(0.25);
+  });
+
+  it('a recomposed level keeps its move on the ladder (from behind stays from behind)', () => {
+    const per = scenes.filter((s) => s.mode === 'perspective');
+    const pick = (cls: string) =>
+      per
+        .filter((s) => s.views.altered.viewClass === cls)
+        .sort((a, b) => a.attempt - b.attempt)[0]!;
+    for (const s of [pick('behind'), pick('overhead'), pick('side')]) {
+      const next = generateScene('perspective', s.level, { attempt: s.attempt + 1 });
+      expect(next.fingerprint).not.toBe(s.fingerprint);
+      expect(next.views.altered.viewClass, s.id).toBe(s.views.altered.viewClass);
+    }
+  });
 });
 
 describe('Park (issue #30)', () => {

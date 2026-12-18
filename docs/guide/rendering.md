@@ -24,7 +24,13 @@ scenegen/ (TypeScript)        render/blender/ (Python, Blender)      scripts/ren
    `scenegen/constants.ts`: the ramp (differences 3 → 10, objects 8 → about 120, smallest
    difference 15% → 1.5% of the width, about 1.15% smaller at each level, background
    busyness), the difference kinds per tier (DR3) and the views each kind can be seen from
-   (DR4), and the Perspective view ladder.
+   (DR4), and the Perspective view ladder (`VIEW_LADDER`: Easy a 15–30° turn at the same
+   height; Medium a 30–60° turn or a high three-quarter view; Hard a 90° side view or a steep
+   60–75° high angle, with directly overhead first appearing; Extremely Hard mostly overhead or
+   from behind, 120–180°, a little above the Original's height). The Original camera is always
+   straight on, and Classic levels use it for both images. A Perspective level's move on the ladder is seeded by the level alone, so a
+   recomposed level keeps it: a view from behind, where fewer objects show in both pictures,
+   needs more compositions than one from overhead, but keeps its share of the ladder.
    `pnpm scenegen:ramp` lists what they give, level by level for both modes: differences,
    objects, smallest difference, busyness, spacing, the kinds allowed and the kinds each level
    introduces. Each new kind first appears at the first or second level of its tier, at full
