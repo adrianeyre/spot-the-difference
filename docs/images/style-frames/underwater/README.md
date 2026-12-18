@@ -4,7 +4,7 @@ Rendered at full quality by `pnpm render:style-frames --theme underwater` for th
 
 ## classic-005: Easy, Classic
 
-Altered view: front (yaw 0°, pitch 16.33°). 3 differences: remove, add, add. 10 objects.
+Altered view: front (yaw 0°, pitch 16.33°). 3 differences: swap, remove, remove. 10 objects.
 
 | Original | Altered |
 | --- | --- |
@@ -12,7 +12,7 @@ Altered view: front (yaw 0°, pitch 16.33°). 3 differences: remove, add, add. 1
 
 ## perspective-005: Easy, Perspective
 
-Altered view: turned (yaw 15.87°, pitch 16.14°). 3 differences: swap, add, add. 8 objects.
+Altered view: turned (yaw 15.36°, pitch 16.14°). 3 differences: swap, remove, add. 8 objects.
 
 | Original | Altered |
 | --- | --- |
@@ -28,8 +28,24 @@ Altered view: front (yaw 0°, pitch 34.1°). 8 differences: shadow, shadow, swap
 
 ## perspective-155: Extremely Hard, Perspective
 
-Altered view: overhead (yaw -90°, pitch 90°). 8 differences: colour-small, colour-small, rotate, move, shadow, material, swap, scale. 83 objects.
+Altered view: overhead (yaw -90°, pitch 90°). 8 differences: scale, rotate, rotate, swap, remove, rotate, remove, scale. 83 objects.
 
 | Original | Altered |
 | --- | --- |
 | ![perspective-155 original](perspective-155-original.webp) | ![perspective-155 altered](perspective-155-altered.webp) |
+
+## classic-200: Extremely Hard, Classic
+
+Altered view: front (yaw 0°, pitch 40°). 10 differences: scale, swap, remove, shadow, shadow, scale, rotate, rotate, colour-large, swap. 120 objects.
+
+| Original | Altered |
+| --- | --- |
+| ![classic-200 original](classic-200-original.webp) | ![classic-200 altered](classic-200-altered.webp) |
+
+## perspective-200: Extremely Hard, Perspective
+
+Altered view: overhead (yaw -90°, pitch 90°). 10 differences: scale, remove, light, swap, scale, light, move, move, remove, move. 120 objects.
+
+| Original | Altered |
+| --- | --- |
+| ![perspective-200 original](perspective-200-original.webp) | ![perspective-200 altered](perspective-200-altered.webp) |
