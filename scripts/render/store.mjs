@@ -7,6 +7,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { creditsFor } from './asset-checks.mjs';
 import { ROOT } from './lib.mjs';
 
 export const PIN = join(ROOT, 'render/render-version.json');
@@ -48,6 +49,23 @@ export function verifyFiles(dir, manifest) {
 }
 
 /**
+ * Whether a level already in a render store folder can be reused as it is (issue #26): it is
+ * there, it was rendered with the same render key, and all its images are there. Returns
+ * `{ reuse: true, json }` with the stored level JSON, or `{ reuse: false, why }`.
+ */
+export function storedLevel(storeDir, mode, level, key) {
+  const jsonPath = join(storeDir, mode, `${level}.json`);
+  if (!existsSync(jsonPath)) return { reuse: false, why: 'not in the store' };
+  const json = JSON.parse(readFileSync(jsonPath, 'utf8'));
+  if (json.renderKey !== key) return { reuse: false, why: 'render key changed' };
+  const files = Object.values(json.images ?? {}).flatMap((i) => [i.avif, i.webp]);
+  if (!files.length || !files.every((f) => existsSync(join(storeDir, mode, f)))) {
+    return { reuse: false, why: 'images missing' };
+  }
+  return { reuse: true, json };
+}
+
+/**
  * Removes a level from a render store folder (its JSON and images), so a level that could not
  * be made valid is never published with images of an earlier scene. Returns whether it was there.
  */
@@ -61,4 +79,21 @@ export function dropLevel(storeDir, id) {
   }
   rmSync(jsonPath);
   return true;
+}
+
+/**
+ * The store's credits.json (PRD 0003 RO3, ADR-0016): every asset any level in `storeDir` uses,
+ * with its author, licence and source from the asset manifest. Settings lists it. Fails naming
+ * any asset the manifest lacks.
+ */
+export function storeCredits(storeDir, manifest) {
+  const used = new Set();
+  for (const mode of ['classic', 'perspective']) {
+    const dir = join(storeDir, mode);
+    if (!existsSync(dir)) continue;
+    for (const f of readdirSync(dir).filter((f) => f.endsWith('.json'))) {
+      for (const a of JSON.parse(readFileSync(join(dir, f), 'utf8')).assets ?? []) used.add(a);
+    }
+  }
+  return { schema: 1, assets: creditsFor(manifest, used) };
 }

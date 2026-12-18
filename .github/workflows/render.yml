@@ -3,9 +3,9 @@ name: Render levels
 # The full render of the level images (PRD 0003 N7, ADR-0015; issue #26). Run by hand. It
 # starts from the last published render store and re-renders only the levels whose scene,
 # generator version, assets or renderer changed (render-levels.mjs compares each level's render
-# key), validates every level, publishes the result as a `renders-<version>` release with a
-# manifest of every file and its hash, and opens a pull request pinning the new version into
-# the branch it ran from.
+# key; the plan job lists them in the run's summary first), validates every level, publishes
+# the result as a `renders-<version>` release with a manifest of every file and its hash, and
+# opens a pull request pinning the new version into the branch it ran from.
 #
 # Each theme and mode is split into `shards` jobs side by side (every n-th level), so a full
 # CPU render on GitHub's hosted runners fits their 6-hour job limit: 4 levels a job at
@@ -68,7 +68,7 @@ jobs:
   plan:
     name: Plan the shards
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     outputs:
       shards: ${{ steps.plan.outputs.shards }}
     steps:
@@ -78,6 +78,26 @@ jobs:
         run: |
           [[ "$SHARDS" =~ ^[1-9][0-9]?$ ]] || { echo "::error::shards must be 1 to 99"; exit 1; }
           echo "shards=[$(seq -s, 1 "$SHARDS")]" >> "$GITHUB_OUTPUT"
+      # Which levels the run will reuse from the pinned store and which it will re-render, and
+      # why (a changed scene, asset or renderer), before any job spends hours on them. No Blender.
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Start from the last published render store
+        run: pnpm render:fetch
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: What will re-render
+        env:
+          THEMES: ${{ inputs.themes }}
+          QUALITY: ${{ inputs.quality }}
+          LEVELS: ${{ inputs.levels }}
+        run: |
+          for theme in $(jq -r '.[]' <<< "$THEMES"); do
+            echo "### $theme"
+            # shellcheck disable=SC2086 # LEVELS is a space-separated list of ids
+            node scripts/render/render-levels.mjs $LEVELS --theme "$theme" --quality "$QUALITY" --plan
+            echo
+          done | tee -a "$GITHUB_STEP_SUMMARY"
 
   render:
     name: Render ${{ matrix.theme }} (${{ matrix.mode }}, ${{ matrix.shard }}/${{ inputs.shards }})
@@ -113,8 +133,12 @@ jobs:
           ${{ (inputs.private-store && vars.ASSET_STORE_REPO != '') && '--expect-private' || '' }}
           | tee -a "$GITHUB_STEP_SUMMARY"
       - run: pnpm render:check-assets
+      # The pinned store must be fetched: a run that carried on without it would re-render every
+      # level, and publish a store missing the levels it didn't render. Unpin to start afresh.
       - name: Start from the last published render store
-        run: node scripts/render/fetch-renders.mjs --optional
+        run: pnpm render:fetch
+        env:
+          GH_TOKEN: ${{ github.token }}
       # With allow-failures, a level that can't be made valid doesn't stop the publish: it is
       # left out of the store, and the publish job lists it.
       - name: Render (only what changed)
@@ -146,7 +170,9 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - name: Start from the last published render store
-        run: node scripts/render/fetch-renders.mjs --optional
+        run: pnpm render:fetch
+        env:
+          GH_TOKEN: ${{ github.token }}
       - uses: actions/download-artifact@v8
         with:
           pattern: renders-*
@@ -187,6 +213,13 @@ jobs:
             scenegen/attempts.json
             scenegen/snapshot.json
           retention-days: 90
+      # What was published, inspected as anyone downloading it would see it (ADR-0016): the
+      # release's files hold only renders, and its source archive nothing from the private store.
+      # After the pin is kept, so a failure here still leaves it; the pin's pull request waits.
+      - name: Release check (only renders published)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: pnpm render:check-releases --tag "renders-${{ steps.pack.outputs.version }}"
       # The pin goes to a branch off the one this run started from. GitHub refuses that push
       # when the branch changes workflow files that main doesn't have (the workflow token can't
       # touch workflows), and only lets the workflow open the pull request itself when the

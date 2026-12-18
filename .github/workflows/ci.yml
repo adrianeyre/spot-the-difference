@@ -83,8 +83,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
+      # The repository is private, so its releases are only reachable with a token.
       - name: Fetch the pinned level renders
         run: pnpm render:fetch
+        env:
+          GH_TOKEN: ${{ github.token }}
       - run: pnpm build
         env:
           VITE_REALISTIC_LEVELS: '1'

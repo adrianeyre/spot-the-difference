@@ -3,6 +3,7 @@ import {
   existsSync,
   linkSync,
   mkdirSync,
+  readFileSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -12,6 +13,8 @@ import sharp from 'sharp';
 import { LEVEL_COUNT } from '../../src/generator/constants';
 import { generateLevel } from '../../src/generator/level';
 import type { Mode } from '../../src/generator/types';
+import { generateScene } from '../../scenegen/generate';
+import { storeCredits } from '../../scripts/render/store.mjs';
 
 /**
  * A render store for the end-to-end tests (PRD 0003, ADR-0015): every level in both modes, so
@@ -25,6 +28,10 @@ import type { Mode } from '../../src/generator/types';
  * The hit areas are the level's SVG generator's, so a test can work out where each difference
  * is (e2e/helpers.ts) without reading the store. The pictures don't show those differences:
  * the tests check play, not the art.
+ *
+ * Each level lists the assets of the 3D scene its pictures come from, and credits.json is
+ * written from those and the asset manifest by the render pipeline's own code (store.mjs), so
+ * the Settings test checks the credits as the site ships them.
  */
 export const RENDERS_DIR = 'dist-e2e/renders';
 
@@ -33,6 +40,15 @@ const MAX_BYTES = 250 * 1024;
 
 /** The style frame pair a level's images come from: an Easy one, then an Extremely Hard one. */
 const frameOf = (mode: Mode, level: number) => `${mode}-${level <= 100 ? '001' : '151'}`;
+
+/** The assets of the scene a level's pictures come from (its style frame's level). */
+const sceneAssets = new Map<string, string[]>();
+function assetsOf(mode: Mode, level: number): string[] {
+  const frame = frameOf(mode, level);
+  if (!sceneAssets.has(frame))
+    sceneAssets.set(frame, generateScene(mode, level <= 100 ? 1 : 151).assets);
+  return sceneAssets.get(frame)!;
+}
 
 /**
  * A level's JSON in the store, in the shape the render pipeline writes (scripts/render/encode.mjs,
@@ -56,6 +72,7 @@ export function fixtureLevel(mode: Mode, level: number, placeholders: Record<str
     parTimeSeconds: l.parTimeSeconds,
     generatorVersion: l.generatorVersion,
     fingerprint: l.fingerprint,
+    assets: assetsOf(mode, level),
     width: 1600,
     height: 1200,
     images: { original: image('original'), altered: image('altered') },
@@ -123,7 +140,12 @@ export async function buildFixtureRenders(dir = RENDERS_DIR): Promise<void> {
     }
   }
   writeFileSync(join(dir, 'index.json'), JSON.stringify({ schema: 1, levels: index }));
-  writeFileSync(join(dir, 'credits.json'), JSON.stringify({ assets: [] }));
+  writeFileSync(
+    join(dir, 'credits.json'),
+    JSON.stringify(
+      storeCredits(dir, JSON.parse(readFileSync('render/assets/manifest.json', 'utf8'))),
+    ),
+  );
 }
 
 /** Sizes of the largest fixture images, for the performance test's log. */

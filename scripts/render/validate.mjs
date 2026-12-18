@@ -1,7 +1,8 @@
 /**
  * Render validation (PRD 0003 LI2, LI3, LI6, LI7; PRD 0002 V6, V7; PRD 0001 L8, L10): checks a
  * level's measurements, taken from its renders by render/blender/render_level.py, against the
- * game's invariants. Pure functions, so they are unit-tested (validate.test.ts).
+ * game's invariants, and checks a stored level (its JSON and images) the same way before the
+ * site ships it. Pure functions, so they are unit-tested (validate.test.mjs).
  */
 
 export const LIMITS = {
@@ -16,6 +17,11 @@ export const LIMITS = {
   minBoardWidthPx: 320,
   /** Pixels a shadow, reflection or light difference must visibly change, at least. */
   minChangedPixels: 120,
+  /**
+   * Pixels that may visibly change between the scenes, seen from one camera, with no declared
+   * difference to explain them (V6): fewer than a difference needs to be seen at all.
+   */
+  maxStrayPixels: 119,
   imageWidth: 1600,
   imageHeight: 1200,
   maxImageBytes: 250 * 1024,
@@ -74,23 +80,77 @@ export function boundsOf(points) {
   return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
 }
 
+const clipRect = (r) => {
+  const x = Math.max(0, r.x);
+  const y = Math.max(0, r.y);
+  return { x, y, w: Math.min(VIEW_W, r.x + r.w) - x, h: Math.min(VIEW_H, r.y + r.h) - y };
+};
+
 /**
- * The hit shape the game uses on the smallest board: the outline, grown about its centre to
- * at least the minimum hit size (B9).
+ * The game's view of one difference in one image, as the level JSON exports it (LI3): its
+ * rendered bounds, the hit rectangle round them, the hit outline and how visible it is.
  */
-export function effectiveShape(outline, boardWidthPx = LIMITS.minBoardWidthPx) {
-  const min = (LIMITS.minHitCssPx * VIEW_W) / boardWidthPx;
-  const b = boundsOf(outline);
-  const cx = b.x + b.w / 2;
-  const cy = b.y + b.h / 2;
-  const half = min / 2;
+export function exportedArea(v) {
+  const b = v.bounds;
+  const m = LIMITS.hitMargin;
+  return {
+    bounds: b,
+    hitArea: clipRect({ x: b.x - m, y: b.y - m, w: b.w + 2 * m, h: b.h + 2 * m }),
+    outline: hitOutline(v.outline),
+    // How much of the difference shows in this image, from the object-ID pass (LI6).
+    visible: v.visible,
+  };
+}
+
+/** The minimum hit size on a board this wide, in viewBox units (L8, B9). */
+export const minHitUnits = (boardWidthPx = LIMITS.minBoardWidthPx) =>
+  (LIMITS.minHitCssPx * VIEW_W) / boardWidthPx;
+
+/**
+ * The hit shape the game uses on the smallest board (src/game/hitTest.ts): the exported outline,
+ * plus the minimum-size square about the hit rectangle's centre (B9). Returned as the convex
+ * hull of the two, which holds every point the game counts as a hit.
+ */
+export function gameHitShape(area, boardWidthPx = LIMITS.minBoardWidthPx) {
+  const half = minHitUnits(boardWidthPx) / 2;
+  const { x, y, w, h } = area.hitArea;
+  const cx = x + w / 2;
+  const cy = y + h / 2;
   return convexHull([
-    ...outline,
+    ...area.outline,
     [cx - half, cy - half],
     [cx + half, cy - half],
     [cx + half, cy + half],
     [cx - half, cy + half],
   ]);
+}
+
+/**
+ * Problems with the game's hit areas in one view (L8, L10, LI3): each at least the minimum hit
+ * size on the smallest board, and no two overlapping. `areas` are [{ id, area }].
+ */
+function hitAreaProblems(view, areas) {
+  const problems = [];
+  const min = minHitUnits();
+  const shapes = areas.map(({ id, area }) => ({ id, shape: gameHitShape(area) }));
+  for (const { id, shape } of shapes) {
+    const b = boundsOf(shape);
+    if (b.w + 1e-6 < min || b.h + 1e-6 < min) {
+      problems.push(
+        `difference ${id}, ${view} view: hit area ${b.w.toFixed(1)}×${b.h.toFixed(1)} units, under ${LIMITS.minHitCssPx} CSS px on a ${LIMITS.minBoardWidthPx} px board (L8)`,
+      );
+    }
+  }
+  for (let i = 0; i < shapes.length; i++) {
+    for (let j = i + 1; j < shapes.length; j++) {
+      if (polygonsOverlap(shapes[i].shape, shapes[j].shape)) {
+        problems.push(
+          `${view} view: hit areas of differences ${shapes[i].id} and ${shapes[j].id} overlap (L10)`,
+        );
+      }
+    }
+  }
+  return problems;
 }
 
 /** Whether two convex polygons overlap (separating axis test; touching is not overlapping). */
@@ -129,13 +189,25 @@ export function polygonsOverlap(a, b) {
 export function validateMeasurements(desc, measure, stage = measure.stage) {
   const problems = [];
   const minSize = desc.ramp.minDifferenceFraction * VIEW_W;
+  if (!Array.isArray(measure.builtDifferently)) {
+    problems.push('the scenes were not compared object by object');
+  } else if (measure.builtDifferently.length) {
+    problems.push(
+      `built differently in the two scenes, though no difference declares it: ${measure.builtDifferently.join(', ')} (V6)`,
+    );
+  }
   for (const view of ['original', 'altered']) {
     if (measure.stray?.[view] > 0) {
       problems.push(
         `${view} view: ${measure.stray[view]} pixels change that no difference declares`,
       );
     }
-    const shapes = [];
+    if (stage === 'full' && !(measure.strayPixels?.[view] <= LIMITS.maxStrayPixels)) {
+      problems.push(
+        `${view} view: ${measure.strayPixels?.[view] ?? 'unmeasured'} pixels visibly change that no difference explains (V6)`,
+      );
+    }
+    const areas = [];
     for (const d of measure.differences) {
       const v = d.views[view];
       const where = `difference ${d.id} (${d.kind}), ${view} view`;
@@ -164,17 +236,9 @@ export function validateMeasurements(desc, measure, stage = measure.stage) {
       ) {
         problems.push(`${where}: the change shows in only ${v.pixelArea ?? 0} pixels`);
       }
-      shapes.push({ id: d.id, shape: effectiveShape(hitOutline(v.outline)) });
+      areas.push({ id: d.id, area: exportedArea(v) });
     }
-    for (let i = 0; i < shapes.length; i++) {
-      for (let j = i + 1; j < shapes.length; j++) {
-        if (polygonsOverlap(shapes[i].shape, shapes[j].shape)) {
-          problems.push(
-            `${view} view: hit areas of differences ${shapes[i].id} and ${shapes[j].id} overlap (L10)`,
-          );
-        }
-      }
-    }
+    problems.push(...hitAreaProblems(view, areas));
   }
   return problems;
 }
@@ -197,6 +261,65 @@ export function validateImages(files) {
     if (f.bytes > LIMITS.maxImageBytes) {
       problems.push(`${name}: ${f.bytes} bytes (> ${LIMITS.maxImageBytes})`);
     }
+  }
+  return problems;
+}
+
+/** The bytes a base64 data URI holds. */
+export function dataUriBytes(uri) {
+  const b64 = String(uri ?? '').split(',')[1] ?? '';
+  return Math.floor((b64.length * 3) / 4) - (b64.endsWith('==') ? 2 : b64.endsWith('=') ? 1 : 0);
+}
+
+/**
+ * Checks a level as the store holds it (its JSON, and its image files' facts in `files`, as for
+ * validateImages; a missing file is left out), so a level reused from an earlier render, or
+ * shipped by the deploy, is held to the same rules: both images and their placeholders (LI2),
+ * every difference at least 70% visible in both views (LI6) and the tier's minimum size, and
+ * hit areas at least the minimum size and apart in each view (L8, L10, LI3). `minDifference`
+ * is the tier's smallest difference as a fraction of the width (the level's ramp).
+ */
+export function validateStoredLevel(level, files, minDifference) {
+  const problems = [];
+  const at = (p) => `${level.id}: ${p}`;
+  if (level.width !== LIMITS.imageWidth || level.height !== LIMITS.imageHeight) {
+    problems.push(at(`images are ${level.width}×${level.height}`));
+  }
+  const facts = {};
+  for (const view of ['original', 'altered']) {
+    const img = level.images?.[view];
+    for (const format of ['avif', 'webp']) {
+      const name = `${view}.${format}`;
+      if (!img?.[format] || !files[name]) problems.push(at(`no ${name} image`));
+      else facts[name] = files[name];
+    }
+    if (!img?.placeholder?.startsWith('data:image/')) {
+      problems.push(at(`no ${view} placeholder`));
+    } else {
+      facts[`${view}.placeholder`] = { bytes: dataUriBytes(img.placeholder) };
+    }
+  }
+  problems.push(...validateImages(facts).map(at));
+  const minSize = minDifference * VIEW_W;
+  for (const view of ['original', 'altered']) {
+    const areas = [];
+    for (const d of level.differences) {
+      const a = view === 'altered' ? d.altered : d;
+      const where = `difference ${d.id} (${d.kind}), ${view} view`;
+      if (!a?.outline || a.outline.length < 3 || !a.hitArea || !a.bounds) {
+        problems.push(at(`${where}: no hit area`));
+        continue;
+      }
+      if (!(a.visible >= LIMITS.minVisible)) {
+        problems.push(at(`${where}: only ${Math.round(a.visible * 100)}% visible (LI6)`));
+      }
+      const size = Math.max(a.bounds.w, a.bounds.h);
+      if (size + 0.5 < minSize) {
+        problems.push(at(`${where}: ${size} units, below the minimum ${minSize.toFixed(1)}`));
+      }
+      areas.push({ id: d.id, area: a });
+    }
+    problems.push(...hitAreaProblems(view, areas).map(at));
   }
   return problems;
 }

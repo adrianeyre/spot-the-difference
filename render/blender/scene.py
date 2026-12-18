@@ -56,6 +56,10 @@ class Builder:
         self.material_cache = {}
         self.person_cache = {}
         self.lamps = {"original": [], "altered": []}
+        # Lamps a light difference switches on or off (see make_lamp_light).
+        self.toggled_lamps = {
+            d["objectId"] for d in desc["differences"] if d["change"]["op"] == "light"
+        }
 
     # -- assets -------------------------------------------------------------------------------
 
@@ -157,8 +161,8 @@ class Builder:
         made = [obj]
         for part in o.get("parts", []):
             made.append(self.make_part(o, obj, part, kind, anchors, norm, collection, state))
-        if o.get("lit"):
-            self.make_lamp_light(o, obj, collection, state)
+        if o.get("lit") or o["id"] in self.toggled_lamps:
+            self.make_lamp_light(o, obj, collection, state, on=bool(o.get("lit")))
         return made
 
     def make_person(self, o):
@@ -175,8 +179,9 @@ class Builder:
             )
         key = (repr(sorted(p.items())), top_key)
         if key not in self.person_cache:
-            # Seeded by the look, so the same person is the same in both scenes.
-            seed = zlib.crc32(repr(key).encode())
+            # Seeded by the person alone, not their top: a colour, material or pattern difference
+            # on a person changes only their top, never their hair, sleeves or shoes (V6).
+            seed = zlib.crc32(repr(key[0]).encode())
             self.person_cache[key] = people.person(
                 f"person-{o['id']}", p, self.material_cache[top_key], seed,
                 self.asset_file("bs:human-base-meshes"),
@@ -206,7 +211,10 @@ class Builder:
         collection.objects.link(obj)
         return obj
 
-    def make_lamp_light(self, o, host, collection, state):
+    def make_lamp_light(self, o, host, collection, state, on=True):
+        """A lit lamp's light. A lamp a light difference switches off keeps its light in the
+        unlit scene too, reaching nothing: Cycles then samples the same lights in both scenes,
+        so the render noise in every other lamp's pool is the same in both images (V6)."""
         dusk = self.desc["environment"]["dusk"]
         data = bpy.data.lights.new(f"{state}-{o['id']}-light", "POINT")
         data.energy = 1500 if dusk else 150
@@ -214,6 +222,9 @@ class Builder:
         data.shadow_soft_size = 0.15
         light = bpy.data.objects.new(data.name, data)
         light.location = (o["x"], o["y"], o["height"] * 0.9)
+        if not on:
+            for ray in ("camera", "diffuse", "glossy", "transmission", "volume_scatter"):
+                setattr(light, f"visible_{ray}", False)
         collection.objects.link(light)
 
     # -- world ---------------------------------------------------------------------------------

@@ -24,6 +24,10 @@ scenegen/ (TypeScript)        render/blender/ (Python, Blender)      scripts/ren
    `scenegen/constants.ts`: the ramp (differences 3 → 10, objects 8 → about 120, smallest
    difference 15% → 1.5% of the width, background busyness), the difference kinds per tier
    (DR3) and the views each kind can be seen from (DR4), and the Perspective view ladder.
+   `pnpm scenegen:ramp` lists what they give, level by level for both modes: differences,
+   objects, smallest difference, busyness, spacing, the kinds allowed and the kinds each level
+   introduces. Each new kind first appears at the first or second level of its tier, at full
+   strength (its easy form), and grows subtler towards level 200.
 2. **Rendering** (`render/blender/render_level.py`). Blender builds the scene from the asset
    store, renders object-ID passes to measure each difference (how much of it is visible in
    each view, its outline, and any change between the views that no difference declares), then
@@ -46,22 +50,52 @@ A level is valid when, measured from its renders:
   pixels: at least 120 measured pixels change, in linear luminance or in perceived lightness
   (a reflection gone from a dark puddle barely moves linear luminance, though anyone can see
   it);
-- nothing else differs between the two images (V6);
+- nothing else differs between the two images (V6). Three checks look for that:
+  - **object by object:** every object no difference declares is built exactly the same in both
+    scenes: its geometry, placement, materials, lights, modifiers and ray visibility. Anything
+    seeded from what a difference changes, or random, would show here. Everything the renderer
+    builds is seeded from the scene, never from what a difference changes: a person whose top
+    changes colour keeps the same hair, sleeves and shoes;
+  - **object-ID passes:** from the same camera, the two scenes' passes may differ only where a
+    difference's object is;
+  - **pixels:** the beauty renders, compared from the same camera at the same size and samples
+    (in Perspective mode, both scenes rendered again from each view), may visibly change only
+    near a difference (its object, the shadow, reflection or light it is judged by, and the
+    neighbourhood where it shades or lights the scene) or in a change connected to one (a long
+    shadow, light spilling across the ground). No more than 119 other pixels may change, fewer
+    than a difference needs to be seen at all. Lighting noise shows here: a lamp a light
+    difference switches off keeps its light, reaching nothing, so Cycles samples the same
+    lights in both scenes and the noise in every other lamp's pool matches. Set
+    `RENDER_STRAY_MAP=1` to have the renderer write `stray-original.png` and
+    `stray-altered.png` beside a level's renders (explained changes green, stray ones red);
 - each image is 1600×1200 and at most 250 KB, and each placeholder at most 20 KB (LI2).
+
+The hit areas are checked as the game uses them (`src/game/hitTest.ts`): each difference's
+exported outline plus the 24 CSS px square about its hit rectangle's centre on the smallest
+(320 px) board.
+
+A composition that fails any of these, including an image that won't encode within 250 KB, is
+recomposed from the next seed. A level the store already holds is checked again before it is
+reused (`scripts/render/check-store.mjs`: its images, placeholders, visibility, sizes and hit
+areas, as the level's JSON and files hold them), and is re-rendered if it fails; the site check
+runs the same check over every level the built site ships. `pnpm render:check-store [store]`
+runs it on its own.
 
 ## Commands
 
 | Command | What it does |
 | --- | --- |
 | `pnpm scenegen [ids…]` | Write scene descriptions to `render/out/scenes/` (all 400 by default) |
+| `pnpm scenegen:ramp` | List the difficulty ramp's parameters for every level (`--mode classic\|perspective`, `--csv`) |
 | `pnpm scenegen:snapshot` | Rewrite the scene snapshot. Bump `GENERATOR_VERSION` (`src/realistic/version.ts`) first. |
 | `pnpm render:assets` | Download and prepare the CC0 assets in the manifest (Poly Haven) into `render/assets/cc0/` |
 | `pnpm render:check-assets` | Fail naming any asset a scene uses that the manifest lacks, or any CC0 file that's missing or changed |
-| `pnpm render:levels [ids…]` | Render, validate and encode levels into `public/renders/`. Options: `--sample`, `--theme park`, `--mode classic`, `--quality full\|low`, `--store dir`, `--force`, `--shard i/n` (every n-th level from the i-th, for parallel jobs). Only levels whose render key changed are re-rendered. |
+| `pnpm render:levels [ids…]` | Render, validate and encode levels into `public/renders/`. Options: `--sample`, `--theme park`, `--mode classic`, `--quality full\|low`, `--store dir`, `--force`, `--shard i/n` (every n-th level from the i-th, for parallel jobs). Only levels whose render key changed are re-rendered. With `--plan`, renders nothing: lists which levels the store would reuse and which it would re-render, and why. |
+| `pnpm render:check-store [store]` | Validate every level a render store holds as it will ship (default `public/renders`) |
 | `pnpm render:publish <version>` | Pack `public/renders/` as a render store version and pin it |
-| `pnpm render:fetch` | Fetch the pinned render store version into `public/renders/`, checking every file |
+| `pnpm render:fetch` | Fetch the pinned render store version into `public/renders/`, checking every file. The repository is private, so it needs a token: `GH_TOKEN` or `GITHUB_TOKEN`, else your `gh` login. A pinned version that can't be fetched, or fails the check, is an error. |
 | `pnpm render:style-frames --theme park` | Render a theme's style frames and copy them, with a page, to `docs/images/style-frames/<theme>/` |
-| `pnpm site-check` | After a build: no model, scene or sky files in `dist/`, and the site under 1 GB: as built, projected to all 400 levels from the rendered ones' average, and at worst (all 800 images in both formats at the 250 KB cap, about 430 MB) |
+| `pnpm site-check` | After a build: every shipped level passes validation, no model, scene or sky files in `dist/`, and the site under 1 GB: as built, projected to all 400 levels from the rendered ones' average, and at worst (all 800 images in both formats at the 250 KB cap, about 430 MB) |
 
 Rendering needs [Blender](https://www.blender.org/download/) 5.3 (`$BLENDER`, the macOS app or
 `blender` on the `PATH`). On a Mac with Apple silicon it renders on the GPU (Metal); set
@@ -117,8 +151,19 @@ author, licence, the date it was acquired and its store (ADR-0016):
   leaves out an asset a shipped level uses.
 - `pnpm render:publish` refuses to pack a render store holding anything but images and their
   JSON, so a render store release carries renders only. The game's own releases attach no files.
+- `pnpm render:check-releases` inspects what the repository's releases actually publish: it
+  downloads each render store release and lists its tarball and manifest (renders only), checks
+  that the game's releases attach no files, and checks every release tag's source tree (GitHub's
+  source archives) for private-store files. With the store checked out it matches the store's
+  files by content wherever they sit. The render workflow runs it on the release it publishes;
+  `--tag <tag>` checks one release.
+- `render-levels.mjs` hands Blender a manifest holding only the assets the scene description
+  lists in its `assets` (`declaredManifest`), and Blender refuses an asset with no entry, so a
+  level's credits (made from that list) can't leave out an asset its images use.
 - Settings → About & credits → **Level images** lists `renders/credits.json`, which
-  `render-levels.mjs` writes from the manifest for every asset the store's levels use.
+  `render-levels.mjs` writes from the manifest for every asset the store's levels use
+  (`storeCredits` in `store.mjs`). The e2e fixture store's credits are written the same way, and
+  `e2e/rendered.spec.ts` checks Settings lists every asset of every shipped level.
 
 The rules live in `scripts/render/asset-checks.mjs`, tested by `asset-checks.test.mjs`.
 
@@ -195,9 +240,16 @@ its manifest; the deploy fetches exactly that version and checks every file, so 
 always deploys the same images.
 
 Each level in the store records its render key: a hash of its scene description (which covers
-its recorded attempt, but not `GENERATOR_VERSION` or the fingerprint), the SHA-256 of every asset it uses, the
-renderer's Python code and the quality. A render starts from the pinned store and re-renders
-only levels whose key changed; the rest are reused as they are.
+its recorded attempt, but not `GENERATOR_VERSION` or the fingerprint), the SHA-256 of every
+asset it uses, the render settings (the renderer's Python code and the encoder) and the quality.
+A render starts from the pinned store and re-renders only levels whose key changed; the rest are
+reused as they are. `pnpm render:levels --plan` (with the same ids, `--theme` and `--quality`)
+lists which levels a render would re-render and why, without running Blender.
+
+A render always starts from the pinned version: if it can't be fetched, or fails its check,
+`pnpm render:fetch` fails rather than let the render carry on without it, which would re-render
+every level and publish a store missing the ones it didn't render. To render from nothing, set
+`version` in `render/render-version.json` to `null`.
 
 To publish a render made locally (on a GPU, say) instead of by the workflow:
 
@@ -214,7 +266,8 @@ then commit `render/render-version.json`, `scenegen/attempts.json` and `scenegen
 ## Workflows
 
 - **Render levels** (`.github/workflows/render.yml`, run by hand, from any branch): starts from
-  the pinned store, re-renders only what changed, validates everything, publishes a new store
+  the pinned store, lists in the run's summary which levels it will reuse and which it will
+  re-render (and why), re-renders only what changed, validates everything, publishes a new store
   version and pins it on a `renders/<version>` branch, with a pull request into the branch it
   ran from. Inputs: the `themes`, the `quality`, `levels` (only these ids, for a quick run),
   `runner`, `shards`, `recompose`, `allow-failures`, `private-store` (off renders as a fork

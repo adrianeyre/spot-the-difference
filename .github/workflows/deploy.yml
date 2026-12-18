@@ -49,6 +49,8 @@ jobs:
       - name: Fetch the pinned level renders
         if: ${{ vars.REALISTIC_LEVELS == '1' }}
         run: pnpm render:fetch
+        env:
+          GH_TOKEN: ${{ github.token }}
       - run: pnpm build
         env:
           VITE_REALISTIC_LEVELS: ${{ vars.REALISTIC_LEVELS }}

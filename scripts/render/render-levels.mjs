@@ -6,6 +6,10 @@
  *                      [--quality full|low] [--store public/renders] [--force] [--shard 1/2]
  *   pnpm render:levels --index-only   (rewrite the store's index.json and credits.json only,
  *                                      after merging stores rendered in parallel)
+ *   pnpm render:levels [ids…] [--theme …] [--mode …] [--quality …] --plan
+ *                                     (list which levels would be reused and which re-rendered,
+ *                                      and why, without running Blender; Markdown, for the
+ *                                      render workflow's summary)
  *
  * For each level:
  *
@@ -22,24 +26,29 @@
  *    pixel changes: a composition that fails them is recomposed without paying for a full
  *    render (on a hosted runner's CPU a full render takes many minutes, and Hard levels often
  *    need several compositions). The low render finds the same problems as the full one.
- * 4. Renders both images, measures luminance and pixel changes, encodes AVIF, WebP and a
- *    placeholder, validates everything again and writes the level JSON and images to the store.
+ * 4. Renders both images, measures luminance and pixel changes (and any visible change no
+ *    difference explains), encodes AVIF, WebP and a placeholder, validates everything again
+ *    (an image over its size limit is recomposed too) and writes the level JSON and images to
+ *    the store. A level the store already holds with the same key is checked against the same
+ *    rules (check-store.mjs) before it is reused.
  *
  * Writes a report of timings and sizes to render/out/report.json. Exits non-zero if any level
  * could not be made valid.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { generateScene } from '../../scenegen/generate.ts';
 import { renderSettingsHash } from '../../scenegen/inputs.ts';
 import { allLevelIds, parseLevelId } from '../../scenegen/ids.ts';
 import { sampleLevelIds } from '../../scenegen/sample.ts';
 import { themeOf } from '../../scenegen/ramp.ts';
+import { declaredManifest } from './asset-checks.mjs';
+import { storedLevelProblems } from './check-store.mjs';
 import { encodeLevel } from './encode.mjs';
 import { refreshedLevel, renderKey as keyOf } from './render-key.mjs';
-import { dropLevel } from './store.mjs';
-import { assetPath, blenderBinary, creditsFor, readManifest, ROOT, STORES } from './lib.mjs';
+import { dropLevel, storeCredits, storedLevel } from './store.mjs';
+import { assetPath, blenderBinary, readManifest, ROOT, STORES } from './lib.mjs';
 import { validateImages, validateMeasurements } from './validate.mjs';
 
 const argv = process.argv.slice(2);
@@ -118,7 +127,7 @@ function blenderOnce(scenePath, outDir, measureOnly, renderQuality) {
       '--out',
       outDir,
       '--manifest',
-      join(ROOT, 'render/assets/manifest.json'),
+      join(dirname(scenePath), 'manifest.json'),
       '--cc0',
       STORES.cc0,
       '--private',
@@ -155,20 +164,30 @@ async function renderOne(id) {
   for (let tries = 0; tries <= maxRecompose; tries++) {
     const key = renderKey(desc);
     const jsonPath = join(store, mode, `${level}.json`);
-    if (!flag('force') && existsSync(jsonPath)) {
-      const prev = JSON.parse(readFileSync(jsonPath, 'utf8'));
-      const files = Object.values(prev.images).flatMap((i) => [i.avif, i.webp]);
-      if (prev.renderKey === key && files.every((f) => existsSync(join(store, mode, f)))) {
-        const refreshed = refreshedLevel(prev, desc);
+    const stored = flag('force') ? { reuse: false } : storedLevel(store, mode, level, key);
+    if (stored.reuse) {
+      // A stored level is held to today's rules before it is reused (#27): one rendered when
+      // validation was looser, or a store edited by hand, is re-rendered instead.
+      const stale = await storedLevelProblems(join(store, mode), stored.json);
+      if (!stale.length) {
+        const refreshed = refreshedLevel(stored.json, desc);
         if (refreshed) writeFileSync(jsonPath, `${JSON.stringify(refreshed)}\n`);
         return { ...report, reused: true, attempt: desc.attempt };
       }
+      console.log(`  ${id}: the stored level fails validation, re-rendering`);
+      for (const p of stale.slice(0, 4)) console.log(`    - ${p}`);
     }
     checkAssets(desc);
     const dir = join(OUT, 'levels', id);
     mkdirSync(dir, { recursive: true });
     const scenePath = join(dir, 'scene.json');
     writeFileSync(scenePath, `${JSON.stringify(desc, null, 1)}\n`);
+    // Blender gets only the entries of the assets the scene declares: the level's credits are
+    // made from that list, so an asset outside it fails the render instead of going uncredited.
+    writeFileSync(
+      join(dir, 'manifest.json'),
+      `${JSON.stringify(declaredManifest(manifest, desc.assets), null, 1)}\n`,
+    );
     const quick = blender(scenePath, dir, true);
     let problems = validateMeasurements(desc, quick, 'measure');
     let probe = null;
@@ -180,6 +199,13 @@ async function renderOne(id) {
     if (!problems.length) {
       full = blender(scenePath, dir, false);
       problems = validateMeasurements(desc, full, 'full');
+    }
+    let encoded = null;
+    if (!problems.length) {
+      // Each image 1600 × 1200 and within the byte limits, each placeholder too (LI2). A scene
+      // too busy to fit is recomposed like any other failure.
+      encoded = await encodeLevel(desc, full, dir, join(store, mode));
+      problems = validateImages(encoded.files);
     }
     report.attempts.push({
       attempt: desc.attempt,
@@ -196,12 +222,7 @@ async function renderOne(id) {
       record(id, desc);
       continue;
     }
-    const { level: json, files } = await encodeLevel(desc, full, dir, join(store, mode));
-    const imageProblems = validateImages(files);
-    if (imageProblems.length) {
-      report.error = imageProblems;
-      return report;
-    }
+    const { level: json, files } = encoded;
     json.renderKey = key;
     json.quality = quality;
     writeFileSync(jsonPath, `${JSON.stringify(json)}\n`);
@@ -231,6 +252,11 @@ if (flag('index-only')) {
   writeIndex();
   writeCredits();
   console.log(`Indexed ${store}`);
+  process.exit(0);
+}
+
+if (flag('plan')) {
+  plan();
   process.exit(0);
 }
 
@@ -286,16 +312,36 @@ function writeIndex() {
  * its author, licence and source, from the asset manifest. Settings lists it.
  */
 function writeCredits() {
-  const used = new Set();
-  for (const mode of ['classic', 'perspective']) {
-    const dir = join(store, mode);
-    if (!existsSync(dir)) continue;
-    for (const f of readdirSync(dir).filter((f) => f.endsWith('.json'))) {
-      for (const a of JSON.parse(readFileSync(join(dir, f), 'utf8')).assets ?? []) used.add(a);
-    }
-  }
   writeFileSync(
     join(store, 'credits.json'),
-    `${JSON.stringify({ schema: 1, assets: creditsFor(manifest, used) }, null, 1)}\n`,
+    `${JSON.stringify(storeCredits(store, manifest), null, 1)}\n`,
   );
+}
+
+/**
+ * What a render of these levels would do (issue #26), without running Blender: which levels the
+ * store already holds with the same render key (reused) and which would be re-rendered, and
+ * why. A level that fails validation and is recomposed is re-rendered whatever the plan says.
+ */
+function plan() {
+  const rows = ids.map((id) => {
+    const { mode, level } = parseLevelId(id);
+    const desc = generateScene(mode, level);
+    const stored = flag('force')
+      ? { reuse: false, why: '--force' }
+      : storedLevel(store, mode, level, renderKey(desc));
+    return { id, ...stored };
+  });
+  const render = rows.filter((r) => !r.reuse);
+  console.log(
+    `**Render plan** (${quality} quality): ${rows.length} level(s), ` +
+      `${rows.length - render.length} reused, ${render.length} to render.`,
+  );
+  if (!render.length) return;
+  const why = new Map();
+  for (const r of render) why.set(r.why, [...(why.get(r.why) ?? []), r.id]);
+  console.log('');
+  for (const [reason, list] of why) {
+    console.log(`- ${reason} (${list.length}): ${list.join(', ')}`);
+  }
 }
