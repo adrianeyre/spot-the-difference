@@ -72,6 +72,23 @@ export function strengthOf(kind: DifferenceKind, level: number): number {
   return round(1 - (level - first) / (LEVEL_COUNT - first), 3);
 }
 
+/**
+ * The kinds a tier introduces at a level (DR3): at its first level the first half of the tier's
+ * new kinds, at its second the rest, each in its easy form; none elsewhere. `excluded` are kinds
+ * a theme can't show (Underwater has no still water to reflect in).
+ */
+export function introducedAt(
+  level: number,
+  excluded: readonly DifferenceKind[] = [],
+): DifferenceKind[] {
+  const tier = tierOf(level);
+  const offset = level - tier.first;
+  if (offset > 1) return [];
+  const fresh = KINDS_BY_TIER[tier.id].filter((k) => !excluded.includes(k));
+  const per = Math.ceil(fresh.length / 2);
+  return fresh.slice(offset * per, offset * per + per);
+}
+
 /** The kinds a level may use and their weights: this tier's and earlier tiers' only (DR3). */
 export function kindWeightsFor(level: number): Partial<Record<DifferenceKind, number>> {
   const tier = tierOf(level).id;

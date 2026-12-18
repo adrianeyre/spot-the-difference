@@ -24,6 +24,10 @@ scenegen/ (TypeScript)        render/blender/ (Python, Blender)      scripts/ren
    `scenegen/constants.ts`: the ramp (differences 3 → 10, objects 8 → about 120, smallest
    difference 15% → 1.5% of the width, background busyness), the difference kinds per tier
    (DR3) and the views each kind can be seen from (DR4), and the Perspective view ladder.
+   `pnpm scenegen:ramp` lists what they give, level by level for both modes: differences,
+   objects, smallest difference, busyness, spacing, the kinds allowed and the kinds each level
+   introduces. Each new kind first appears at the first or second level of its tier, at full
+   strength (its easy form), and grows subtler towards level 200.
 2. **Rendering** (`render/blender/render_level.py`). Blender builds the scene from the asset
    store, renders object-ID passes to measure each difference (how much of it is visible in
    each view, its outline, and any change between the views that no difference declares), then
@@ -82,6 +86,7 @@ runs it on its own.
 | Command | What it does |
 | --- | --- |
 | `pnpm scenegen [ids…]` | Write scene descriptions to `render/out/scenes/` (all 400 by default) |
+| `pnpm scenegen:ramp` | List the difficulty ramp's parameters for every level (`--mode classic\|perspective`, `--csv`) |
 | `pnpm scenegen:snapshot` | Rewrite the scene snapshot. Bump `GENERATOR_VERSION` (`src/realistic/version.ts`) first. |
 | `pnpm render:assets` | Download and prepare the CC0 assets in the manifest (Poly Haven) into `render/assets/cc0/` |
 | `pnpm render:check-assets` | Fail naming any asset a scene uses that the manifest lacks, or any CC0 file that's missing or changed |
