@@ -21,7 +21,9 @@ export const VIEW_HEIGHT = 600;
 
 /**
  * The difficulty ramp (DR1, DR2). Each dimension runs from `from` at level 1 to `to` at level
- * 200 along the curve x^`curve` (x = 0 … 1 through the levels; > 1 ramps slowly at first).
+ * 200 along the curve x^`curve` (x = 0 … 1 through the levels; > 1 ramps slowly at first). A
+ * `geometric` dimension changes by the same ratio, not the same amount, at each step: a size
+ * that shrinks tenfold does so steadily, as the eye judges it.
  * Perspective levels use the same end points on gentler curves (each `curve` times
  * its `perspective` factor), so each Perspective tier is a little easier than the same Classic tier
  * (PRD 0002 V4) while both modes still run from 3 to 10 differences.
@@ -31,11 +33,12 @@ export const RAMP = {
   /** Level 1 has 6–10 objects (DR1). */
   objects: { from: 8, to: 120, curve: 1.1, perspective: 1.4 },
   /**
-   * Smallest difference, as a fraction of image width: shrinks quickly, then slowly. Not eased
-   * in Perspective mode: a larger minimum leaves fewer objects that can carry a difference in
-   * both views (the same trade-off PRD 0002 V4's tuning found).
+   * Smallest difference, as a fraction of image width: about 1.15% smaller at each level, so it
+   * shrinks steadily from 15% to 1.5% (DR2). Not eased in Perspective mode: a larger minimum
+   * leaves fewer objects that can carry a difference in both views (the same trade-off PRD 0002
+   * V4's tuning found).
    */
-  minDifferenceFraction: { from: 0.15, to: 0.015, curve: 0.42, perspective: 1 },
+  minDifferenceFraction: { from: 0.15, to: 0.015, curve: 1, perspective: 1, geometric: true },
   /** Background busyness: plain lawn and sky … paths, beds, crowds and ground clutter. */
   busyness: { from: 0, to: 1, curve: 1, perspective: 1.2 },
   /** Extra clear ground between neighbours, as a multiple of their radii (well separated). */
