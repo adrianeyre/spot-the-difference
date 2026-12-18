@@ -46,8 +46,36 @@ A level is valid when, measured from its renders:
   pixels: at least 120 measured pixels change, in linear luminance or in perceived lightness
   (a reflection gone from a dark puddle barely moves linear luminance, though anyone can see
   it);
-- nothing else differs between the two images (V6);
+- nothing else differs between the two images (V6). Three checks look for that:
+  - **object by object:** every object no difference declares is built exactly the same in both
+    scenes: its geometry, placement, materials, lights, modifiers and ray visibility. Anything
+    seeded from what a difference changes, or random, would show here. Everything the renderer
+    builds is seeded from the scene, never from what a difference changes: a person whose top
+    changes colour keeps the same hair, sleeves and shoes;
+  - **object-ID passes:** from the same camera, the two scenes' passes may differ only where a
+    difference's object is;
+  - **pixels:** the beauty renders, compared from the same camera at the same size and samples
+    (in Perspective mode, both scenes rendered again from each view), may visibly change only
+    near a difference (its object, the shadow, reflection or light it is judged by, and the
+    neighbourhood where it shades or lights the scene) or in a change connected to one (a long
+    shadow, light spilling across the ground). No more than 119 other pixels may change, fewer
+    than a difference needs to be seen at all. Lighting noise shows here: a lamp a light
+    difference switches off keeps its light, reaching nothing, so Cycles samples the same
+    lights in both scenes and the noise in every other lamp's pool matches. Set
+    `RENDER_STRAY_MAP=1` to have the renderer write `stray-original.png` and
+    `stray-altered.png` beside a level's renders (explained changes green, stray ones red);
 - each image is 1600×1200 and at most 250 KB, and each placeholder at most 20 KB (LI2).
+
+The hit areas are checked as the game uses them (`src/game/hitTest.ts`): each difference's
+exported outline plus the 24 CSS px square about its hit rectangle's centre on the smallest
+(320 px) board.
+
+A composition that fails any of these, including an image that won't encode within 250 KB, is
+recomposed from the next seed. A level the store already holds is checked again before it is
+reused (`scripts/render/check-store.mjs`: its images, placeholders, visibility, sizes and hit
+areas, as the level's JSON and files hold them), and is re-rendered if it fails; the site check
+runs the same check over every level the built site ships. `pnpm render:check-store [store]`
+runs it on its own.
 
 ## Commands
 
@@ -58,10 +86,11 @@ A level is valid when, measured from its renders:
 | `pnpm render:assets` | Download and prepare the CC0 assets in the manifest (Poly Haven) into `render/assets/cc0/` |
 | `pnpm render:check-assets` | Fail naming any asset a scene uses that the manifest lacks, or any CC0 file that's missing or changed |
 | `pnpm render:levels [ids…]` | Render, validate and encode levels into `public/renders/`. Options: `--sample`, `--theme park`, `--mode classic`, `--quality full\|low`, `--store dir`, `--force`, `--shard i/n` (every n-th level from the i-th, for parallel jobs). Only levels whose render key changed are re-rendered. With `--plan`, renders nothing: lists which levels the store would reuse and which it would re-render, and why. |
+| `pnpm render:check-store [store]` | Validate every level a render store holds as it will ship (default `public/renders`) |
 | `pnpm render:publish <version>` | Pack `public/renders/` as a render store version and pin it |
 | `pnpm render:fetch` | Fetch the pinned render store version into `public/renders/`, checking every file. The repository is private, so it needs a token: `GH_TOKEN` or `GITHUB_TOKEN`, else your `gh` login. A pinned version that can't be fetched, or fails the check, is an error. |
 | `pnpm render:style-frames --theme park` | Render a theme's style frames and copy them, with a page, to `docs/images/style-frames/<theme>/` |
-| `pnpm site-check` | After a build: no model, scene or sky files in `dist/`, and the site under 1 GB: as built, projected to all 400 levels from the rendered ones' average, and at worst (all 800 images in both formats at the 250 KB cap, about 430 MB) |
+| `pnpm site-check` | After a build: every shipped level passes validation, no model, scene or sky files in `dist/`, and the site under 1 GB: as built, projected to all 400 levels from the rendered ones' average, and at worst (all 800 images in both formats at the 250 KB cap, about 430 MB) |
 
 Rendering needs [Blender](https://www.blender.org/download/) 5.3 (`$BLENDER`, the macOS app or
 `blender` on the `PATH`). On a Mac with Apple silicon it renders on the GPU (Metal); set

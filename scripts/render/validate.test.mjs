@@ -1,14 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import {
+  boundsOf,
   convexHull,
-  effectiveShape,
+  dataUriBytes,
+  exportedArea,
+  gameHitShape,
   hitOutline,
   LIMITS,
+  minHitUnits,
   polygonsOverlap,
   validateImages,
   validateMeasurements,
+  validateStoredLevel,
 } from './validate.mjs';
 import * as C from '../../scenegen/constants.ts';
+import { hitTest } from '../../src/game/hitTest.ts';
 
 const square = (x, y, s) => [
   [x, y],
@@ -30,7 +36,11 @@ const view = (outline, extra = {}) => ({
   ...extra,
 });
 const desc = { ramp: { minDifferenceFraction: 0.1 } }; // 80 units
-const level = (diffs, stray = { original: 0, altered: 0 }) => ({ stray, differences: diffs });
+const level = (
+  diffs,
+  stray = { original: 0, altered: 0 },
+  strayPixels = { original: 0, altered: 0 },
+) => ({ stray, strayPixels, builtDifferently: [], differences: diffs });
 const diff = (id, kind, original, altered = original) => ({
   id,
   kind,
@@ -94,6 +104,48 @@ describe('render validation (PRD 0003 LI2, LI3, LI6, LI7)', () => {
     ]);
   });
 
+  it('fails visible changes no difference explains, only on the full render (V6)', () => {
+    const m = level([diff(1, 'add', view(square(100, 100, 100)))], undefined, {
+      original: 0,
+      altered: LIMITS.maxStrayPixels + 1,
+    });
+    expect(validateMeasurements(desc, m, 'measure')).toEqual([]);
+    expect(validateMeasurements(desc, m, 'full')).toEqual([
+      `altered view: ${LIMITS.maxStrayPixels + 1} pixels visibly change that no difference explains (V6)`,
+    ]);
+    m.strayPixels.altered = LIMITS.maxStrayPixels;
+    expect(validateMeasurements(desc, m, 'full')).toEqual([]);
+  });
+
+  it('fails an object built differently in the two scenes that no difference declares', () => {
+    const m = level([diff(1, 'add', view(square(100, 100, 100)))]);
+    m.builtDifferently = ['4', '7-hat'];
+    expect(validateMeasurements(desc, m, 'measure')).toEqual([
+      'built differently in the two scenes, though no difference declares it: 4, 7-hat (V6)',
+    ]);
+    delete m.builtDifferently;
+    expect(validateMeasurements(desc, m, 'measure')).toEqual([
+      'the scenes were not compared object by object',
+    ]);
+  });
+
+  it('fails a full render that did not measure stray pixels', () => {
+    const m = level([diff(1, 'add', view(square(100, 100, 100)))]);
+    delete m.strayPixels;
+    expect(validateMeasurements(desc, m, 'full').join()).toMatch(/unmeasured pixels visibly/);
+  });
+
+  it('fails hit areas that only overlap once grown to 24 CSS px on the smallest board (L8, L10)', () => {
+    // Two specks 50 units apart: their hit outlines (16 units round each) are apart, but on the
+    // smallest board the game grows each to 60 units.
+    const speck = (x) => view(square(x, 300, 2), { bounds: { x, y: 300, w: 2, h: 2 } });
+    const m = level([diff(1, 'add', speck(100)), diff(2, 'add', speck(150))]);
+    expect(validateMeasurements({ ramp: { minDifferenceFraction: 0 } }, m, 'measure')).toEqual([
+      'original view: hit areas of differences 1 and 2 overlap (L10)',
+      'altered view: hit areas of differences 1 and 2 overlap (L10)',
+    ]);
+  });
+
   it('fails a difference missing from a view', () => {
     const m = level([diff(1, 'move', view(square(100, 100, 100)), { outline: [] })]);
     expect(validateMeasurements(desc, m, 'measure').join()).toMatch(/not in the image/);
@@ -120,14 +172,109 @@ describe('hit shapes (LI3, L8)', () => {
   });
 
   it('never smaller than 24 CSS px on the smallest board', () => {
-    const tiny = effectiveShape(square(400, 300, 2));
-    const xs = tiny.map((p) => p[0]);
-    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo((24 * 800) / 320);
+    const tiny = gameHitShape(exportedArea(view(square(400, 300, 2))));
+    const b = boundsOf(tiny);
+    expect(minHitUnits()).toBeCloseTo((24 * 800) / 320);
+    expect(b.w).toBeGreaterThanOrEqual(minHitUnits());
+    expect(b.h).toBeGreaterThanOrEqual(minHitUnits());
+  });
+
+  it('holds every point the game counts as a hit, at the smallest board (src/game/hitTest)', () => {
+    // A small difference at the image's edge: the hit rectangle is clipped, so its centre is
+    // not the outline's.
+    const areas = [square(0, 100, 6), square(300, 300, 120)].map((o) => exportedArea(view(o)));
+    const differences = areas.map((a, i) => ({
+      id: i + 1,
+      objectId: i + 1,
+      type: 'swapped',
+      ...a,
+    }));
+    const inHull = (poly, x, y) => {
+      const b = boundsOf(poly);
+      if (x < b.x || x > b.x + b.w || y < b.y || y > b.y + b.h) return false;
+      return !polygonsOverlap(poly, square(x - 1e-3, y - 1e-3, 2e-3)) ? false : true;
+    };
+    for (let x = 0; x <= 800; x += 4) {
+      for (let y = 0; y <= 600; y += 4) {
+        const hit = hitTest(differences, new Set(), { x, y }, LIMITS.minBoardWidthPx);
+        if (hit.kind !== 'find') continue;
+        expect(inHull(gameHitShape(areas[hit.id - 1]), x, y), `${x},${y}`).toBe(true);
+      }
+    }
   });
 
   it('detects polygon overlap, and treats touching as apart', () => {
     expect(polygonsOverlap(square(0, 0, 10), square(5, 5, 10))).toBe(true);
     expect(polygonsOverlap(square(0, 0, 10), square(10, 0, 10))).toBe(false);
     expect(convexHull([...square(0, 0, 10), [5, 5]])).toHaveLength(4);
+  });
+});
+
+describe('stored levels (as the site ships them)', () => {
+  const ph = `data:image/webp;base64,${Buffer.alloc(300).toString('base64')}`;
+  const image = { width: 1600, height: 1200, bytes: 200_000 };
+  const files = {
+    'original.avif': image,
+    'original.webp': image,
+    'altered.avif': image,
+    'altered.webp': image,
+  };
+  const stored = (diffs) => ({
+    id: 'classic-001',
+    width: 1600,
+    height: 1200,
+    images: {
+      original: { avif: '1-original.avif', webp: '1-original.webp', placeholder: ph },
+      altered: { avif: '1-altered.avif', webp: '1-altered.webp', placeholder: ph },
+    },
+    differences: diffs.map(([id, o, a = o]) => ({
+      id,
+      kind: 'add',
+      ...exportedArea(view(o)),
+      altered: exportedArea(view(a)),
+    })),
+  });
+
+  it('measures a data URI', () => {
+    expect(dataUriBytes(ph)).toBe(300);
+    expect(dataUriBytes('data:image/webp;base64,QUI=')).toBe(2);
+  });
+
+  it('passes a valid level', () => {
+    const lvl = stored([
+      [1, square(100, 100, 100)],
+      [2, square(500, 300, 100)],
+    ]);
+    expect(validateStoredLevel(lvl, files, 0.1)).toEqual([]);
+  });
+
+  it('fails missing or oversized images and placeholders (LI2)', () => {
+    const lvl = stored([[1, square(100, 100, 100)]]);
+    lvl.images.altered.placeholder = `data:image/webp;base64,${Buffer.alloc(30_000).toString('base64')}`;
+    const rest = { ...files };
+    delete rest['altered.webp'];
+    const problems = validateStoredLevel(
+      lvl,
+      { ...rest, 'original.avif': { ...image, bytes: 300_000 } },
+      0.1,
+    );
+    expect(problems).toEqual([
+      'classic-001: no altered.webp image',
+      expect.stringMatching(/original\.avif: 300000 bytes/),
+      expect.stringMatching(/altered\.placeholder: 30000 bytes/),
+    ]);
+  });
+
+  it('fails a difference under 70% visible, too small, or with overlapping hit areas', () => {
+    const lvl = stored([
+      [1, square(100, 100, 100)],
+      [2, square(205, 100, 100)],
+      [3, square(500, 400, 30)],
+    ]);
+    lvl.differences[0].altered.visible = 0.5;
+    const problems = validateStoredLevel(lvl, files, 0.1).join('\n');
+    expect(problems).toMatch(/difference 1 \(add\), altered view: only 50% visible/);
+    expect(problems).toMatch(/difference 3 \(add\), original view: 30 units, below the minimum 80/);
+    expect(problems).toMatch(/original view: hit areas of differences 1 and 2 overlap/);
   });
 });

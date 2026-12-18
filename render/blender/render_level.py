@@ -8,7 +8,11 @@
 Writes to `dir`:
   original.png, altered.png   the two images, 1600 × 1200 (the Original and Altered views)
   measure.json                measurements for validation and the hit areas, all measured from
-                              the renders (object-ID passes and pixels), never estimated
+                              the renders (object-ID passes and pixels), never estimated, and
+                              any object built differently in the two scenes that no
+                              difference declares (builtDifferently)
+  stray-original.png, …       with RENDER_STRAY_MAP=1, a picture of the pixel check for
+                              undeclared changes (explained in green, stray in red)
 
 Measuring first renders object-ID passes only (fast), so a level that can't pass (a hidden or
 overlapping difference) is known before the slow beauty renders; `--measure-only` stops there.
@@ -18,6 +22,7 @@ import argparse
 import json
 import math
 import os
+import shutil
 import sys
 import tempfile
 import time
@@ -254,6 +259,103 @@ def involved(desc, d):
     return ids, c["op"] in ("shadow", "reflection", "light")
 
 
+def _rounded(v, digits=4):
+    try:
+        return tuple(round(float(x), digits) for x in v)
+    except TypeError:
+        return round(v, digits) if isinstance(v, float) else v
+
+
+def _material_signature(mat, cache):
+    """What a material looks like: its nodes, their settings and links (not its name)."""
+    if mat is None:
+        return None
+    key = mat.as_pointer()
+    if key not in cache:
+        sig = [mat.blend_method if hasattr(mat, "blend_method") else None]
+        nt = mat.node_tree
+        if nt is not None:
+            for n in sorted(nt.nodes, key=lambda n: n.name):
+                # Unlinked inputs, and outputs that hold a value (an RGB or Value node's).
+                inputs = tuple(
+                    (i.identifier, _rounded(i.default_value))
+                    for i in n.inputs
+                    if not i.is_linked and hasattr(i, "default_value")
+                ) + tuple(
+                    (o.identifier, _rounded(o.default_value))
+                    for o in n.outputs
+                    if hasattr(o, "default_value")
+                )
+                props = tuple(
+                    (attr, str(getattr(n, attr)))
+                    for attr in ("operation", "blend_type", "data_type", "noise_dimensions",
+                                 "interpolation", "distribution", "wave_type", "space")
+                    if hasattr(n, attr)
+                )
+                image = getattr(getattr(n, "image", None), "filepath", None)
+                ramp = getattr(n, "color_ramp", None)
+                stops = tuple((round(e.position, 4), _rounded(e.color)) for e in ramp.elements) if ramp else None
+                sig.append((n.name, n.bl_idname, inputs, props, image, stops))
+            sig.append(tuple(sorted(
+                (l.from_node.name, l.from_socket.identifier, l.to_node.name, l.to_socket.identifier)
+                for l in nt.links
+            )))
+        cache[key] = hash(repr(sig))
+    return cache[key]
+
+
+def _object_signature(obj, mesh_cache, mat_cache):
+    """Everything about a built object that shows in a render."""
+    data = None
+    if obj.type == "MESH":
+        key = obj.data.as_pointer()
+        if key not in mesh_cache:
+            co = np.empty(len(obj.data.vertices) * 3, np.float32)
+            obj.data.vertices.foreach_get("co", co)
+            mesh_cache[key] = (len(obj.data.vertices), len(obj.data.polygons),
+                               hash(np.round(co, 4).tobytes()))
+        data = mesh_cache[key]
+    elif obj.type == "LIGHT":
+        d = obj.data
+        data = (d.type, round(d.energy, 4), _rounded(d.color), round(d.shadow_soft_size, 4))
+    return (
+        obj.type,
+        data,
+        _rounded([x for row in obj.matrix_world for x in row]),
+        tuple(_material_signature(s.material, mat_cache) for s in obj.material_slots),
+        tuple((m.type, m.name) for m in obj.modifiers),
+        tuple(getattr(obj, f"visible_{r}") for r in
+              ("camera", "diffuse", "glossy", "transmission", "volume_scatter", "shadow")),
+        obj.hide_render,
+        obj.pass_index,
+    )
+
+
+def built_differently(builder, desc):
+    """Objects built differently in the two scenes that no difference declares (V6): anything
+    seeded from what a difference changes, or random, would show here. Compared exactly, in the
+    built scene: geometry, placement, materials, lights, modifiers and ray visibility."""
+    bpy.context.view_layer.update()
+    declared = set()
+    for d in desc["differences"]:
+        declared.add(str(d["objectId"]))
+        if d["change"]["op"] in ("add", "swap"):
+            declared.add(str(d["change"]["object"]["id"]))
+    mesh_cache, mat_cache = {}, {}
+    built = {}
+    for state in ("original", "altered"):
+        built[state] = {}
+        for obj in builder.collections[state].all_objects:
+            name = obj.name
+            if name.startswith(f"{state}-"):
+                name = name[len(state) + 1 :]
+            if name.split("-")[0] in declared:
+                continue
+            built[state][name] = _object_signature(obj, mesh_cache, mat_cache)
+    names = sorted(set(built["original"]) | set(built["altered"]))
+    return [n for n in names if built["original"].get(n) != built["altered"].get(n)]
+
+
 def present(desc, state, index):
     """Whether a pass index (object or part) exists in a state's scene."""
     key = "objects" if state == "original" else "altered"
@@ -322,6 +424,71 @@ def smooth(img):
     return sum(pad[dy : dy + H, dx : dx + W] for dy in range(3) for dx in range(3)) / 9
 
 
+def visible_change(a, b):
+    """Pixels whose change shows: in linear luminance, or in perceived lightness, after a 3 × 3
+    box blur, so render noise doesn't count."""
+    return (smooth(np.abs(a - b)) > 0.02) | (
+        smooth(np.abs(np.cbrt(a) - np.cbrt(b))) > PERCEIVED_CHANGE
+    )
+
+
+def near(obj):
+    """The neighbourhood of an object's mask where its shadow, reflection or light may fall."""
+    out = np.zeros((H, W), bool)
+    bx = bounds(obj)
+    if bx:
+        grow = max(60, int(1.5 * max(bx["w"], bx["h"])))
+        out[
+            max(0, bx["y"] - grow) : bx["y"] + bx["h"] + grow,
+            max(0, bx["x"] - grow) : bx["x"] + bx["w"] + grow,
+        ] = True
+    return out
+
+
+def reconstruct(seed, mask):
+    """The parts of `mask` connected to `seed` (morphological reconstruction)."""
+    cur = seed & mask
+    while True:
+        grown = dilate(cur, 2) & mask
+        if grown.sum() == cur.sum():
+            return cur
+        cur = grown
+
+
+def stray_pixels(result, images, out_dir=None):
+    """Pixels that visibly change between the two scenes, seen from the same camera, that no
+    declared difference explains (PRD 0002 V6): lighting noise, or anything else that differs
+    between the scenes, shows here. A change is explained when it is near a difference (its
+    object, or the shadow, reflection or light it is judged by, and the neighbourhood where a
+    change to it shades or lights the scene) or is connected to such a change (a long shadow,
+    light spilling across the ground). Whether any other object is built differently, near a
+    difference or not, is checked exactly in the scene itself (built_differently)."""
+    stray = {}
+    for view, (a, b) in images.items():
+        changed = dilate(erode(visible_change(a, b), 1), 1)
+        allowed = np.zeros((H, W), bool)
+        for entry in result["differences"]:
+            v = entry["views"][view]
+            allowed |= near(v["objectMask"]) | dilate(v["mask"], 3)
+        explained = reconstruct(changed & allowed, changed)
+        stray[view] = int((changed & ~explained).sum())
+        if out_dir and os.environ.get("RENDER_STRAY_MAP"):
+            write_stray_map(os.path.join(out_dir, f"stray-{view}.png"), a, changed, explained)
+    return stray
+
+
+def write_stray_map(path, lum, changed, explained):
+    """A picture of the stray check, for diagnosing a failing level: the scene in grey, changes a
+    difference explains in green and stray changes in red."""
+    img = np.repeat((np.cbrt(lum) * 0.6)[:, :, None], 3, axis=2)
+    img[explained] = (0.1, 0.8, 0.2)
+    img[changed & ~explained] = (1.0, 0.1, 0.1)
+    out = oiio.ImageOutput.create(path)
+    out.open(path, oiio.ImageSpec(W, H, 3, "uint8"))
+    out.write_image((img.clip(0, 1) * 255).astype(np.uint8))
+    out.close()
+
+
 def beauty_masks(desc, result, images):
     """Pixel-change masks (shadows, reflections, lamp light) and luminance deltas (LI7)."""
     for entry, d in zip(result["differences"], desc["differences"]):
@@ -333,18 +500,9 @@ def beauty_masks(desc, result, images):
                 # A 3 × 3 box blur, then a threshold: what really changed, not render noise. In
                 # linear luminance, and in perceived lightness too: a reflection going from a
                 # dark puddle changes linear luminance by under 0.02, though anyone can see it.
-                changed = (smooth(np.abs(a - b)) > 0.02) | (
-                    smooth(np.abs(np.cbrt(a) - np.cbrt(b))) > PERCEIVED_CHANGE
-                )
-                bx = bounds(obj)
-                if bx:
-                    near = np.zeros((H, W), bool)
-                    grow = max(60, int(1.5 * max(bx["w"], bx["h"])))
-                    near[
-                        max(0, bx["y"] - grow) : bx["y"] + bx["h"] + grow,
-                        max(0, bx["x"] - grow) : bx["x"] + bx["w"] + grow,
-                    ] = True
-                    changed &= near
+                changed = visible_change(a, b)
+                if obj.any():
+                    changed &= near(obj)
                 changed = dilate(erode(changed, 1), 1)
                 # The hit area is the object and what its change did to the picture: a player
                 # may click the bench whose shadow went, or the shadow's place.
@@ -404,7 +562,9 @@ def main():
             render_beauty(builder, view, view, os.path.join(a.out, f"preview-{view}.png"), "low")
         return
     t1 = time.time()
+    differently = built_differently(builder, desc)
     result, _ = measure(builder, desc, tmp)
+    result["builtDifferently"] = differently
     measure_s = time.time() - t1
     info = {
         "id": desc["id"],
@@ -433,18 +593,33 @@ def main():
     alt = read_luminance(os.path.join(a.out, "altered.png"))
     if desc["mode"] == "classic":
         images = {"original": (orig, alt), "altered": (orig, alt)}
+        same = images
     else:
         # The other scene from each camera, at half size, to compare like with like.
         cross = QUALITY[a.quality]["cross"]
-        p1 = os.path.join(tmp, "altered-from-original.png")
-        p2 = os.path.join(tmp, "original-from-altered.png")
-        secs["cross"] = render_beauty(builder, "altered", "original", p1, a.quality, 0.5, cross)
-        secs["cross"] += render_beauty(builder, "original", "altered", p2, a.quality, 0.5, cross)
+        renders = {}
+        secs["cross"] = 0
+        for state, view in (
+            ("altered", "original"),
+            ("original", "altered"),
+            ("original", "original"),
+            ("altered", "altered"),
+        ):
+            p = os.path.join(tmp, f"{state}-from-{view}.png")
+            secs["cross"] += render_beauty(builder, state, view, p, a.quality, 0.5, cross)
+            renders[(state, view)] = read_luminance(p)
         images = {
-            "original": (orig, read_luminance(p1)),
-            "altered": (read_luminance(p2), alt),
+            "original": (orig, renders[("altered", "original")]),
+            "altered": (renders[("original", "altered")], alt),
+        }
+        # Both scenes at the same size and samples, so render noise matches and only real
+        # changes show (stray pixels).
+        same = {
+            view: (renders[("original", view)], renders[("altered", view)])
+            for view in ("original", "altered")
         }
     beauty_masks(desc, result, images)
+    result["strayPixels"] = stray_pixels(result, same, a.out)
     info["seconds"].update({k: round(v, 2) for k, v in secs.items()})
     info["seconds"]["total"] = round(time.time() - t0, 2)
     out = {**info, "stage": "full", **finish(result)}
@@ -452,4 +627,12 @@ def main():
         json.dump(out, f, indent=1)
 
 
-main()
+if __name__ == "__main__":
+    # The ID passes and cross-view renders are scratch files: don't leave them in /tmp.
+    scratch = tempfile.mkdtemp(prefix="render-")
+    tempfile.tempdir = scratch
+    try:
+        main()
+    finally:
+        if not os.environ.get("RENDER_KEEP_SCRATCH"):
+            shutil.rmtree(scratch, ignore_errors=True)

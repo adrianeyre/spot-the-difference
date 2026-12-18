@@ -6,6 +6,9 @@
  *     own 3D files (the avatar's and the map's scenery, ADR-0007, ADR-0008) are allowed;
  *   - every asset a shipped level uses is in the shipped credits.json, which Settings lists
  *     (PRD 0003 RO3);
+ *   - every shipped level passes render validation as it ships (check-store.mjs, issue #27):
+ *     its images 1600 × 1200 and within the byte limits, its placeholders too, every difference
+ *     at least 70% visible in both views and the tier's size, and its hit areas apart;
  *   - the whole site is under 1 GB (PRD 0003 N6). While only some levels are rendered, the check
  *     also projects the size with all 400 levels (800 images), from the rendered levels' average;
  *   - the worst case with all 400 levels is under 1 GB too: render validation caps every image
@@ -17,6 +20,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { forbiddenSiteFiles, uncreditedAssets } from './asset-checks.mjs';
+import { storeProblems } from './check-store.mjs';
 import { LIMITS } from './validate.mjs';
 
 const dist = process.argv[2] ?? 'dist';
@@ -76,6 +80,7 @@ if (levels > 0) {
       `renders/credits.json does not credit ${uncredited.join(', ')}, used by shipped levels`,
     );
   }
+  problems.push(...(await storeProblems(join(dist, 'renders'))).problems);
 }
 let projection = '';
 if (levels > 0 && levels < LEVELS) {
@@ -101,5 +106,5 @@ if (problems.length) {
   process.exit(1);
 }
 console.log(
-  `Site check OK: ${mb(total)}${projection}; at most ${mb(worst)} with all ${LEVELS} levels at the image size cap; no level source assets, every level asset credited.`,
+  `Site check OK: ${mb(total)}${projection}; at most ${mb(worst)} with all ${LEVELS} levels at the image size cap; no level source assets, every level asset credited, ${levels} shipped level(s) valid.`,
 );

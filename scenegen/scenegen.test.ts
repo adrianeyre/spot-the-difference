@@ -18,6 +18,7 @@ import {
 import { DIFFERENCE_KINDS, type DifferenceKind, type SceneDescription } from './types.ts';
 import { CATALOGUES } from './catalogue/index.ts';
 import manifest from '../render/assets/manifest.json' with { type: 'json' };
+import attempts from './attempts.json' with { type: 'json' };
 
 const all = (): SceneDescription[] =>
   allLevelIds().map((id) => {
@@ -40,6 +41,30 @@ describe('scene descriptions (PRD 0003 LI1, LI5, N5)', () => {
       return JSON.stringify(fresh.generateScene(mode, level));
     });
     expect(second).toEqual(first);
+  });
+
+  it('recompose deterministically from the next seed in a fixed sequence, as recorded (#27)', async () => {
+    const recorded = Object.entries(attempts as Record<string, number>).slice(0, 5);
+    expect(recorded.length).toBeGreaterThan(0);
+    vi.resetModules();
+    const fresh = await import('./generate.ts');
+    for (const [id, attempt] of recorded) {
+      const { mode, level } = parseLevelId(id);
+      // A level starts from its recorded attempt, and the snapshot records it.
+      const scene = generateScene(mode, level);
+      expect(scene.attempt).toBe(attempt);
+      expect((snapshot.levels as Record<string, string>)[id]).toBe(
+        `${attempt}:${scene.fingerprint}`,
+      );
+      // The next composition, as a render that fails validation asks for it: the same every
+      // time, and a different scene from a later seed.
+      const next = generateScene(mode, level, { attempt: attempt + 1 });
+      expect(JSON.stringify(fresh.generateScene(mode, level, { attempt: attempt + 1 }))).toBe(
+        JSON.stringify(next),
+      );
+      expect(next.attempt).toBeGreaterThan(attempt);
+      expect(next.fingerprint).not.toBe(scene.fingerprint);
+    }
   });
 
   it('match the snapshot; any change needs a generator version bump', () => {
