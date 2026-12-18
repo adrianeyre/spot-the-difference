@@ -59,7 +59,7 @@ A level is valid when, measured from its renders:
 | `pnpm render:check-assets` | Fail naming any asset a scene uses that the manifest lacks, or any CC0 file that's missing or changed |
 | `pnpm render:levels [ids…]` | Render, validate and encode levels into `public/renders/`. Options: `--sample`, `--theme park`, `--mode classic`, `--quality full\|low`, `--store dir`, `--force`, `--shard i/n` (every n-th level from the i-th, for parallel jobs). Only levels whose render key changed are re-rendered. |
 | `pnpm render:publish <version>` | Pack `public/renders/` as a render store version and pin it |
-| `pnpm render:fetch` | Fetch the pinned render store version into `public/renders/`, checking every file |
+| `pnpm render:fetch` | Fetch the pinned render store version into `public/renders/`, checking every file. The repository is private, so it needs a token: `GH_TOKEN` or `GITHUB_TOKEN`, else your `gh` login. |
 | `pnpm render:style-frames --theme park` | Render a theme's style frames and copy them, with a page, to `docs/images/style-frames/<theme>/` |
 | `pnpm site-check` | After a build: no model, scene or sky files in `dist/`, and the site under 1 GB: as built, projected to all 400 levels from the rendered ones' average, and at worst (all 800 images in both formats at the 250 KB cap, about 430 MB) |
 

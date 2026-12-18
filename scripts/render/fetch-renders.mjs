@@ -7,6 +7,9 @@
  *
  * `--optional` (the render workflow, fetching the last version to re-use its unchanged levels)
  * succeeds when there is nothing to fetch.
+ *
+ * The repository is private, so the files are downloaded through the GitHub API with a token:
+ * GH_TOKEN or GITHUB_TOKEN (the workflows pass theirs), else the GitHub CLI's login.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -29,9 +32,50 @@ if (!version) {
 const tag = `renders-${version}`;
 const tmp = join(tmpdir(), `renders-${process.pid}`);
 mkdirSync(tmp, { recursive: true });
+
+/**
+ * A GitHub token, if there is one: GH_TOKEN or GITHUB_TOKEN (the workflows), else the GitHub
+ * CLI's login (a local checkout). A private repository's release files can only be downloaded
+ * with one; a public repository's need none.
+ */
+function githubToken() {
+  const env = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
+  if (env) return env;
+  try {
+    return execFileSync('gh', ['auth', 'token'], { stdio: ['ignore', 'pipe', 'ignore'] })
+      .toString()
+      .trim();
+  } catch {
+    return '';
+  }
+}
+
+const token = githubToken();
+let release = null;
+
+/**
+ * Where to download a release file from, and how. With a token, through the API (the only way
+ * into a private repository's releases): the asset's API URL, asked for as a binary. Without
+ * one, the public download URL.
+ */
+async function assetRequest(name) {
+  if (!token) return { url: `https://github.com/${REPO}/releases/download/${tag}/${name}` };
+  const auth = { Authorization: `Bearer ${token}`, 'X-GitHub-Api-Version': '2022-11-28' };
+  if (!release) {
+    const url = `https://api.github.com/repos/${REPO}/releases/tags/${tag}`;
+    const res = await fetch(url, { headers: { ...auth, Accept: 'application/vnd.github+json' } });
+    if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+    release = await res.json();
+  }
+  const asset = release.assets?.find((a) => a.name === name);
+  if (!asset) throw new Error(`${tag} has no file ${name}`);
+  // The API redirects to storage; fetch drops the Authorization header on that cross-origin hop.
+  return { url: asset.url, headers: { ...auth, Accept: 'application/octet-stream' } };
+}
+
 const download = async (name) => {
-  const url = `https://github.com/${REPO}/releases/download/${tag}/${name}`;
-  const res = await fetch(url);
+  const { url, headers } = await assetRequest(name);
+  const res = await fetch(url, { headers });
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
   const buf = Buffer.from(await res.arrayBuffer());
   writeFileSync(join(tmp, name), buf);

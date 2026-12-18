@@ -115,6 +115,8 @@ jobs:
       - run: pnpm render:check-assets
       - name: Start from the last published render store
         run: node scripts/render/fetch-renders.mjs --optional
+        env:
+          GH_TOKEN: ${{ github.token }}
       # With allow-failures, a level that can't be made valid doesn't stop the publish: it is
       # left out of the store, and the publish job lists it.
       - name: Render (only what changed)
@@ -147,6 +149,8 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Start from the last published render store
         run: node scripts/render/fetch-renders.mjs --optional
+        env:
+          GH_TOKEN: ${{ github.token }}
       - uses: actions/download-artifact@v8
         with:
           pattern: renders-*

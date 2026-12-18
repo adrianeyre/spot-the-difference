@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import {
   clickAt,
@@ -162,6 +163,139 @@ test.describe('rendered levels (PRD 0003)', () => {
     const [d] = differenceCentres(1);
     await clickAt(page, 'original', d!.x, d!.y);
     await expect(page.getByTestId('hud-found')).toHaveText('1 / 3');
+  });
+});
+
+interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+interface Exported {
+  id: string;
+  fingerprint: string;
+  differences: { id: number; bounds: Box; altered: { bounds: Box } }[];
+}
+
+const centreOf = (b: Box) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+
+/**
+ * Serves level 1 of `mode` as the render pipeline exported it: the Park level's JSON from the
+ * render store release (renders-20261216-4), with every difference's hit area and outline in each
+ * view measured from the object-ID pass (PRD 0003 LI3). The images stay the fixture store's.
+ */
+async function serveExported(page: Page, mode: 'classic' | 'perspective'): Promise<Exported> {
+  const json = JSON.parse(
+    readFileSync(`e2e/fixtures/exported/${mode}-001.json`, 'utf8'),
+  ) as Exported;
+  await page.route(`**/renders/${mode}/1.json`, (route) => route.fulfill({ json }));
+  await page.route('**/renders/index.json', async (route) => {
+    const response = await route.fetch();
+    const index = (await response.json()) as { levels: Record<string, { fingerprint: string }> };
+    index.levels[json.id] = { fingerprint: json.fingerprint };
+    await route.fulfill({ response, json: index });
+  });
+  return json;
+}
+
+/** Each ellipse's centre, rounded, in a panel's overlay. */
+async function centres(page: Page, panel: 'original' | 'altered', selector: string) {
+  return page
+    .locator(`svg[data-panel="${panel}"] ${selector}`)
+    .evaluateAll((els) =>
+      els.map((e) => [
+        Math.round(Number(e.getAttribute('cx'))),
+        Math.round(Number(e.getAttribute('cy'))),
+      ]),
+    );
+}
+
+test.describe('a level exported by the render pipeline (PRD 0003 LI3, issue #24)', () => {
+  test('Classic: finds, misses, rings and hints use its exported hit areas', async ({ page }) => {
+    await seedSave(page, SEEN_HOW_TO);
+    const level = await serveExported(page, 'classic');
+    await page.goto('./#/play/1');
+    await playable(page);
+
+    // Where the SVG level hides a difference is just a miss here: only the renders' areas count.
+    const [svg] = differenceCentres(1);
+    await clickAt(page, 'original', svg!.x, svg!.y);
+    await expect(page.locator('svg[data-panel="original"] [data-miss]')).toHaveCount(1);
+    await expect(page.getByTestId('hud-found')).toHaveText('0 / 3');
+
+    // A hint rings an unfound difference where the renders put it, in both images.
+    await page.getByTestId('hint').click();
+    const hinted = Number(await page.locator('[data-hint]').first().getAttribute('data-hint'));
+    const at = centreOf(level.differences.find((x) => x.id === hinted)!.bounds);
+    for (const panel of ['original', 'altered'] as const)
+      expect(await centres(page, panel, '[data-hint]')).toEqual([
+        [Math.round(at.x), Math.round(at.y)],
+      ]);
+
+    // Each difference is found at its exported position, on either image, and ringed there.
+    for (const [i, d] of level.differences.entries()) {
+      const c = centreOf(d.bounds);
+      await clickAt(page, i % 2 ? 'altered' : 'original', c.x, c.y);
+      if (i < level.differences.length - 1)
+        await expect(page.getByTestId('hud-found')).toHaveText(`${i + 1} / 3`);
+      else break;
+      expect(await centres(page, 'altered', `[data-difference="${d.id}"]`)).toEqual([
+        [Math.round(c.x), Math.round(c.y)],
+      ]);
+    }
+    await page.waitForURL(/#\/complete\/1$/);
+  });
+
+  test('Perspective: each image is tested against its own exported hit areas', async ({ page }) => {
+    await seedSave(page, perspectiveSave(1));
+    const level = await serveExported(page, 'perspective');
+    await page.goto('./#/perspective/play/1');
+    await playable(page);
+
+    // The difference that moves furthest between the two views.
+    const d = level.differences.reduce((a, b) =>
+      Math.abs(centreOf(b.bounds).x - centreOf(b.altered.bounds).x) >
+      Math.abs(centreOf(a.bounds).x - centreOf(a.altered.bounds).x)
+        ? b
+        : a,
+    );
+    const inOriginal = centreOf(d.bounds);
+    const inAltered = centreOf(d.altered.bounds);
+    expect(Math.abs(inOriginal.x - inAltered.x)).toBeGreaterThan(40);
+
+    // On the Altered image, its Original-view position is a miss.
+    await clickAt(page, 'altered', inOriginal.x, inOriginal.y);
+    await expect(page.locator('svg[data-panel="altered"] [data-miss]')).toHaveCount(1);
+    await expect(page.getByTestId('hud-found')).toHaveText('0 / 3');
+
+    // A hint rings its difference at that difference's own position in each image.
+    await page.getByTestId('hint').click();
+    const hintId = Number(await page.locator('[data-hint]').first().getAttribute('data-hint'));
+    const h = level.differences.find((x) => x.id === hintId)!;
+    const hO = centreOf(h.bounds);
+    const hA = centreOf(h.altered.bounds);
+    expect(await centres(page, 'original', '[data-hint]')).toEqual([
+      [Math.round(hO.x), Math.round(hO.y)],
+    ]);
+    expect(await centres(page, 'altered', '[data-hint]')).toEqual([
+      [Math.round(hA.x), Math.round(hA.y)],
+    ]);
+
+    // Found on the Altered image at its Altered-view position, and ringed there.
+    await clickAt(page, 'altered', inAltered.x, inAltered.y);
+    await expect(page.getByTestId('hud-found')).toHaveText('1 / 3');
+    expect(await centres(page, 'altered', `[data-difference="${d.id}"]`)).toEqual([
+      [Math.round(inAltered.x), Math.round(inAltered.y)],
+    ]);
+
+    // The rest, one on each image at that image's position, completes the level.
+    for (const [i, x] of level.differences.filter((x) => x.id !== d.id).entries()) {
+      const panel = i % 2 ? 'altered' : 'original';
+      const c = centreOf(panel === 'altered' ? x.altered.bounds : x.bounds);
+      await clickAt(page, panel, c.x, c.y);
+    }
+    await page.waitForURL(/#\/perspective\/complete\/1$/);
   });
 });
 
