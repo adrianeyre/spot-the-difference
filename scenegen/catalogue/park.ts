@@ -211,7 +211,8 @@ const kinds: KindDef[] = [
     asymmetric: true,
     facing: 30,
     colours: CART,
-    materials: ['painted-metal', 'wood'],
+    // Painted only: a swap to bare wood measured under 0.08 in 30 of 35 renders (LI7, #30).
+    materials: ['painted-metal'],
     patterns: 1.5,
     parts: { parasol: [0.6, 0, 1.0], bird: [0, 0, 1.72] },
     swapGroup: 'table',

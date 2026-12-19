@@ -688,7 +688,7 @@ describe('Park colour and material changes (LI7, #30)', () => {
     expect(city.recolour).toBeUndefined();
   });
 
-  it('plans every material swap at 1.3 times the usual margin in brightness', async () => {
+  it('plans every material swap at 1.3 times the usual margin, never on the coffee cart', async () => {
     const { MATERIAL_ALBEDO } = await import('./generate.ts');
     const { relativeLuminance } = await import('./color.ts');
     const { MIN_LUMINANCE_DELTA } = await import('./constants.ts');
@@ -698,6 +698,8 @@ describe('Park colour and material changes (LI7, #30)', () => {
         if (d.change.op !== 'material') continue;
         material++;
         const o = s.objects.find((x) => x.id === d.objectId)!;
+        // A coffee cart turned bare wood measured under 0.08 in 30 of 35 renders.
+        expect(o.kind, s.id).not.toBe('coffee-cart');
         const albedo = (m: keyof typeof MATERIAL_ALBEDO) => MATERIAL_ALBEDO[m] ?? o.color!;
         const shift = Math.abs(
           relativeLuminance(albedo(d.change.from)) - relativeLuminance(albedo(d.change.to)),

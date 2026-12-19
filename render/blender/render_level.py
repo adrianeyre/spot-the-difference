@@ -502,7 +502,10 @@ def beauty_masks(desc, result, images):
                 # dark puddle changes linear luminance by under 0.02, though anyone can see it.
                 changed = visible_change(a, b)
                 if obj.any():
-                    changed &= near(obj)
+                    # A pattern changes on the object itself; only shadows, reflections and lamp
+                    # light reach its neighbourhood. Taking a pattern's whole neighbourhood would
+                    # take in nearby differences' changes, and its hit area would overlap theirs.
+                    changed &= dilate(obj, 2) if d["change"]["op"] == "texture" else near(obj)
                 changed = dilate(erode(changed, 1), 1)
                 # The hit area is the object and what its change did to the picture: a player
                 # may click the bench whose shadow went, or the shadow's place.

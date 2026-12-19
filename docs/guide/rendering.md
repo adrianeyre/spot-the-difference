@@ -79,7 +79,10 @@ A level is valid when, measured from its renders:
 
 The hit areas are checked as the game uses them (`src/game/hitTest.ts`): each difference's
 exported outline plus the 24 CSS px square about its hit rectangle's centre on the smallest
-(320 px) board.
+(320 px) board. A shadow, reflection or lamp-light difference's outline takes in the pixels its
+change reaches round the object; a pattern (texture) difference's outline is the object alone,
+since a pattern only changes on the object, and its neighbourhood may hold other differences'
+changes.
 
 A composition that fails any of these, including an image that won't encode within 250 KB, is
 recomposed from the next seed. A level the store already holds is checked again before it is
@@ -345,6 +348,7 @@ the scene, the ground clutter, the skies, the ground and the path.
   leaf cards over sky and shadow, so a full-quality render measures a recolour at about a fifth
   of its plan. Colour and material changes are planned 1.3 times larger than elsewhere
   (`luminanceMargin`), which also rules out stone-bronze statue swaps (bronze mirrors the sky).
+  The coffee cart is always painted: a swap to bare wood measured too faint in most renders.
 - **City Street** (`city.ts`): a paved square crossed by a road, with street furniture, café
   tables, cabinets, hydrants, bins, planters, shop clutter, covered cars and people, and
   procedural buildings round it that face the square.
