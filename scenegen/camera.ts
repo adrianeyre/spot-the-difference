@@ -6,7 +6,14 @@
  */
 import { round } from '../src/generator/hash.ts';
 import type { Rng } from '../src/generator/prng.ts';
-import { ORIGINAL_CAMERA, VIEW_HEIGHT, VIEW_LADDER, VIEW_WIDTH, viewClassOf } from './constants.ts';
+import {
+  ORIGINAL_CAMERA,
+  VIEW_HEIGHT,
+  VIEW_LADDER,
+  VIEW_WIDTH,
+  viewClassOf,
+  type ViewMove,
+} from './constants.ts';
 import { tierOf, tierProgressOf } from './ramp.ts';
 import type { CameraSpec, Vec3 } from './types.ts';
 
@@ -172,20 +179,31 @@ function centred(
 }
 
 /**
- * The Altered image's camera for a Perspective level, from the view ladder (V3): the seeded
- * `rng` picks the move and the turn's direction, and the tier progress sets how far it goes.
- * A move that keeps the Original height orbits at the Original's distance and pitch; a raised
- * one is refitted so the play area stays in frame.
+ * The move a Perspective level's Altered camera makes, from the view ladder for its tier (V3),
+ * weighted by how far through the tier the level is. The generator seeds it from the level
+ * alone, not the composition attempt, so a level keeps its move when it is recomposed: moves
+ * that are harder to compose for (from behind, where fewer objects show in both views) keep
+ * their share of the ladder instead of giving way to the easier ones.
+ */
+export function viewMoveOf(level: number, rng: Rng): ViewMove {
+  const u = tierProgressOf(level);
+  return rng.weighted(VIEW_LADDER[tierOf(level).id], (m) => lerp(m.weight.from, m.weight.to, u));
+}
+
+/**
+ * The Altered image's camera for a Perspective level making `move` (V3): the seeded `rng` picks
+ * the turn's direction, and the tier progress sets how far it goes. A move that keeps the
+ * Original height orbits at the Original's distance and pitch; a raised one is refitted so the
+ * play area stays in frame.
  */
 export function alteredCamera(
   level: number,
   original: CameraSpec,
   frame: readonly Vec3[],
   rng: Rng,
+  move: ViewMove,
 ): CameraSpec {
-  const moves = VIEW_LADDER[tierOf(level).id];
   const u = tierProgressOf(level);
-  const move = rng.weighted(moves, (m) => lerp(m.weight.from, m.weight.to, u));
   const side = rng.chance(0.5) ? 1 : -1;
   const yaw = lerp(move.yaw.from, move.yaw.to, rng.range(Math.max(0, u - 0.25), u)) * side;
   const target = original.target;

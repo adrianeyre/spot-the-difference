@@ -104,7 +104,9 @@ export const KIND_VIEWS: Record<DifferenceKind, readonly ViewClass[]> = {
  * is the orbit round the scene from straight on and `pitch` the elevation, both degrees, each
  * interpolated across the tier from `from` to `to` (a fixed value when they are equal). A
  * `pitch` of null keeps the Original camera's height. `weight` may ramp across the tier too
- * (directly overhead first appears in Hard and grows more common).
+ * (directly overhead first appears in Hard and grows more common). From behind, the camera is
+ * raised a little above the Original's height: low down, the nearest objects hide too many of
+ * the rest for a level to find room for its differences in both views.
  */
 export interface ViewMove {
   name: string;
@@ -149,7 +151,7 @@ export const VIEW_LADDER: Record<TierId, readonly ViewMove[]> = {
     {
       name: 'behind',
       yaw: { from: 120, to: 180 },
-      pitch: null,
+      pitch: { from: 45, to: 55 },
       weight: { from: 0.42, to: 0.45 },
     },
     {
