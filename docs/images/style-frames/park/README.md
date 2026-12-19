@@ -18,18 +18,34 @@ Altered view: turned (yaw -15°, pitch 16°). 3 differences: add, remove, add. 8
 | --- | --- |
 | ![perspective-001 original](perspective-001-original.webp) | ![perspective-001 altered](perspective-001-altered.webp) |
 
-## classic-151: Extremely Hard, Classic
+## classic-171: Extremely Hard, Classic
 
-Altered view: front (yaw 0°, pitch 33.59°). 8 differences: light, detail, detail, light, detail, detail, rotate, rotate. 90 objects.
-
-| Original | Altered |
-| --- | --- |
-| ![classic-151 original](classic-151-original.webp) | ![classic-151 altered](classic-151-altered.webp) |
-
-## perspective-151: Extremely Hard, Perspective
-
-Altered view: overhead (yaw -90°, pitch 90°). 8 differences: light, detail, swap, swap, swap, add, scale, scale. 80 objects.
+Altered view: front (yaw 0°, pitch 36.18°). 9 differences: move, detail, swap, colour-small, rotate, move, shadow, remove, remove. 102 objects.
 
 | Original | Altered |
 | --- | --- |
-| ![perspective-151 original](perspective-151-original.webp) | ![perspective-151 altered](perspective-151-altered.webp) |
+| ![classic-171 original](classic-171-original.webp) | ![classic-171 altered](classic-171-altered.webp) |
+
+## perspective-171: Extremely Hard, Perspective
+
+Altered view: overhead (yaw 90°, pitch 90°). 9 differences: rotate, scale, swap, move, scale, rotate, swap, rotate, remove. 96 objects.
+
+| Original | Altered |
+| --- | --- |
+| ![perspective-171 original](perspective-171-original.webp) | ![perspective-171 altered](perspective-171-altered.webp) |
+
+## classic-196: Extremely Hard, Classic
+
+Altered view: front (yaw 0°, pitch 39.47°). 10 differences: move, rotate, scale, detail, light, scale, swap, move, move, move. 118 objects.
+
+| Original | Altered |
+| --- | --- |
+| ![classic-196 original](classic-196-original.webp) | ![classic-196 altered](classic-196-altered.webp) |
+
+## perspective-196: Extremely Hard, Perspective
+
+Altered view: overhead (yaw -90°, pitch 90°). 10 differences: remove, rotate, add, colour-large, move, colour-large, shadow, swap, rotate, colour-large. 117 objects.
+
+| Original | Altered |
+| --- | --- |
+| ![perspective-196 original](perspective-196-original.webp) | ![perspective-196 altered](perspective-196-altered.webp) |
