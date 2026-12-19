@@ -40,7 +40,8 @@ const kinds: KindDef[] = [
   fromPark('bench', { weight: 1.5 }),
   fromPark('lamp-post'),
   fromPark('coffee-cart', { weight: 0.6 }),
-  fromPark('young-tree', { name: 'street tree', weight: 0.6 }),
+  // City renders were validated with street trees recoloured; Park's foliage rule stays Park's.
+  fromPark('young-tree', { name: 'street tree', weight: 0.6, recolour: undefined }),
   {
     id: 'hydrant',
     name: 'fire hydrant',

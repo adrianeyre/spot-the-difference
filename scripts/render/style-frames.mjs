@@ -3,7 +3,7 @@
  * Extremely Hard level of it, in both modes, at full quality, with at least one overhead view,
  * for the product owner to approve.
  *
- *   node scripts/render/style-frames.mjs --theme park [--quality full]
+ *   node scripts/render/style-frames.mjs --theme park [--quality full] [--recompose 24]
  *
  * Picks the theme's first level, its first Extremely Hard level whose Perspective view is
  * directly overhead, and its last level (the busiest scene, about 120 objects); renders them (reusing the store's renders when they are current); and
@@ -25,6 +25,7 @@ const opt = (name, fallback) => {
 const theme = opt('theme', 'park');
 const quality = opt('quality', 'full');
 const store = opt('store', 'public/renders');
+const recompose = opt('recompose');
 
 const levels = Array.from({ length: 200 }, (_, i) => i + 1).filter((l) => themeOf(l) === theme);
 const easy = levels[0];
@@ -39,7 +40,15 @@ const ids = picked.flatMap((l) => [levelId('classic', l), levelId('perspective',
 console.log(`Style frames for ${theme}: ${ids.join(', ')}`);
 execFileSync(
   process.execPath,
-  [join(ROOT, 'scripts/render/render-levels.mjs'), ...ids, '--quality', quality, '--store', store],
+  [
+    join(ROOT, 'scripts/render/render-levels.mjs'),
+    ...ids,
+    '--quality',
+    quality,
+    '--store',
+    store,
+    ...(recompose ? ['--recompose', recompose] : []),
+  ],
   { stdio: 'inherit' },
 );
 

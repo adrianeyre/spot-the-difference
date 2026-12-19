@@ -68,7 +68,7 @@
   "classic-166": 4,
   "classic-168": 4,
   "classic-170": 10,
-  "classic-171": 12,
+  "classic-171": 17,
   "classic-173": 10,
   "classic-175": 10,
   "classic-176": 12,
@@ -172,7 +172,7 @@
   "perspective-165": 39,
   "perspective-166": 9,
   "perspective-170": 49,
-  "perspective-171": 130,
+  "perspective-171": 161,
   "perspective-175": 23,
   "perspective-176": 44,
   "perspective-178": 1,
@@ -183,6 +183,6 @@
   "perspective-186": 93,
   "perspective-190": 20,
   "perspective-191": 17,
-  "perspective-196": 40,
+  "perspective-196": 42,
   "perspective-200": 13
 }

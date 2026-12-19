@@ -667,3 +667,46 @@ it('the generator’s material colours match the renderer’s presets', async ()
     expect(m![2] ?? null, preset).toBe(color);
   }
 });
+
+describe('Park colour and material changes (LI7, #30)', () => {
+  const park = scenes.filter((s) => s.theme === 'park');
+  const foliage = new Set(['oak', 'young-tree', 'shrub']);
+
+  it('never recolours foliage, which keeps its seasonal colours scene to scene', () => {
+    const colours = new Set<string>();
+    for (const s of park) {
+      for (const o of s.objects) if (foliage.has(o.kind) && o.color) colours.add(o.color);
+      for (const d of s.differences) {
+        if (d.change.op !== 'colour') continue;
+        const o = s.objects.find((x) => x.id === d.objectId)!;
+        expect(foliage.has(o.kind), `${s.id}: ${o.kind}`).toBe(false);
+      }
+    }
+    expect(colours.size).toBeGreaterThan(3);
+    // City's street trees are Park's young tree, still recolourable there.
+    const city = CATALOGUES.city.kinds.find((k) => k.name === 'street tree')!;
+    expect(city.recolour).toBeUndefined();
+  });
+
+  it('plans every material swap at 1.3 times the usual margin in brightness', async () => {
+    const { MATERIAL_ALBEDO } = await import('./generate.ts');
+    const { relativeLuminance } = await import('./color.ts');
+    const { MIN_LUMINANCE_DELTA } = await import('./constants.ts');
+    let material = 0;
+    for (const s of park) {
+      for (const d of s.differences) {
+        if (d.change.op !== 'material') continue;
+        material++;
+        const o = s.objects.find((x) => x.id === d.objectId)!;
+        const albedo = (m: keyof typeof MATERIAL_ALBEDO) => MATERIAL_ALBEDO[m] ?? o.color!;
+        const shift = Math.abs(
+          relativeLuminance(albedo(d.change.from)) - relativeLuminance(albedo(d.change.to)),
+        );
+        expect(shift, `${s.id}: ${o.kind}`).toBeGreaterThanOrEqual(
+          MIN_LUMINANCE_DELTA * 2.75 * 1.3,
+        );
+      }
+    }
+    expect(material).toBeGreaterThanOrEqual(5);
+  });
+});

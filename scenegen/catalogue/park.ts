@@ -96,6 +96,7 @@ const kinds: KindDef[] = [
     asymmetric: true,
     facing: 180,
     colours: FOLIAGE,
+    recolour: false,
     swapGroup: 'tree',
   },
   {
@@ -111,6 +112,7 @@ const kinds: KindDef[] = [
     asymmetric: true,
     facing: 180,
     colours: FOLIAGE,
+    recolour: false,
     swapGroup: 'tree',
   },
   {
@@ -125,6 +127,7 @@ const kinds: KindDef[] = [
     asymmetric: false,
     facing: 180,
     colours: FOLIAGE,
+    recolour: false,
     swapGroup: 'plant',
   },
   {
@@ -301,4 +304,7 @@ export const park: ThemeCatalogue = {
   ground: 'ph:leafy_grass',
   path: 'ph:gravel_floor',
   treeLine: 2,
+  // A full-quality render measures colour and material changes at a fraction of their plan: a
+  // bronze statue mirrors the sky, a lamp post is slender. Plan them larger (LI7, issue #30).
+  luminanceMargin: 1.3,
 };
