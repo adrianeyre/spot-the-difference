@@ -44,7 +44,7 @@ Altered view: front (yaw 0°, pitch 39.47°). 10 differences: move, rotate, scal
 
 ## perspective-196: Extremely Hard, Perspective
 
-Altered view: overhead (yaw -90°, pitch 90°). 10 differences: remove, rotate, add, colour-large, move, colour-large, shadow, swap, rotate, colour-large. 117 objects.
+Altered view: overhead (yaw 90°, pitch 90°). 10 differences: remove, rotate, add, colour-large, move, colour-large, shadow, swap, rotate, colour-large. 117 objects.
 
 | Original | Altered |
 | --- | --- |
