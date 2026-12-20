@@ -96,6 +96,7 @@ const kinds: KindDef[] = [
     asymmetric: true,
     facing: 180,
     colours: FOLIAGE,
+    recolour: false,
     swapGroup: 'tree',
   },
   {
@@ -111,6 +112,7 @@ const kinds: KindDef[] = [
     asymmetric: true,
     facing: 180,
     colours: FOLIAGE,
+    recolour: false,
     swapGroup: 'tree',
   },
   {
@@ -125,6 +127,7 @@ const kinds: KindDef[] = [
     asymmetric: false,
     facing: 180,
     colours: FOLIAGE,
+    recolour: false,
     swapGroup: 'plant',
   },
   {
@@ -208,7 +211,8 @@ const kinds: KindDef[] = [
     asymmetric: true,
     facing: 30,
     colours: CART,
-    materials: ['painted-metal', 'wood'],
+    // Painted only: a swap to bare wood measured under 0.08 in 30 of 35 renders (LI7, #30).
+    materials: ['painted-metal'],
     patterns: 1.5,
     parts: { parasol: [0.6, 0, 1.0], bird: [0, 0, 1.72] },
     swapGroup: 'table',
@@ -301,4 +305,7 @@ export const park: ThemeCatalogue = {
   ground: 'ph:leafy_grass',
   path: 'ph:gravel_floor',
   treeLine: 2,
+  // A full-quality render measures colour and material changes at a fraction of their plan: a
+  // bronze statue mirrors the sky, a lamp post is slender. Plan them larger (LI7, issue #30).
+  luminanceMargin: 1.3,
 };

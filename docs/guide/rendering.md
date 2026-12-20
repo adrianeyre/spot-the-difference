@@ -79,7 +79,10 @@ A level is valid when, measured from its renders:
 
 The hit areas are checked as the game uses them (`src/game/hitTest.ts`): each difference's
 exported outline plus the 24 CSS px square about its hit rectangle's centre on the smallest
-(320 px) board.
+(320 px) board. A shadow, reflection or lamp-light difference's outline takes in the pixels its
+change reaches round the object; a pattern (texture) difference's outline is the object alone,
+since a pattern only changes on the object, and its neighbourhood may hold other differences'
+changes.
 
 A composition that fails any of these, including an image that won't encode within 250 KB, is
 recomposed from the next seed. A level the store already holds is checked again before it is
@@ -101,7 +104,7 @@ runs it on its own.
 | `pnpm render:check-store [store]` | Validate every level a render store holds as it will ship (default `public/renders`) |
 | `pnpm render:publish <version>` | Pack `public/renders/` as a render store version and pin it |
 | `pnpm render:fetch` | Fetch the pinned render store version into `public/renders/`, checking every file. The repository is private, so it needs a token: `GH_TOKEN` or `GITHUB_TOKEN`, else your `gh` login. A pinned version that can't be fetched, or fails the check, is an error. |
-| `pnpm render:style-frames --theme park` | Render a theme's style frames and copy them, with a page, to `docs/images/style-frames/<theme>/` |
+| `pnpm render:style-frames --theme park` | Render a theme's style frames and copy them, with a page, to `docs/images/style-frames/<theme>/` (`--recompose n`: how many recompositions a level may take, as for `render:levels`) |
 | `pnpm site-check` | After a build: every shipped level passes validation, no model, scene or sky files in `dist/`, and the site under 1 GB: as built, projected to all 400 levels from the rendered ones' average, and at worst (all 800 images in both formats at the 250 KB cap, about 430 MB) |
 
 Rendering needs [Blender](https://www.blender.org/download/) 5.3 (`$BLENDER`, the macOS app or
@@ -340,7 +343,12 @@ the scene, the ground clutter, the skies, the ground and the path.
 - **Park** (`park.ts`): a lawn with a gravel path, benches, picnic tables, lamps, trees,
   statues, a coffee cart, blankets and people. The lawn shifts between lush and drier, yellower
   patches (`GROUND_TINT` in `materials.py`), and `treeLine: 2` closes the horizon with a dense
-  tree line and a deeper band of bigger trees beyond it.
+  tree line and a deeper band of bigger trees beyond it. Trees and shrubs keep their seasonal
+  colours but are never recoloured as a difference (`recolour: false`): their foliage is thin
+  leaf cards over sky and shadow, so a full-quality render measures a recolour at about a fifth
+  of its plan. Colour and material changes are planned 1.3 times larger than elsewhere
+  (`luminanceMargin`), which also rules out stone-bronze statue swaps (bronze mirrors the sky).
+  The coffee cart is always painted: a swap to bare wood measured too faint in most renders.
 - **City Street** (`city.ts`): a paved square crossed by a road, with street furniture, café
   tables, cabinets, hydrants, bins, planters, shop clutter, covered cars and people, and
   procedural buildings round it that face the square.

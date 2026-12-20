@@ -38,6 +38,12 @@ export interface KindDef {
   facing?: number;
   /** Main colours of its tintable part; colour differences pick from these. */
   colours?: readonly string[];
+  /**
+   * False when a colour difference on it can't be seen reliably (default true): a tree's
+   * foliage is thin leaf cards over sky and shadow, so a recolour planned well above the
+   * minimum measures about a fifth of it on screen (LI7). Its colour still varies by scene.
+   */
+  recolour?: false;
   /** Finishes it can have; the first is its usual one (material differences). */
   materials?: readonly MaterialPreset[];
   /** It carries a pattern (texture differences) over about this many metres. */
