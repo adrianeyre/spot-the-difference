@@ -713,36 +713,39 @@ describe('Park colour and material changes (LI7, #30)', () => {
   });
 });
 
-describe('City shadow, reflection and lamp-light room (L10, #31)', () => {
-  it('plans the renderer’s whole neighbourhood round their objects, clear of every other difference', async () => {
-    const { rectsOverlap } = await import('./visibility.ts');
-    const { hitRect, NEIGHBOURHOOD } = await import('./generate.ts');
-    const reach = new Set(['shadow', 'reflection', 'light']);
-    let checked = 0;
-    for (const s of scenes.filter((x) => x.theme === 'city')) {
-      for (const cam of [s.views.original, s.views.altered]) {
-        const est = estimateView(cam, s.objects);
-        for (const a of s.differences) {
-          if (!reach.has(a.kind)) continue;
-          const ba = est.get(a.objectId)?.bounds;
-          if (!ba) continue;
-          const g = Math.max(NEIGHBOURHOOD.factor * Math.max(ba.w, ba.h), NEIGHBOURHOOD.least);
-          const room = { x: ba.x - g, y: ba.y - g, w: ba.w + 2 * g, h: ba.h + 2 * g };
-          for (const b of s.differences) {
-            if (b === a) continue;
-            const bb = est.get(b.objectId)?.bounds;
-            if (!bb) continue;
-            checked++;
-            expect(
-              rectsOverlap(hitRect(room), hitRect(bb)),
-              `${s.id}: ${a.kind} ${a.id} and ${b.kind} ${b.id}`,
-            ).toBe(false);
+describe('City and Beach shadow, reflection and lamp-light room (L10, #31, #32)', () => {
+  it.each(['city', 'beach'])(
+    '%s plans the renderer’s whole neighbourhood round their objects, clear of every other difference',
+    async (theme) => {
+      const { rectsOverlap } = await import('./visibility.ts');
+      const { hitRect, NEIGHBOURHOOD } = await import('./generate.ts');
+      const reach = new Set(['shadow', 'reflection', 'light']);
+      let checked = 0;
+      for (const s of scenes.filter((x) => x.theme === theme)) {
+        for (const cam of [s.views.original, s.views.altered]) {
+          const est = estimateView(cam, s.objects);
+          for (const a of s.differences) {
+            if (!reach.has(a.kind)) continue;
+            const ba = est.get(a.objectId)?.bounds;
+            if (!ba) continue;
+            const g = Math.max(NEIGHBOURHOOD.factor * Math.max(ba.w, ba.h), NEIGHBOURHOOD.least);
+            const room = { x: ba.x - g, y: ba.y - g, w: ba.w + 2 * g, h: ba.h + 2 * g };
+            for (const b of s.differences) {
+              if (b === a) continue;
+              const bb = est.get(b.objectId)?.bounds;
+              if (!bb) continue;
+              checked++;
+              expect(
+                rectsOverlap(hitRect(room), hitRect(bb)),
+                `${s.id}: ${a.kind} ${a.id} and ${b.kind} ${b.id}`,
+              ).toBe(false);
+            }
           }
         }
       }
-    }
-    expect(checked).toBeGreaterThan(100);
-  });
+      expect(checked).toBeGreaterThan(100);
+    },
+  );
 
   it('is the neighbourhood the renderer measures in (render_level.py near)', async () => {
     const { readFileSync } = await import('node:fs');
@@ -754,9 +757,57 @@ describe('City shadow, reflection and lamp-light room (L10, #31)', () => {
     );
   });
 
-  it('only City plans it, so other themes’ scenes are unchanged', () => {
+  it('only City and Beach plan it, so other themes’ scenes are unchanged', () => {
     for (const [id, cat] of Object.entries(CATALOGUES)) {
-      expect(cat.planNeighbourhood, id).toBe(id === 'city' ? true : undefined);
+      expect(cat.planNeighbourhood, id).toBe(id === 'city' || id === 'beach' ? true : undefined);
+    }
+  });
+});
+
+describe('Beach (issue #32)', () => {
+  const beach = scenes.filter((s) => s.theme === 'beach');
+
+  it('the Beach catalogue is final', () => {
+    expect(CATALOGUES.beach.final).toBe(true);
+  });
+
+  it('Easy Beach levels start with 6–10 large objects (DR1)', () => {
+    for (const mode of ['classic', 'perspective'] as const) {
+      const n = play(generateScene(mode, 3)).length;
+      expect(n).toBeGreaterThanOrEqual(6);
+      expect(n).toBeLessThanOrEqual(10);
+    }
+  });
+
+  it('Extremely Hard Beach scenes are busy: about 120 objects (DR2)', () => {
+    for (const mode of ['classic', 'perspective'] as const) {
+      expect(play(generateScene(mode, 198)).length).toBeGreaterThanOrEqual(110);
+    }
+  });
+
+  it('never recolours the scrub trees’ foliage (LI7)', () => {
+    for (const s of beach) {
+      for (const d of s.differences) {
+        if (d.change.op !== 'colour') continue;
+        const o = s.objects.find((p) => p.id === d.objectId)!;
+        expect(o.kind, `${s.id} difference ${d.id}`).not.toBe('scrub-tree');
+      }
+    }
+  });
+
+  it('a lit lamp only ever goes out: nothing else shifts its light on the sand (V6)', () => {
+    let lit = 0;
+    for (const s of beach) {
+      lit += s.objects.filter((o) => o.lit).length;
+      for (const d of s.differences) {
+        if (d.kind === 'light') continue;
+        const o = s.objects.find((p) => p.id === d.objectId);
+        expect(o?.lit ?? false, `${s.id}: ${d.kind} ${d.id}`).toBe(false);
+      }
+    }
+    expect(lit).toBeGreaterThan(0);
+    for (const [id, cat] of Object.entries(CATALOGUES)) {
+      expect(cat.litLampsOnlyDim, id).toBe(id === 'beach' ? true : undefined);
     }
   });
 });

@@ -360,7 +360,13 @@ the scene, the ground clutter, the skies, the ground and the path.
 - **Beach** (`beach.ts`): sand running down to the sea (`sea` in the catalogue: damp sand,
   surf, open water beyond the scene, never anything standing in it), with beach umbrellas,
   deckchairs, towels, sandcastles, surfboards, lanterns, rocks, driftwood and people dressed
-  for summer (short sleeves or none, shorts or a knee-length skirt).
+  for summer (short sleeves or none, shorts or a knee-length skirt). Like the City, it plans the
+  renderer's whole neighbourhood round shadows, reflections and lamp light
+  (`planNeighbourhood`), and like the Park it plans colour and material changes 1.3 times larger
+  (`luminanceMargin`) and never recolours its scrub trees. Lifebuoys, crates and surfboards are
+  thin or low, so they count for less than their box (`fill`). At dusk a lit lamp only ever goes
+  out (`litLampsOnlyDim`): moving, turning, scaling, swapping or removing one shifts its light on
+  pale umbrellas and towels far across the sand, which no difference explains (V6).
 - **Farm** (`farm.ts`): a farmyard on pasture crossed by a muddy track, with cows, sheep, pigs
   and hens, round, stacked and silage bales, tractors, wheelbarrows, troughs, milk churns,
   fences, pumpkins, feed sacks, drums, tyres and farmers, and barns, a farmhouse, silos and

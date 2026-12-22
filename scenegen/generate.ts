@@ -599,9 +599,11 @@ function changedSize(
 const fillOf = (plan: Plan, o: SceneObject) => kindOf(plan.cat, o.kind).fill ?? 1;
 
 function clearView(plan: Plan, o: SceneObject, kind: DifferenceKind, part?: DetailPart) {
+  const minArea = plan.ramp.mode === 'classic' ? (plan.cat.classicMinArea?.[kind] ?? 0) : 0;
   return plan.cams.every((_, i) => {
     const v = plan.views[i]!.results.get(o.id);
     if (!v?.bounds || v.visible < plan.planned) return false;
+    if (v.bounds.w * v.bounds.h < minArea) return false;
     if (changedSize(kind, o, v, part, fillOf(plan, o)) < minSizeFor(plan, kind)) return false;
     return !plan.taken[i]!.some((r) => hitsClash(r, spread(v.bounds!, kind, plan.cat), plan.gap));
   });
@@ -684,6 +686,7 @@ function tryDifference(plan: Plan, kind: DifferenceKind, rng: Rng): DifferenceSp
   }
 
   for (const o of candidates) {
+    if (plan.cat.litLampsOnlyDim && o.lit && kind !== 'light') continue;
     const def = kindOf(plan.cat, o.kind);
     let change: DifferenceOp | null = null;
     let part: DetailPart | undefined;

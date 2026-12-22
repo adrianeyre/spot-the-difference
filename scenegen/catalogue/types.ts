@@ -120,6 +120,18 @@ export interface ThemeCatalogue {
    */
   planNeighbourhood?: true;
   /**
+   * A lit lamp only ever goes out (a light difference): it is never moved, turned, scaled,
+   * swapped or removed. Any of those shifts its light on everything pale around it, far beyond
+   * the lamp's neighbourhood, which validation counts as an undeclared change (V6).
+   */
+  litLampsOnlyDim?: true;
+  /**
+   * In Classic mode, the smallest estimated box (width × height, viewBox units²) an object may
+   * have to carry a difference judged by its changed pixels: on anything smaller the change
+   * doesn't reach the pixels validation needs (LI7).
+   */
+  classicMinArea?: Partial<Record<DifferenceKind, number>>;
+  /**
    * Difference kinds the theme can't show (DR4): underwater there is no still water to reflect
    * in, so no reflection differences.
    */

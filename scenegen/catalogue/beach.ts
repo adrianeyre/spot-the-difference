@@ -102,6 +102,8 @@ const kinds: KindDef[] = [
     colours: BRIGHT,
     materials: ['plastic', 'painted-wood'],
     patterns: 1.0,
+    // A slim board, foreshortened from above.
+    fill: 0.8,
     swapGroup: 'board',
   },
   {
@@ -131,6 +133,8 @@ const kinds: KindDef[] = [
     facing: 40,
     colours: ['#c23b3b', '#e07a1f', '#e9e6df', '#e3c13a'],
     materials: ['plastic', 'fabric'],
+    // A thin ring: edge on, or from above, it measures well under its box.
+    fill: 0.6,
     swapGroup: 'small',
   },
   {
@@ -179,6 +183,8 @@ const kinds: KindDef[] = [
     colours: WEATHERED,
     materials: ['wood', 'painted-wood'],
     parts: { bird: [0, 0.2, 0.46], cup: [0, -0.3, 0.46] },
+    // Low and long: it measures about two thirds of its box.
+    fill: 0.7,
     swapGroup: 'crate',
   },
   {
@@ -251,6 +257,8 @@ const kinds: KindDef[] = [
     asymmetric: true,
     facing: 180,
     colours: SCRUB,
+    // Thin leaf cards: a recolour measured under the minimum in every render (LI7), as Park's.
+    recolour: false,
     swapGroup: 'tree',
   },
 ];
@@ -347,4 +355,15 @@ export const beach: ThemeCatalogue = {
   path: null,
   clutterDensity: 0.6,
   sea: { sand: 'ph:damp_beach_sand' },
+  // Tops, boards and shaded cloth measured colour changes just under the minimum (LI7, #32).
+  luminanceMargin: 1.3,
+  // As in the City: overlapping hit areas came from shadows, reflections and lamp light (L10).
+  planNeighbourhood: true,
+  // Moving, scaling or taking away a lit lamp relights the pale umbrellas and towels all over
+  // the open sand, far from the lamp, where no difference explains it (V6).
+  litLampsOnlyDim: true,
+  // Extremely Hard Classic levels spread small objects over a wide beach. Measured: patterns
+  // under about 1000 units² and shadows under 700 mostly fell short of the pixels a change
+  // needs, and the reflection in a dark puddle needs a bigger object still.
+  classicMinArea: { texture: 1050, shadow: 700, reflection: 1750 },
 };
