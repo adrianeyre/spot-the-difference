@@ -406,4 +406,8 @@ export const city: ThemeCatalogue = {
   path: 'ph:asphalt_04',
   pathWidth: [5.5, 7.5],
   clutterDensity: 0.2,
+  // Measured City hit areas reach 34 units past the object at the median and 62 at the 90th
+  // percentile; at half the object's size, Extremely Hard scenes seen from behind failed on
+  // overlapping hit areas in almost every composition (L10).
+  shadowReach: 40,
 };

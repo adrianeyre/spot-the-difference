@@ -113,6 +113,12 @@ export interface ThemeCatalogue {
    */
   metalMargin?: number;
   /**
+   * The least room, in viewBox units, planned round a shadow, reflection or lamp-light
+   * difference's object (default 0: half the object's size). Its hit area takes in every pixel
+   * its change reaches, which in a busy City scene is often well past half the object's size.
+   */
+  shadowReach?: number;
+  /**
    * Difference kinds the theme can't show (DR4): underwater there is no still water to reflect
    * in, so no reflection differences.
    */

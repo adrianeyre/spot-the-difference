@@ -712,3 +712,41 @@ describe('Park colour and material changes (LI7, #30)', () => {
     expect(material).toBeGreaterThanOrEqual(5);
   });
 });
+
+describe('City shadow, reflection and lamp-light room (L10, #31)', () => {
+  it('plans at least 40 units round their objects, clear of every other difference', async () => {
+    const { rectsOverlap } = await import('./visibility.ts');
+    const { hitRect } = await import('./generate.ts');
+    const reach = new Set(['shadow', 'reflection', 'light']);
+    let checked = 0;
+    for (const s of scenes.filter((x) => x.theme === 'city')) {
+      for (const cam of [s.views.original, s.views.altered]) {
+        const est = estimateView(cam, s.objects);
+        for (const a of s.differences) {
+          if (!reach.has(a.kind)) continue;
+          const ba = est.get(a.objectId)?.bounds;
+          if (!ba) continue;
+          const g = Math.max(0.5 * Math.max(ba.w, ba.h), 40);
+          const room = { x: ba.x - g, y: ba.y - g, w: ba.w + 2 * g, h: ba.h + 2 * g };
+          for (const b of s.differences) {
+            if (b === a) continue;
+            const bb = est.get(b.objectId)?.bounds;
+            if (!bb) continue;
+            checked++;
+            expect(
+              rectsOverlap(hitRect(room), hitRect(bb)),
+              `${s.id}: ${a.kind} ${a.id} and ${b.kind} ${b.id}`,
+            ).toBe(false);
+          }
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(100);
+  });
+
+  it('only City sets the floor, so other themes plan as before', () => {
+    for (const [id, cat] of Object.entries(CATALOGUES)) {
+      expect(cat.shadowReach, id).toBe(id === 'city' ? 40 : undefined);
+    }
+  });
+});
