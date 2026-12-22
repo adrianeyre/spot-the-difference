@@ -712,3 +712,51 @@ describe('Park colour and material changes (LI7, #30)', () => {
     expect(material).toBeGreaterThanOrEqual(5);
   });
 });
+
+describe('City shadow, reflection and lamp-light room (L10, #31)', () => {
+  it('plans the renderer’s whole neighbourhood round their objects, clear of every other difference', async () => {
+    const { rectsOverlap } = await import('./visibility.ts');
+    const { hitRect, NEIGHBOURHOOD } = await import('./generate.ts');
+    const reach = new Set(['shadow', 'reflection', 'light']);
+    let checked = 0;
+    for (const s of scenes.filter((x) => x.theme === 'city')) {
+      for (const cam of [s.views.original, s.views.altered]) {
+        const est = estimateView(cam, s.objects);
+        for (const a of s.differences) {
+          if (!reach.has(a.kind)) continue;
+          const ba = est.get(a.objectId)?.bounds;
+          if (!ba) continue;
+          const g = Math.max(NEIGHBOURHOOD.factor * Math.max(ba.w, ba.h), NEIGHBOURHOOD.least);
+          const room = { x: ba.x - g, y: ba.y - g, w: ba.w + 2 * g, h: ba.h + 2 * g };
+          for (const b of s.differences) {
+            if (b === a) continue;
+            const bb = est.get(b.objectId)?.bounds;
+            if (!bb) continue;
+            checked++;
+            expect(
+              rectsOverlap(hitRect(room), hitRect(bb)),
+              `${s.id}: ${a.kind} ${a.id} and ${b.kind} ${b.id}`,
+            ).toBe(false);
+          }
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(100);
+  });
+
+  it('is the neighbourhood the renderer measures in (render_level.py near)', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { NEIGHBOURHOOD } = await import('./generate.ts');
+    const py = readFileSync('render/blender/render_level.py', 'utf8');
+    expect(py).toContain('W, H = 800, 600');
+    expect(py).toContain(
+      `grow = max(${NEIGHBOURHOOD.least}, int(${NEIGHBOURHOOD.factor} * max(bx["w"], bx["h"])))`,
+    );
+  });
+
+  it('only City plans it, so other themes’ scenes are unchanged', () => {
+    for (const [id, cat] of Object.entries(CATALOGUES)) {
+      expect(cat.planNeighbourhood, id).toBe(id === 'city' ? true : undefined);
+    }
+  });
+});

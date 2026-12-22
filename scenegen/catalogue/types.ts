@@ -113,6 +113,13 @@ export interface ThemeCatalogue {
    */
   metalMargin?: number;
   /**
+   * Plan the renderer's whole neighbourhood round a shadow, reflection or lamp-light difference
+   * (generate.ts NEIGHBOURHOOD) rather than half its object's size. The renderer takes every
+   * visible change there into the difference's hit area, so in a busy scene a neighbouring
+   * difference's change made their hit areas overlap (L10).
+   */
+  planNeighbourhood?: true;
+  /**
    * Difference kinds the theme can't show (DR4): underwater there is no still water to reflect
    * in, so no reflection differences.
    */

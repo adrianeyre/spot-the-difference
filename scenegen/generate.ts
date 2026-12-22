@@ -552,12 +552,24 @@ function minSizeFor(plan: Plan, kind: DifferenceKind): number {
 }
 
 /**
- * The room a difference takes in the picture: shadows, reflections and lamp light reach beyond
- * the object, and their hit areas include that reach.
+ * The neighbourhood round an object where the renderer looks for its shadow, reflection or lamp
+ * light (render/blender/render_level.py `near`): 1.5 times its size each side, at least 60
+ * viewBox units. Every visible change there becomes the difference's hit area, a neighbouring
+ * difference's change included.
  */
-function spread(r: Rect, kind: DifferenceKind): Rect {
+export const NEIGHBOURHOOD = { factor: 1.5, least: 60 };
+
+/**
+ * The room a difference takes in the picture: shadows, reflections and lamp light reach beyond
+ * the object, and their hit areas include that reach: half the object's size, or the renderer's
+ * whole neighbourhood where the theme plans for it (`ThemeCatalogue.planNeighbourhood`).
+ */
+function spread(r: Rect, kind: DifferenceKind, cat: ThemeCatalogue): Rect {
   if (kind !== 'shadow' && kind !== 'reflection' && kind !== 'light') return r;
-  const g = 0.5 * Math.max(r.w, r.h);
+  const size = Math.max(r.w, r.h);
+  const g = cat.planNeighbourhood
+    ? Math.max(NEIGHBOURHOOD.factor * size, NEIGHBOURHOOD.least)
+    : 0.5 * size;
   return { x: r.x - g, y: r.y - g, w: r.w + 2 * g, h: r.h + 2 * g };
 }
 
@@ -591,7 +603,7 @@ function clearView(plan: Plan, o: SceneObject, kind: DifferenceKind, part?: Deta
     const v = plan.views[i]!.results.get(o.id);
     if (!v?.bounds || v.visible < plan.planned) return false;
     if (changedSize(kind, o, v, part, fillOf(plan, o)) < minSizeFor(plan, kind)) return false;
-    return !plan.taken[i]!.some((r) => hitsClash(r, spread(v.bounds!, kind), plan.gap));
+    return !plan.taken[i]!.some((r) => hitsClash(r, spread(v.bounds!, kind, plan.cat), plan.gap));
   });
 }
 
@@ -801,7 +813,7 @@ function fits(plan: Plan, o: SceneObject, kind: DifferenceKind, views: ObjectVie
   return views.every((v, i) => {
     if (!v?.bounds || v.visible < plan.planned) return false;
     if (changedSize(kind, o, v, undefined, fillOf(plan, o)) < minSizeFor(plan, kind)) return false;
-    return !plan.taken[i]!.some((r) => hitsClash(r, spread(v.bounds!, kind), plan.gap));
+    return !plan.taken[i]!.some((r) => hitsClash(r, spread(v.bounds!, kind, plan.cat), plan.gap));
   });
 }
 
@@ -940,7 +952,7 @@ function planDifferences(plan: Plan, rng: Rng): DifferenceSpec[] | string {
         target && probe(plan.views[i]!, target).bounds,
         changed && changed !== original && probe(plan.views[i]!, changed, [changed.id]).bounds,
       ].filter((b): b is Rect => !!b);
-      if (boxes.length) plan.taken[i]!.push(spread(boxes.reduce(unionRect), diff.kind));
+      if (boxes.length) plan.taken[i]!.push(spread(boxes.reduce(unionRect), diff.kind, plan.cat));
     });
   }
   if (out.length < plan.ramp.differences) return `only ${out.length} differences fit`;
@@ -978,7 +990,7 @@ function verify(
         }
       }
       if (!box) return `difference ${d.id} not in frame`;
-      box = spread(box, d.kind);
+      box = spread(box, d.kind, plan.cat);
       if (boxes.some((b) => hitsClash(b, box!, 0))) {
         return `difference ${d.id} overlaps another`;
       }

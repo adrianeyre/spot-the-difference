@@ -351,7 +351,12 @@ the scene, the ground clutter, the skies, the ground and the path.
   The coffee cart is always painted: a swap to bare wood measured too faint in most renders.
 - **City Street** (`city.ts`): a paved square crossed by a road, with street furniture, café
   tables, cabinets, hydrants, bins, planters, shop clutter, covered cars and people, and
-  procedural buildings round it that face the square.
+  procedural buildings round it that face the square. A shadow, reflection or lamp-light
+  difference is planned with the renderer's whole neighbourhood round its object clear of every
+  other difference (`planNeighbourhood`: 1.5 times its size each side, at least 60 viewBox
+  units, as `near` in `render_level.py`), not just half its size: the renderer takes every
+  visible change there into the hit area, so in the busy Extremely Hard scenes a neighbour's
+  change made the two hit areas overlap (L10).
 - **Beach** (`beach.ts`): sand running down to the sea (`sea` in the catalogue: damp sand,
   surf, open water beyond the scene, never anything standing in it), with beach umbrellas,
   deckchairs, towels, sandcastles, surfboards, lanterns, rocks, driftwood and people dressed

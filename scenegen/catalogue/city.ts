@@ -406,4 +406,8 @@ export const city: ThemeCatalogue = {
   path: 'ph:asphalt_04',
   pathWidth: [5.5, 7.5],
   clutterDensity: 0.2,
+  // Planned at half the object's size, Extremely Hard scenes seen from behind failed on
+  // overlapping hit areas in almost every composition (L10), each pair holding a shadow,
+  // reflection or lamp-light difference.
+  planNeighbourhood: true,
 };
