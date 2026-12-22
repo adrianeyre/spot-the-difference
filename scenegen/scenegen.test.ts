@@ -714,9 +714,9 @@ describe('Park colour and material changes (LI7, #30)', () => {
 });
 
 describe('City shadow, reflection and lamp-light room (L10, #31)', () => {
-  it('plans at least 40 units round their objects, clear of every other difference', async () => {
+  it('plans the renderer’s whole neighbourhood round their objects, clear of every other difference', async () => {
     const { rectsOverlap } = await import('./visibility.ts');
-    const { hitRect } = await import('./generate.ts');
+    const { hitRect, NEIGHBOURHOOD } = await import('./generate.ts');
     const reach = new Set(['shadow', 'reflection', 'light']);
     let checked = 0;
     for (const s of scenes.filter((x) => x.theme === 'city')) {
@@ -726,7 +726,7 @@ describe('City shadow, reflection and lamp-light room (L10, #31)', () => {
           if (!reach.has(a.kind)) continue;
           const ba = est.get(a.objectId)?.bounds;
           if (!ba) continue;
-          const g = Math.max(0.5 * Math.max(ba.w, ba.h), 40);
+          const g = Math.max(NEIGHBOURHOOD.factor * Math.max(ba.w, ba.h), NEIGHBOURHOOD.least);
           const room = { x: ba.x - g, y: ba.y - g, w: ba.w + 2 * g, h: ba.h + 2 * g };
           for (const b of s.differences) {
             if (b === a) continue;
@@ -744,9 +744,19 @@ describe('City shadow, reflection and lamp-light room (L10, #31)', () => {
     expect(checked).toBeGreaterThan(100);
   });
 
-  it('only City sets the floor, so other themes plan as before', () => {
+  it('is the neighbourhood the renderer measures in (render_level.py near)', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { NEIGHBOURHOOD } = await import('./generate.ts');
+    const py = readFileSync('render/blender/render_level.py', 'utf8');
+    expect(py).toContain('W, H = 800, 600');
+    expect(py).toContain(
+      `grow = max(${NEIGHBOURHOOD.least}, int(${NEIGHBOURHOOD.factor} * max(bx["w"], bx["h"])))`,
+    );
+  });
+
+  it('only City plans it, so other themes’ scenes are unchanged', () => {
     for (const [id, cat] of Object.entries(CATALOGUES)) {
-      expect(cat.shadowReach, id).toBe(id === 'city' ? 40 : undefined);
+      expect(cat.planNeighbourhood, id).toBe(id === 'city' ? true : undefined);
     }
   });
 });

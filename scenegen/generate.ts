@@ -552,13 +552,24 @@ function minSizeFor(plan: Plan, kind: DifferenceKind): number {
 }
 
 /**
+ * The neighbourhood round an object where the renderer looks for its shadow, reflection or lamp
+ * light (render/blender/render_level.py `near`): 1.5 times its size each side, at least 60
+ * viewBox units. Every visible change there becomes the difference's hit area, a neighbouring
+ * difference's change included.
+ */
+export const NEIGHBOURHOOD = { factor: 1.5, least: 60 };
+
+/**
  * The room a difference takes in the picture: shadows, reflections and lamp light reach beyond
- * the object, and their hit areas include that reach: half the object's size, or the theme's
- * `shadowReach` if that is more.
+ * the object, and their hit areas include that reach: half the object's size, or the renderer's
+ * whole neighbourhood where the theme plans for it (`ThemeCatalogue.planNeighbourhood`).
  */
 function spread(r: Rect, kind: DifferenceKind, cat: ThemeCatalogue): Rect {
   if (kind !== 'shadow' && kind !== 'reflection' && kind !== 'light') return r;
-  const g = Math.max(0.5 * Math.max(r.w, r.h), cat.shadowReach ?? 0);
+  const size = Math.max(r.w, r.h);
+  const g = cat.planNeighbourhood
+    ? Math.max(NEIGHBOURHOOD.factor * size, NEIGHBOURHOOD.least)
+    : 0.5 * size;
   return { x: r.x - g, y: r.y - g, w: r.w + 2 * g, h: r.h + 2 * g };
 }
 
