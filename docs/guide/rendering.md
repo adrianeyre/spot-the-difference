@@ -372,7 +372,10 @@ the scene, the ground clutter, the skies, the ground and the path.
 - **Farm** (`farm.ts`): a farmyard on pasture crossed by a muddy track, with cows, sheep, pigs
   and hens, round, stacked and silage bales, tractors, wheelbarrows, troughs, milk churns,
   fences, pumpkins, feed sacks, drums, tyres and farmers, and barns, a farmhouse, silos and
-  trees round the yard.
+  trees round the yard. It plans as the Beach does (`luminanceMargin`, `planNeighbourhood`,
+  `litLampsOnlyDim`, `classicMinArea`), and plans changes on metal larger still
+  (`metalMargin`): metal mirrors the grass and sky, so only dark paint is turned to bare steel,
+  and a trough, shaded inside, never is. Pigs and crates count for less than their box (`fill`).
 - **Underwater** (`underwater.ts`): a sandy seabed strewn with rubble, shells and sea grass, with
   brain and branching corals, sea fans, tube sponges, anemones, giant clams, starfish and fish,
   a wreck's cannon, anchor, chests, barrels, crates and pottery, a brass diving helmet, bronze

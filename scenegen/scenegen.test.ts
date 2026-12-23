@@ -630,6 +630,20 @@ describe('Farm (issue #33)', () => {
     }
   });
 
+  it('metal only changes to a finish that shows: never a trough to bare steel, or mid-toned paint (LI7)', () => {
+    let checked = 0;
+    for (const s of [...farmLevels('classic'), ...farmLevels('perspective')]) {
+      for (const d of s.differences) {
+        if (d.change.op !== 'material' || !d.change.from.endsWith('metal')) continue;
+        const o = s.objects.find((p) => p.id === d.objectId)!;
+        checked++;
+        if (o.kind === 'trough') expect(d.change.to, s.id).not.toBe('brushed-metal');
+        expect(['#8a9096', '#d9661f', '#b83a2e'], `${s.id} ${o.kind}`).not.toContain(o.color);
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+
   it('every procedural Farm model is built by the renderer and can be tinted', async () => {
     const { readFileSync } = await import('node:fs');
     const farmPy = readFileSync('render/blender/farm.py', 'utf8');
@@ -713,8 +727,8 @@ describe('Park colour and material changes (LI7, #30)', () => {
   });
 });
 
-describe('City and Beach shadow, reflection and lamp-light room (L10, #31, #32)', () => {
-  it.each(['city', 'beach'])(
+describe('City, Beach and Farm shadow, reflection and lamp-light room (L10, #31, #32, #33)', () => {
+  it.each(['city', 'beach', 'farm'])(
     '%s plans the renderer’s whole neighbourhood round their objects, clear of every other difference',
     async (theme) => {
       const { rectsOverlap } = await import('./visibility.ts');
@@ -757,15 +771,18 @@ describe('City and Beach shadow, reflection and lamp-light room (L10, #31, #32)'
     );
   });
 
-  it('only City and Beach plan it, so other themes’ scenes are unchanged', () => {
+  it('only City, Beach and Farm plan it, so other themes’ scenes are unchanged', () => {
     for (const [id, cat] of Object.entries(CATALOGUES)) {
-      expect(cat.planNeighbourhood, id).toBe(id === 'city' || id === 'beach' ? true : undefined);
+      expect(cat.planNeighbourhood, id).toBe(
+        ['city', 'beach', 'farm'].includes(id) ? true : undefined,
+      );
     }
   });
 });
 
 describe('Beach (issue #32)', () => {
   const beach = scenes.filter((s) => s.theme === 'beach');
+  const lampThemes = scenes.filter((s) => s.theme === 'beach' || s.theme === 'farm');
 
   it('the Beach catalogue is final', () => {
     expect(CATALOGUES.beach.final).toBe(true);
@@ -795,9 +812,9 @@ describe('Beach (issue #32)', () => {
     }
   });
 
-  it('a lit lamp only ever goes out: nothing else shifts its light on the sand (V6)', () => {
+  it('a lit lamp only ever goes out: nothing else shifts its light (V6), on the Beach or the Farm', () => {
     let lit = 0;
-    for (const s of beach) {
+    for (const s of lampThemes) {
       lit += s.objects.filter((o) => o.lit).length;
       for (const d of s.differences) {
         if (d.kind === 'light') continue;
@@ -807,7 +824,7 @@ describe('Beach (issue #32)', () => {
     }
     expect(lit).toBeGreaterThan(0);
     for (const [id, cat] of Object.entries(CATALOGUES)) {
-      expect(cat.litLampsOnlyDim, id).toBe(id === 'beach' ? true : undefined);
+      expect(cat.litLampsOnlyDim, id).toBe(id === 'beach' || id === 'farm' ? true : undefined);
     }
   });
 });

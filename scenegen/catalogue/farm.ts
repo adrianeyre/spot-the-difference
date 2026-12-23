@@ -89,6 +89,8 @@ const kinds: KindDef[] = [
     asymmetric: true,
     facing: 70,
     colours: PIGS,
+    // Seen end on, it is much narrower than its box.
+    fill: 0.85,
     swapGroup: 'livestock',
   },
   {
@@ -194,7 +196,8 @@ const kinds: KindDef[] = [
     asymmetric: true,
     facing: 40,
     colours: PAINT,
-    materials: ['painted-metal', 'brushed-metal', 'stone'],
+    // Never bare steel: open and shaded inside, it measured no brighter than its paint (LI7).
+    materials: ['painted-metal', 'stone'],
     parts: { bird: [0.85, 0, 0.58] },
     swapGroup: 'trough',
   },
@@ -359,6 +362,8 @@ const kinds: KindDef[] = [
     colours: TIMBER,
     materials: ['wood', 'painted-wood'],
     parts: { bird: [0, 0.2, 0.46], cup: [0, -0.3, 0.46] },
+    // Low and long, as on the Beach.
+    fill: 0.7,
     swapGroup: 'crate',
   },
 ];
@@ -464,4 +469,16 @@ export const farm: ThemeCatalogue = {
   path: 'ph:muddy_tracks',
   pathWidth: [2.6, 4],
   clutterDensity: 0.8,
+  // Tops, tractors and feed sacks measured colour changes just under the minimum (LI7, #33).
+  luminanceMargin: 1.3,
+  // Metal mirrors the grass and sky round it: repainted troughs, and mid-toned barrows and drums
+  // turned to bare steel, barely changed. Only dark paint is far enough from steel to show.
+  metalMargin: 1.4,
+  // As in the City: overlapping hit areas came from shadows, reflections and lamp light (L10).
+  planNeighbourhood: true,
+  // As on the Beach: a lit lamp taken away relit pale bales beyond its neighbourhood (V6).
+  litLampsOnlyDim: true,
+  // Measured in Classic: a pattern on 560 units², shadows on up to 890 and reflections in dark
+  // puddles on up to 1100 fell short of the pixels a change needs.
+  classicMinArea: { texture: 1050, shadow: 900, reflection: 1200 },
 };
