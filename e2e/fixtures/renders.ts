@@ -38,15 +38,26 @@ export const RENDERS_DIR = 'dist-e2e/renders';
 const FRAMES = 'docs/images/style-frames/park';
 const MAX_BYTES = 250 * 1024;
 
-/** The style frame pair a level's images come from: an Easy one, then an Extremely Hard one. */
-const frameOf = (mode: Mode, level: number) => `${mode}-${level <= 100 ? '001' : '151'}`;
+/**
+ * The levels whose style frames the images come from: Park's first (Easy) and last (Extremely
+ * Hard). The overhead frame between them moves when the view ladder changes; these two don't.
+ */
+const EASY_FRAME = 1;
+const EXTREME_FRAME = 196;
+const frameLevel = (level: number) => (level <= 100 ? EASY_FRAME : EXTREME_FRAME);
+const frameId = (mode: Mode, frame: number) => `${mode}-${String(frame).padStart(3, '0')}`;
+const FRAME_IDS = (['classic', 'perspective'] as const).flatMap((mode) => [
+  frameId(mode, EASY_FRAME),
+  frameId(mode, EXTREME_FRAME),
+]);
+const frameOf = (mode: Mode, level: number) => frameId(mode, frameLevel(level));
 
 /** The assets of the scene a level's pictures come from (its style frame's level). */
 const sceneAssets = new Map<string, string[]>();
 function assetsOf(mode: Mode, level: number): string[] {
   const frame = frameOf(mode, level);
   if (!sceneAssets.has(frame))
-    sceneAssets.set(frame, generateScene(mode, level <= 100 ? 1 : 151).assets);
+    sceneAssets.set(frame, generateScene(mode, frameLevel(level)).assets);
   return sceneAssets.get(frame)!;
 }
 
@@ -110,7 +121,7 @@ export async function buildFixtureRenders(dir = RENDERS_DIR): Promise<void> {
   mkdirSync(base, { recursive: true });
   const placeholders: Record<string, string> = {};
   await Promise.all(
-    ['classic-001', 'classic-151', 'perspective-001', 'perspective-151'].flatMap((frame) =>
+    FRAME_IDS.flatMap((frame) =>
       (['original', 'altered'] as const).map(async (view) => {
         const src = join(FRAMES, `${frame}-${view}.webp`);
         await encode(src, join(base, `${frame}-${view}.avif`), 'avif');
@@ -153,7 +164,7 @@ export function largestImageBytes(dir = RENDERS_DIR): number {
   const base = join(dir, 'frames');
   if (!existsSync(base)) return 0;
   let max = 0;
-  for (const frame of ['classic-001', 'classic-151', 'perspective-001', 'perspective-151'])
+  for (const frame of FRAME_IDS)
     for (const view of ['original', 'altered'])
       max = Math.max(max, statSync(join(base, `${frame}-${view}.avif`)).size);
   return max;
