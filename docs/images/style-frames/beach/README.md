@@ -44,7 +44,7 @@ Altered view: front (yaw 0°, pitch 39.74°). 10 differences: swap, remove, remo
 
 ## perspective-198: Extremely Hard, Perspective
 
-Altered view: behind (yaw -175.31°, pitch 54.59°). 10 differences: swap, texture, reflection, remove, swap, shadow, colour-small, scale, rotate, add. 118 objects.
+Altered view: behind (yaw 173.22°, pitch 54.59°). 10 differences: swap, texture, reflection, remove, swap, shadow, colour-small, scale, rotate, add. 118 objects.
 
 | Original | Altered |
 | --- | --- |

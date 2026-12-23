@@ -366,7 +366,9 @@ the scene, the ground clutter, the skies, the ground and the path.
   (`luminanceMargin`) and never recolours its scrub trees. Lifebuoys, crates and surfboards are
   thin or low, so they count for less than their box (`fill`). At dusk a lit lamp only ever goes
   out (`litLampsOnlyDim`): moving, turning, scaling, swapping or removing one shifts its light on
-  pale umbrellas and towels far across the sand, which no difference explains (V6).
+  pale umbrellas and towels far across the sand, which no difference explains (V6). In Classic
+  mode, patterns, shadows and reflections go only on objects big enough in the picture for the
+  change to reach the pixels validation needs (`classicMinArea`).
 - **Farm** (`farm.ts`): a farmyard on pasture crossed by a muddy track, with cows, sheep, pigs
   and hens, round, stacked and silage bales, tractors, wheelbarrows, troughs, milk churns,
   fences, pumpkins, feed sacks, drums, tyres and farmers, and barns, a farmhouse, silos and
