@@ -385,4 +385,11 @@ the scene, the ground clutter, the skies, the ground and the path.
   in busier scenes), caustics (a sheet under the surface that only shadow rays see, so the sun
   throws a web of light over the seabed and shafts through the water) and suspended particles
   in front of both cameras. Its evening scenes are deep blue, with the beacons lit. There is no
-  still water to reflect in, so the theme has no reflection differences (`excludedKinds`).
+  still water to reflect in, so the theme has no reflection differences (`excludedKinds`), nor
+  lamp-light ones: a beacon put out changes the light on pale things far across the dim seabed,
+  which no difference explains (V6), so lit beacons never change at all (`litLampsOnlyDim`). It
+  otherwise plans as the Beach does (`luminanceMargin`, `planNeighbourhood`, `classicMinArea`),
+  and plans changes on metal larger still (`metalMargin`), since metal mirrors the dark water.
+  Divers' wetsuits and sea fans are only recoloured in Classic mode (`recolour: 'classic'`):
+  Perspective compares two renders of different sizes, which measured them too faint. Thin or low
+  things (branching corals, cannons, logs) count for less than their box (`fill`).

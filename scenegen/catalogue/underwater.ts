@@ -33,6 +33,7 @@ const kinds: KindDef[] = [
   diver,
   {
     id: 'brain-coral',
+    fill: 0.9,
     name: 'brain coral',
     asset: 'proc:brain-coral',
     variants: 2,
@@ -49,7 +50,7 @@ const kinds: KindDef[] = [
   },
   {
     id: 'branch-coral',
-    fill: 0.7,
+    fill: 0.55,
     name: 'branching coral',
     asset: 'proc:branch-coral',
     variants: 3,
@@ -79,6 +80,8 @@ const kinds: KindDef[] = [
     // Fans face the current: broadly across the picture.
     facing: 35,
     colours: REEF,
+    // Its thin lattice measured too faint in half its Perspective recolours (LI7).
+    recolour: 'classic',
     parts: { fish: [0.35, -0.2, 1.1] },
     swapGroup: 'coral',
   },
@@ -117,7 +120,7 @@ const kinds: KindDef[] = [
   },
   {
     id: 'giant-clam',
-    fill: 0.9,
+    fill: 0.85,
     name: 'giant clam',
     asset: 'proc:giant-clam',
     variants: 1,
@@ -177,13 +180,14 @@ const kinds: KindDef[] = [
     asymmetric: true,
     facing: 60,
     colours: WRECK,
-    materials: ['painted-metal', 'brushed-metal', 'stone'],
+    // Never stone: its thin arms measured hardly any brighter than black iron (LI7).
+    materials: ['painted-metal', 'brushed-metal'],
     parts: { starfish: [0, -0.05, 0.9], fish: [0.3, 0, 1.6] },
     swapGroup: 'wreck',
   },
   {
     id: 'cannon',
-    fill: 0.85,
+    fill: 0.68,
     name: 'cannon',
     asset: 'ph:cannon_01',
     variants: 2,
@@ -248,6 +252,7 @@ const kinds: KindDef[] = [
   },
   {
     id: 'crate',
+    fill: 0.8,
     name: 'crate',
     asset: 'ph:wooden_crate_02',
     variants: 1,
@@ -296,6 +301,7 @@ const kinds: KindDef[] = [
   },
   {
     id: 'pot',
+    fill: 0.85,
     name: 'pot',
     asset: 'ph:ceramic_pot',
     variants: 1,
@@ -356,6 +362,7 @@ const kinds: KindDef[] = [
   },
   {
     id: 'rock',
+    fill: 0.8,
     name: 'rock',
     asset: 'ph:namaqualand_boulder_05',
     variants: 1,
@@ -370,6 +377,7 @@ const kinds: KindDef[] = [
   },
   {
     id: 'sunken-log',
+    fill: 0.8,
     name: 'sunken log',
     asset: 'ph:dead_tree_trunk',
     variants: 1,
@@ -394,7 +402,7 @@ const kinds: KindDef[] = [
     asymmetric: false,
     facing: 180,
     // No colour or finish differences: its painted post is too slight a share of it to show one
-    // (most of it is the concrete sinker and the glass), so it carries lamp and placement ones.
+    // (most of it is the concrete sinker and the glass), so by day it carries placement ones.
     lamp: true,
     parts: { fish: [0.3, 0, 2.05] },
     swapGroup: 'post',
@@ -528,5 +536,14 @@ export const underwater: ThemeCatalogue = {
   underwater: { haze: [0.012, 0.022], surface: [9, 14] },
   luminanceMargin: 1.5,
   metalMargin: 2,
-  excludedKinds: ['reflection'],
+  // As in the City: overlapping hit areas came from shadows' neighbourhoods (L10, #34).
+  planNeighbourhood: true,
+  // As on the Beach: a lit beacon moved or scaled shifts its light far across the sand (V6).
+  litLampsOnlyDim: true,
+  // Measured in Classic: shadows on up to 1350 units² and patterns on up to 1380 fell short of
+  // the pixels a change needs.
+  classicMinArea: { shadow: 1400, texture: 1400 },
+  // No still water to reflect in, and a beacon put out changes the light on pale things far across
+  // the dim seabed: none of 15 evening compositions was valid (V6). The beacons stay lit.
+  excludedKinds: ['reflection', 'light'],
 };

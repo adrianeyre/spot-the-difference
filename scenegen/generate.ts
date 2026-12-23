@@ -713,6 +713,7 @@ function tryDifference(plan: Plan, kind: DifferenceKind, rng: Rng): DifferenceSp
       case 'colour-small': {
         // A finish with its own colour (bare wood, stone, bronze) hides the paint colour.
         if (!o.color || !def.colours || !showsColour(o) || def.recolour === false) break;
+        if (def.recolour === 'classic' && plan.ramp.mode !== 'classic') break;
         const from = o.color;
         let to: string | null;
         if (kind === 'colour-large') {

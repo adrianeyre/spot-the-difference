@@ -534,8 +534,20 @@ describe('Underwater (issue #34)', () => {
     }
   });
 
+  it('keeps its beacons lit in the evening: a lit one never changes (V6)', () => {
+    let evenings = 0;
+    for (const s of underwater.filter((x) => x.environment.dusk)) {
+      evenings++;
+      const lit = (objects: typeof s.objects) => objects.filter((o) => o.lit);
+      expect(lit(s.objects).length, s.id).toBeGreaterThan(0);
+      expect(lit(s.altered), s.id).toEqual(lit(s.objects));
+    }
+    expect(evenings).toBeGreaterThan(0);
+  });
+
   it('has no reflection differences and no puddles: there is no still water to reflect in', () => {
     for (const s of underwater) {
+      expect(s.differences.map((d) => d.kind)).not.toContain('light');
       expect(s.differences.map((d) => d.kind)).not.toContain('reflection');
       expect(s.objects.map((o) => o.kind)).not.toContain('puddle');
     }
@@ -571,6 +583,19 @@ describe('Underwater (issue #34)', () => {
     // Nobody else wears one.
     for (const s of scenes.filter((x) => x.theme !== 'underwater'))
       for (const o of s.objects) expect(o.person?.wetsuit, s.id).toBeUndefined();
+  });
+
+  it('recolours divers and sea fans only in Classic mode: Perspective measures them too faint (LI7)', () => {
+    const recoloured = { classic: 0, perspective: 0 };
+    for (const s of underwater) {
+      for (const d of s.differences) {
+        if (d.change.op !== 'colour') continue;
+        const { kind } = s.objects.find((o) => o.id === d.objectId)!;
+        if (kind === 'diver' || kind === 'sea-fan') recoloured[s.mode]++;
+      }
+    }
+    expect(recoloured.perspective).toBe(0);
+    expect(recoloured.classic).toBeGreaterThan(0);
   });
 
   it('uses every kind of reef life, wreck and statue across its levels', () => {
@@ -727,8 +752,8 @@ describe('Park colour and material changes (LI7, #30)', () => {
   });
 });
 
-describe('City, Beach and Farm shadow, reflection and lamp-light room (L10, #31, #32, #33)', () => {
-  it.each(['city', 'beach', 'farm'])(
+describe('City, Beach, Farm and Underwater shadow, reflection and lamp-light room (L10, #31–#34)', () => {
+  it.each(['city', 'beach', 'farm', 'underwater'])(
     '%s plans the renderer’s whole neighbourhood round their objects, clear of every other difference',
     async (theme) => {
       const { rectsOverlap } = await import('./visibility.ts');
@@ -771,18 +796,17 @@ describe('City, Beach and Farm shadow, reflection and lamp-light room (L10, #31,
     );
   });
 
-  it('only City, Beach and Farm plan it, so other themes’ scenes are unchanged', () => {
+  it('every theme but the Park plans it, whose scenes are unchanged', () => {
     for (const [id, cat] of Object.entries(CATALOGUES)) {
-      expect(cat.planNeighbourhood, id).toBe(
-        ['city', 'beach', 'farm'].includes(id) ? true : undefined,
-      );
+      expect(cat.planNeighbourhood, id).toBe(id === 'park' ? undefined : true);
     }
   });
 });
 
 describe('Beach (issue #32)', () => {
   const beach = scenes.filter((s) => s.theme === 'beach');
-  const lampThemes = scenes.filter((s) => s.theme === 'beach' || s.theme === 'farm');
+  const DIM_ONLY = ['beach', 'farm', 'underwater'];
+  const lampThemes = scenes.filter((s) => DIM_ONLY.includes(s.theme));
 
   it('the Beach catalogue is final', () => {
     expect(CATALOGUES.beach.final).toBe(true);
@@ -812,7 +836,7 @@ describe('Beach (issue #32)', () => {
     }
   });
 
-  it('a lit lamp only ever goes out: nothing else shifts its light (V6), on the Beach or the Farm', () => {
+  it('a lit lamp only ever goes out: nothing else shifts its light (V6), on the Beach, the Farm or the seabed', () => {
     let lit = 0;
     for (const s of lampThemes) {
       lit += s.objects.filter((o) => o.lit).length;
@@ -824,7 +848,7 @@ describe('Beach (issue #32)', () => {
     }
     expect(lit).toBeGreaterThan(0);
     for (const [id, cat] of Object.entries(CATALOGUES)) {
-      expect(cat.litLampsOnlyDim, id).toBe(id === 'beach' || id === 'farm' ? true : undefined);
+      expect(cat.litLampsOnlyDim, id).toBe(DIM_ONLY.includes(id) ? true : undefined);
     }
   });
 });
