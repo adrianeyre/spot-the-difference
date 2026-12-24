@@ -6,6 +6,7 @@
  * carries).
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import v1Save from './fixtures/save-v1.json';
 import v2Save from './fixtures/save-v2.json';
 import sceneSnapshot from '../../scenegen/snapshot.json';
 import {
@@ -17,7 +18,14 @@ import {
   type SaveData,
 } from './schema';
 import { MemoryStorage, SaveStore, type Fingerprint, type StorageLike } from './storage';
-import { completedCount, currentLevel, totalScore, totalStars } from '../progress/progression';
+import {
+  completedCount,
+  currentLevel,
+  recordCompletion,
+  totalScore,
+  totalStars,
+} from '../progress/progression';
+import { scoreLevel } from '../game/scoring';
 import { GENERATOR_VERSION as SVG_GENERATOR_VERSION } from '../generator/constants';
 import { levelFingerprint } from '../generator/level';
 import { crossesSwitch, GENERATOR_VERSION, LAST_SVG_GENERATOR_VERSION } from '../realistic/version';
@@ -81,8 +89,9 @@ describe('the fixture is a real save from before the switch', () => {
     }
   });
 
-  it('crosses the switch only from the SVG levels’ version to a rendered one', () => {
+  it('crosses the switch only between the SVG levels’ version and a rendered one', () => {
     expect(crossesSwitch(LAST_SVG_GENERATOR_VERSION, GENERATOR_VERSION)).toBe(true);
+    expect(crossesSwitch(GENERATOR_VERSION, LAST_SVG_GENERATOR_VERSION)).toBe(true);
     expect(crossesSwitch(LAST_SVG_GENERATOR_VERSION, LAST_SVG_GENERATOR_VERSION)).toBe(false);
     expect(crossesSwitch(GENERATOR_VERSION, GENERATOR_VERSION + 1)).toBe(false);
   });
@@ -111,6 +120,31 @@ describe('loading a save from before the switch (PRD 0003 RO2)', () => {
     // ...and is written back, checked against the rendered levels.
     expect(s.generatorVersion).toBe(GENERATOR_VERSION);
     expect(saved(storage)).toEqual(s);
+  });
+
+  it('keeps a save from before modes (schema v1) too, as Classic progress', () => {
+    const storage = storageWith(v1Save);
+    const s = new SaveStore({
+      storage,
+      fingerprint: sceneFingerprint,
+      generatorVersion: GENERATOR_VERSION,
+    }).getSnapshot();
+    const was = migrate(structuredClone(v1Save), SVG_GENERATOR_VERSION);
+    expect(totalScore(was, 'classic')).toBeGreaterThan(0);
+    expect(progress(s)).toEqual(progress(was));
+    expect(s.generatorVersion).toBe(GENERATOR_VERSION);
+  });
+
+  it('keeps everything if the switch is rolled back to the SVG levels, and made again', () => {
+    const storage = storageWith(v2Save);
+    const load = (fingerprint: Fingerprint, generatorVersion: number) =>
+      new SaveStore({ storage, fingerprint, generatorVersion }).getSnapshot();
+    load(sceneFingerprint, GENERATOR_VERSION);
+    // Back on the SVG levels: the save is just as it was before the switch.
+    expect(load(levelFingerprint, SVG_GENERATOR_VERSION)).toEqual(before());
+    const again = load(sceneFingerprint, GENERATOR_VERSION);
+    expect(progress(again)).toEqual(progress(before()));
+    expect(again.levels[1]!.fingerprint).toBe(sceneFingerprint(1, 'classic'));
   });
 
   it('rebinds each kept result to its rendered level’s fingerprint', () => {
@@ -244,6 +278,37 @@ describe('a later change to a level’s scene, after the switch (ADR-0003)', () 
     expect(r).toMatchObject({ completed: true, bestScore: null, stars: null });
     store.revalidateLevel(1, 'classic', sceneFingerprint(1, 'classic')!);
     expect(store.getSnapshot().levels[1]).toEqual(afterSwitch().levels[1]);
+  });
+
+  it('drops it when it is opened after the check on load failed, before a replay can keep it', async () => {
+    let online = false;
+    const store = new SaveStore({
+      storage: storageWith(afterSwitch()),
+      loadFingerprint: () =>
+        online ? Promise.resolve(changed) : Promise.reject(new Error('offline')),
+      generatorVersion: GENERATOR_VERSION + 1,
+    });
+    await store.ready;
+    expect(store.getSnapshot()).toEqual(afterSwitch());
+    // Back online, the player opens the changed level: the whole save is checked now.
+    online = true;
+    store.revalidateLevel(5, 'classic', 'changed-scene');
+    await store.ready;
+    expect(store.getSnapshot().generatorVersion).toBe(GENERATOR_VERSION + 1);
+    expect(store.getSnapshot().levels[5]).toMatchObject({ completed: true, bestScore: null });
+    expect(store.getSnapshot().perspective.levels[2]).toMatchObject({ bestScore: null });
+    expect(store.getSnapshot().levels[4]).toEqual(afterSwitch().levels[4]);
+    // A poor replay is then the best score, not the one earned on the old scene.
+    const poor = scoreLevel({
+      finds: 3,
+      misses: 5,
+      elapsedSeconds: 600,
+      parTimeSeconds: 60,
+      differences: 3,
+    });
+    expect(poor.score).toBeLessThan(afterSwitch().levels[5]!.bestScore!);
+    const { save } = recordCompletion(store.getSnapshot(), 5, poor, 'changed-scene', 600_000);
+    expect(save.levels[5]!.bestScore).toBe(poor.score);
   });
 
   it('never applies the switch twice: a save already switched is checked by fingerprint', () => {

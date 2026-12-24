@@ -235,7 +235,12 @@ it doesn't depend on the rendered pixels or on the version number. Each saved be
 the fingerprint of the level it was earned on. When a save from another generator version loads,
 the app fetches the render store's index (which lists each level's fingerprint) and drops the best
 score and stars of any level whose fingerprint changed; the level stays unlocked and complete, and
-badges are never touched. Opening a level checks it again.
+badges are never touched. Opening a level checks it again, and retries the whole check if the
+index couldn't be fetched when the page loaded.
+
+Saves are only checked on load when the version differs, so once realistic levels are live, bump
+the version for a recomposed level too (a new attempt in `scenegen/attempts.json`), although the
+snapshot test accepts one without a bump.
 
 **The switch from SVG levels** (PRD 0003 RO2) is the one exception. A save checked against the SVG
 levels (generator version 1, `LAST_SVG_GENERATOR_VERSION`) that loads in a build with realistic
@@ -243,7 +248,9 @@ levels keeps every unlock, best score, star and badge by level number: each kept
 rebound to its rendered level's fingerprint, so from then on later scene changes drop it as above
 (`keepThroughSwitch` in `src/persistence/schema.ts`). Until the index has loaded, the save is
 kept exactly as it was and isn't rewritten, so a page closed early or a failed fetch loses
-nothing; it is checked again next time.
+nothing; it is checked again when a level is opened, or next time. The same holds the other way
+round: if the switch is rolled back (`REALISTIC_LEVELS` turned off), a save that already crossed
+it keeps its results on the SVG levels, and again when the switch is made for good.
 
 ## The render store
 
