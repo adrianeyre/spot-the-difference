@@ -1,6 +1,6 @@
 import type { Stars } from '../game/scoring';
-import type { Mode } from '../generator/types';
-import { crossesSwitch } from '../realistic/version';
+import type { Mode } from '../levels/types';
+import { isFromSvgLevels } from '../realistic/version';
 
 /**
  * Bump when the stored shape changes, and add a migration below (ADR-0002).
@@ -227,7 +227,7 @@ function normalise(data: Record<string, unknown>, generatorVersion: number): Sav
 
 /**
  * The current fingerprint of a level in a mode (ADR-0003), or undefined when it isn't known
- * (a level the render store doesn't hold yet): such a level's results are left as they are.
+ * (a level the render store doesn't hold): such a level's results are left as they are.
  */
 export type CurrentFingerprint = (level: number, mode: Mode) => string | undefined;
 
@@ -235,8 +235,7 @@ export type CurrentFingerprint = (level: number, mode: Mode) => string | undefin
  * Checks a save from another generator version against the current levels (ADR-0003), and marks
  * it checked against `generatorVersion`:
  *
- * - across the one-off switch from SVG to rendered levels (or back, if it is rolled back), every
- *   result is kept by level number and rebound to the current level's fingerprint (PRD 0003 RO2,
+ * - for a save from before the one-off switch from SVG to rendered levels, every result is kept by level number and rebound to the current level's fingerprint (PRD 0003 RO2,
  *   `keepThroughSwitch`);
  * - otherwise, best scores and stars on levels whose content changed are dropped
  *   (`invalidateStale`).
@@ -246,7 +245,7 @@ export function checkGeneratorVersion(
   currentFingerprint: CurrentFingerprint,
   generatorVersion: number,
 ): SaveData {
-  return crossesSwitch(save.generatorVersion, generatorVersion)
+  return isFromSvgLevels(save.generatorVersion)
     ? keepThroughSwitch(save, currentFingerprint, generatorVersion)
     : invalidateStale(save, currentFingerprint, generatorVersion).save;
 }

@@ -15,7 +15,7 @@ The release workflow ([`release.yml`](../../.github/workflows/release.yml)) upda
 
 ## Deployment
 
-When the release finishes, [`deploy.yml`](../../.github/workflows/deploy.yml) builds the site from `main`'s latest commit and deploys it to GitHub Pages with the official Pages actions (ADR-0004). Because it waits for the release, the footer always shows the version just released. A failed release deploys nothing. The deploy can also be run by hand from the Actions tab.
+When the release finishes, [`deploy.yml`](../../.github/workflows/deploy.yml) builds the site from `main`'s latest commit, with the level images pinned in `render/render-version.json` ([Rendering level images](rendering.md#the-render-store)), and deploys it to GitHub Pages with the official Pages actions (ADR-0004). Because it waits for the release, the footer always shows the version just released. A failed release deploys nothing. The deploy can also be run by hand from the Actions tab.
 
 In the repository settings, **Pages → Source** must be set to **GitHub Actions**.
 
@@ -30,7 +30,8 @@ The live site is **https://spot-the-difference.adrianeyre.co.uk/**. It is a stat
 | Lint | `pnpm lint` |
 | Type-check | `pnpm typecheck` |
 | Unit tests | `pnpm test:coverage`, uploaded to Codecov |
-| Build, bundle check, avatar budget | `pnpm build`, `pnpm bundle-check`, `pnpm avatar-budget` |
+| Build, bundle check, avatar budget, site check | What the deploy builds: `pnpm render:fetch`, `pnpm build`, `pnpm bundle-check`, `pnpm avatar-budget`, `pnpm site-check` |
+| Render sample levels (1/5 to 5/5) | Ten sample levels rendered at low quality and validated ([Rendering level images](rendering.md#workflows)) |
 | End-to-end and visual tests (1/8 to 8/8) | `pnpm build:e2e`, then `pnpm e2e --shard=N/8 --grep-invert @perf` |
 | Performance budgets | `pnpm build:e2e`, then `pnpm e2e --project=desktop --grep @perf --workers=1` |
 | End-to-end report | Only when an end-to-end job fails: merges the blob reports into one HTML report, uploaded as the `playwright-report` artifact |

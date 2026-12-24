@@ -6,7 +6,7 @@
  * World units are metres. The ground is the plane z = 0; +z is up. The Original view looks
  * along +y from the front of the scene (straight on).
  */
-import type { Mode, ThemeId, TierId } from '../src/generator/types.ts';
+import type { Mode, ThemeId, TierId } from '../src/levels/types.ts';
 
 export type { Mode, ThemeId, TierId };
 

@@ -1,6 +1,6 @@
-import { VIEW_HEIGHT, VIEW_WIDTH } from '../generator/constants';
-import { containsPoint, effectiveHitArea } from '../generator/geometry';
-import type { Difference, Outline, Rect } from '../generator/types';
+import { VIEW_HEIGHT, VIEW_WIDTH } from '../levels/constants';
+import { containsPoint, effectiveHitArea } from '../levels/geometry';
+import type { Difference, Outline, Rect } from '../levels/types';
 
 export type HitOutcome =
   { kind: 'find'; id: number } | { kind: 'already'; id: number } | { kind: 'miss' };
@@ -54,7 +54,7 @@ function hits(
 }
 
 /**
- * Converts a pointer position over either image into shared viewBox coordinates (B4, ADR-0001).
+ * Converts a pointer position over either image into shared viewBox coordinates (B4).
  * The same point on the Original or Altered image maps to the same coordinates.
  */
 export function toViewBox(

@@ -41,7 +41,7 @@ export default tseslint.config(
   },
   {
     // The generator must be deterministic (ADR-0003).
-    files: ['src/generator/**/*.ts', 'src/map/landmarks/**/*.ts', 'scenegen/**/*.ts'],
+    files: ['src/levels/**/*.ts', 'src/map/landmarks/**/*.ts', 'scenegen/**/*.ts'],
     rules: {
       'no-restricted-properties': [
         'error',

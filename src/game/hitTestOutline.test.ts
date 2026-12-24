@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { hitTest, inOutline } from './hitTest';
-import type { Difference } from '../generator/types';
+import type { Difference } from '../levels/types';
 
 // A rendered difference (PRD 0003 LI3): a diagonal sliver whose outline is much smaller than
 // its bounding box, at different places in the two views.
 const sliver: Difference = {
   id: 1,
-  type: 'swapped',
-  objectId: 1,
   bounds: { x: 100, y: 100, w: 200, h: 200 },
   hitArea: { x: 100, y: 100, w: 200, h: 200 },
   outline: [

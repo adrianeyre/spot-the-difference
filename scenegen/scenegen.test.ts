@@ -5,8 +5,7 @@ import { introducedAt, levelRamp, tierOf } from './ramp.ts';
 import { rampTable } from './ramp-table.ts';
 import { buildSnapshot, snapshotProblems } from './snapshot.ts';
 import { estimateView } from './visibility.ts';
-import { hashString, stableStringify } from '../src/generator/hash.ts';
-import { GENERATOR_VERSION as SVG_GENERATOR_VERSION } from '../src/generator/constants.ts';
+import { hashString, stableStringify } from '../src/levels/hash.ts';
 import { LAST_SVG_GENERATOR_VERSION } from '../src/realistic/version.ts';
 import snapshot from './snapshot.json' with { type: 'json' };
 import {
@@ -402,7 +401,7 @@ describe('the ramp and the snapshots (ADR-0003)', () => {
   });
 });
 
-describe('views (PRD 0002 V3, ADR-0014 amended)', () => {
+describe('views (PRD 0002 V3, ADR-0015)', () => {
   it('the Original camera is always straight on', () => {
     for (const s of scenes) {
       expect(s.views.original.yaw).toBe(0);
@@ -693,7 +692,6 @@ it('the generator version is the one the snapshot records', () => {
 it('the generator version is above the SVG levels’ (PRD 0003 RO2)', () => {
   // Saves from the SVG levels are recognised by their version, so this must stay above it.
   expect(GENERATOR_VERSION).toBeGreaterThan(LAST_SVG_GENERATOR_VERSION);
-  expect(LAST_SVG_GENERATOR_VERSION).toBe(SVG_GENERATOR_VERSION);
 });
 
 it('the generator’s material colours match the renderer’s presets', async () => {

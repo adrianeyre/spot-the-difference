@@ -1,5 +1,5 @@
 /**
- * Generator versions for realistic levels (ADR-0003, as amended by ADR-0015; PRD 0003 RO2).
+ * Generator versions of the levels (ADR-0003, as amended by ADR-0015; PRD 0003 RO2).
  *
  * Plain constants with no browser or build-time dependencies, so the scene generator
  * (scenegen/, run by Node) and the app share them.
@@ -17,18 +17,12 @@
 export const GENERATOR_VERSION = 18;
 
 /**
- * The last generator version of the SVG levels. A save checked against it, or an earlier one,
- * is from before the switch to rendered levels: when it loads in a build with realistic levels,
- * its results are kept by level number (PRD 0003 RO2) instead of being checked by fingerprint.
- * Fixed for good: the SVG generator is removed at the switch.
+ * The last generator version of the SVG levels, which rendered levels replaced (issue #38). A
+ * save checked against it, or an earlier one, is from before that switch: its results are kept by
+ * level number (PRD 0003 RO2) instead of being checked by fingerprint. Fixed for good.
  */
 export const LAST_SVG_GENERATOR_VERSION = 1;
 
-/**
- * Whether a save checked against `saveVersion` loads across the switch between SVG and rendered
- * levels in a build whose generator version is `appVersion`. Either way round: if the switch is
- * rolled back (the flag turned off again), a save that has already crossed it keeps its results
- * too, rather than losing every one to the SVG levels' different fingerprints.
- */
-export const crossesSwitch = (saveVersion: number, appVersion: number): boolean =>
-  saveVersion <= LAST_SVG_GENERATOR_VERSION !== appVersion <= LAST_SVG_GENERATOR_VERSION;
+/** Whether a save last checked against `saveVersion` is from before the switch to rendered levels. */
+export const isFromSvgLevels = (saveVersion: number): boolean =>
+  saveVersion <= LAST_SVG_GENERATOR_VERSION;

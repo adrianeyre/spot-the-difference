@@ -8,8 +8,8 @@ import {
   type PointerEvent,
   type ReactNode,
 } from 'react';
-import { VIEW_HEIGHT, VIEW_WIDTH } from '../../generator/constants';
-import type { Difference } from '../../generator/types';
+import { VIEW_HEIGHT, VIEW_WIDTH } from '../../levels/constants';
+import type { Difference } from '../../levels/types';
 import { areaIn, hitTest, toViewBox, type HitOutcome } from '../hitTest';
 import { imageUrl, type RenderedLevel } from '../../realistic/rendered';
 import styles from './Board.module.css';
@@ -21,26 +21,16 @@ export type { Feedback, Panel } from './feedback';
 const VIEW_BOX = `0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`;
 
 /**
- * What each image shows. A rendered level (PRD 0003) puts a <Photo> `under` each image's SVG
- * overlay; an SVG level draws its scene `inside` it, with its shared `defs`. The board itself
- * only draws the overlay (clicks, rings, hints, misses and the crosshair), so it carries no
- * scene code (ADR-0015).
- */
-export interface BoardArt {
-  defs?: ReactNode;
-  original: { under?: ReactNode; inside?: ReactNode };
-  altered: { under?: ReactNode; inside?: ReactNode };
-}
-
-/**
  * The game board: Original and Altered images, side by side on landscape viewports and stacked
  * on portrait ones (B1, B2). Finds are circled on the Altered image only (B5); misses show a
- * transient ✗ on whichever image was clicked (B7).
+ * transient ✗ on whichever image was clicked (B7). The images are the level's renders (<Photo>);
+ * the board itself only draws the overlay (clicks, rings, hints, misses and the crosshair), so it
+ * carries no scene code (ADR-0015).
  *
- * In Perspective mode the Altered image shows the scene from its level's shifted view
- * (ADR-0014), and every difference has a hit area in each image: a click is tested against the
- * clicked image's own, finds are circled where the difference is in the Altered view, and a hint
- * rings it where it is in each image (PRD 0002 PB1–PB4).
+ * In Perspective mode the Altered image shows the scene from another view, and every difference
+ * has a hit area in each image: a click is tested against the clicked image's own, finds are
+ * circled where the difference is in the Altered view, and a hint rings it where it is in each
+ * image (PRD 0002 PB1–PB4).
  *
  * Either image can also be played from the keyboard (WCAG 2.1.1): it takes focus, the arrow keys
  * move a crosshair (Shift for bigger steps, Home to re-centre) and Enter or Space checks the spot
@@ -53,7 +43,7 @@ const clamp = (v: number, max: number) => Math.min(max, Math.max(0, v));
 
 export function Board({
   level,
-  art,
+  photos,
   found,
   feedback,
   hidden,
@@ -62,8 +52,8 @@ export function Board({
 }: {
   /** The level's differences, with each image's hit areas. */
   level: { differences: readonly Difference[] };
-  /** The two pictures (see BoardArt). */
-  art: BoardArt;
+  /** The two pictures, each under its image's overlay. */
+  photos: Record<Panel, ReactNode>;
   found: ReadonlySet<number>;
   feedback: readonly Feedback[];
   /** Blurs and hides both images while paused (T3). */
@@ -166,11 +156,9 @@ export function Board({
         data-orientation={landscape ? 'landscape' : 'portrait'}
         aria-hidden={hidden || undefined}
       >
-        {art.defs}
         <div className={styles.panel} style={{ width: size.w, height: size.h }}>
-          {art.original.under}
+          {photos.original}
           <svg {...panelProps('original')}>
-            {art.original.inside}
             <HintRing hint={hint} panel="original" />
             <Marks feedback={feedback} panel="original" />
             <Crosshair at={cursor} />
@@ -178,9 +166,8 @@ export function Board({
           <Floaters feedback={feedback} panel="original" />
         </div>
         <div className={styles.panel} style={{ width: size.w, height: size.h }}>
-          {art.altered.under}
+          {photos.altered}
           <svg {...panelProps('altered')}>
-            {art.altered.inside}
             <g data-testid="circles">
               {level.differences
                 .filter((d) => found.has(d.id))
@@ -224,11 +211,10 @@ export function Board({
  * A rendered image under the panel's SVG overlay: AVIF where the browser takes it, WebP
  * otherwise (PRD 0003 LI2). Its blurred placeholder shows at once, filling the panel, and the
  * full image fades in over it when it arrives; the panel's size never depends on either, so
- * nothing moves (no layout shift). The overlay keeps clicks, rings, hints and the crosshair
- * exactly as with SVG levels. `onShown` is called once the full image is in, and `onFailed` if
- * it couldn't be loaded. Until `load` is set, only the placeholder shows: the
- * Game screen asks for the Original image first, so it shows sooner than if the two shared the
- * connection (PRD 0003 N4), and the Altered image straight after.
+ * nothing moves (no layout shift). `onShown` is called once the full image is in, and `onFailed`
+ * if it couldn't be loaded. Until `load` is set, only the placeholder shows: the Game screen asks
+ * for the Original image first, so it shows sooner than if the two shared the connection (PRD
+ * 0003 N4), and the Altered image straight after.
  */
 export function Photo({
   level,

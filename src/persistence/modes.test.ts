@@ -22,7 +22,7 @@ import {
   totalScore,
   totalStars,
 } from '../progress/progression';
-import type { Mode } from '../generator/types';
+import type { Mode } from '../levels/types';
 
 /** The fixture's Classic results, typed as a save's. */
 const v1Levels = () => structuredClone(v1Save.levels) as SaveData['levels'];

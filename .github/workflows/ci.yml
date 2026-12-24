@@ -56,28 +56,11 @@ jobs:
           flags: unit
           fail_ci_if_error: false
 
+  # What the deploy builds (deploy.yml), short of deploying: it fetches the render store version
+  # pinned in render/render-version.json and checks every file against its manifest, so the pull
+  # request that pins a new version proves the deploy's fetch before it merges.
   build:
-    name: Build, bundle check, avatar budget
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-      - run: pnpm build
-      - name: Bundle check (no 3D code on the Game screen path)
-        run: pnpm bundle-check
-      - name: Avatar asset budget (~4 MB total, every catalogue part present)
-        run: pnpm avatar-budget
-      - name: Site check (no level model files, under 1 GB)
-        run: pnpm site-check
-
-  # The deploy with realistic levels on (deploy.yml with REALISTIC_LEVELS=1), short of
-  # deploying: fetch the render store version pinned in render/render-version.json, check every
-  # file against its manifest, build with the flag on and check the site (under 1 GB, no model
-  # files). So the pull request that pins a new version proves the deploy fetch before it merges.
-  # With no version pinned, the fetch does nothing and the build has SVG levels only.
-  deploy-renders:
-    name: Deploy build with the pinned renders
+    name: Build, bundle check, avatar budget, site check
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -89,11 +72,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
       - run: pnpm build
-        env:
-          VITE_REALISTIC_LEVELS: '1'
-      # The illustrations are only in this build, so this is where they're checked for SVG scenes.
-      - run: pnpm bundle-check
-      - run: pnpm site-check
+      - name: Bundle check (no 3D code on the Game screen path)
+        run: pnpm bundle-check
+      - name: Avatar asset budget (~4 MB total, every catalogue part present)
+        run: pnpm avatar-budget
+      - name: Site check (all 400 levels valid, no level model files, under 1 GB)
+        run: pnpm site-check
 
   # The render pipeline on a fixed sample of about ten levels across every theme, tier and both
   # modes, at low quality on the CPU (PRD 0003 N7, issue #26): every level must pass validation.
@@ -149,7 +133,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       # Each shard builds for itself (a few seconds) rather than waiting on a shared build job.
-      # The e2e build has realistic levels on; the tests fill its render store with fixtures.
+      # The e2e build's render store is filled with fixtures, not the real renders.
       - run: pnpm build:e2e
       # Performance budgets run in their own job (below), away from other tests' load.
       - run: pnpm e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }} --grep-invert @perf

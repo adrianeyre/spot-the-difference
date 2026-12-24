@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptySave, migrate } from '../persistence/schema';
-import { generateLevel } from '../generator/level';
+import exported from '../../e2e/fixtures/exported/classic-001.json';
+import type { Difference } from '../levels/types';
 import { HINTS_TOTAL, hintsLeft, hintTarget, spendHint } from './hints';
 
 describe('hints', () => {
@@ -16,11 +17,11 @@ describe('hints', () => {
   });
 
   it('reveals a difference that has not been found yet', () => {
-    const level = generateLevel(5);
-    const [first, second] = level.differences;
-    expect(hintTarget(level.differences, new Set())).toBe(first);
-    expect(hintTarget(level.differences, new Set([first!.id]))).toBe(second);
-    expect(hintTarget(level.differences, new Set(level.differences.map((d) => d.id)))).toBeNull();
+    const differences = exported.differences as unknown as Difference[];
+    const [first, second] = differences;
+    expect(hintTarget(differences, new Set())).toBe(first);
+    expect(hintTarget(differences, new Set([first!.id]))).toBe(second);
+    expect(hintTarget(differences, new Set(differences.map((d) => d.id)))).toBeNull();
   });
 
   it('keeps hints used in the save, clamped to the allowance', () => {

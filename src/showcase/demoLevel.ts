@@ -1,24 +1,17 @@
-import { REALISTIC_LEVELS } from '../realistic/flag';
 import { useRenderedLevel, type RenderedLevel } from '../realistic/rendered';
-import { VIEW_HEIGHT, VIEW_WIDTH } from '../generator/constants';
-import type { Mode, Rect } from '../generator/types';
+import { VIEW_HEIGHT, VIEW_WIDTH } from '../levels/constants';
+import type { Mode, Rect } from '../levels/types';
 import type { Panel } from '../game/hitTest';
 
 /**
  * The level an illustration shows, from the render store (PRD 0003 LI8, ADR-0013): the same
- * images and exported hit areas the Game screen plays. Null while it loads, if it can't be
- * loaded, or in a build without realistic levels; the stage keeps its size and stays empty.
+ * images and exported hit areas the Game screen plays. Null while it loads, or if it can't be
+ * loaded; the stage keeps its size and stays empty.
  */
 export function useDemoLevel(mode: Mode, level: number): RenderedLevel | null {
   const state = useRenderedLevel(mode, level);
   return state && state !== 'error' ? state : null;
 }
-
-/**
- * Whether the illustrations of levels can be shown at all. They switch over with the levels, in
- * one release (PRD 0003 RO1), so a build without realistic levels leaves them out.
- */
-export const HAS_LEVEL_PICTURES = REALISTIC_LEVELS;
 
 /** Part of a picture, in viewBox units. */
 export interface Crop {

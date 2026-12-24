@@ -1,7 +1,8 @@
-import { test, type Page } from '@playwright/test';
-import { generateLevel } from '../../src/generator/level';
-import { GENERATOR_VERSION } from '../../src/generator/constants';
-import { clickAt, differenceCentres } from '../../e2e/helpers';
+import { readFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+import { GENERATOR_VERSION } from '../../src/realistic/version';
+import type { RenderedLevel } from '../../src/realistic/rendered';
+import { clickAt } from '../../e2e/helpers';
 
 /*
  * The documentation screenshots (docs/images/), taken from the production build. A returning
@@ -9,6 +10,14 @@ import { clickAt, differenceCentres } from '../../e2e/helpers';
  */
 
 const OUT = 'docs/images';
+/** A Classic level as the build ships it. */
+const shipped = (level: number) =>
+  JSON.parse(readFileSync(`dist/renders/classic/${level}.json`, 'utf8')) as RenderedLevel;
+const differenceCentres = (level: number) =>
+  shipped(level).differences.map(({ bounds: b }) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 }));
+/** Resolves once both of a level's full images are showing. */
+const playable = (page: Page) =>
+  expect(page.locator('main picture[data-loaded="true"]')).toHaveCount(2);
 const DESKTOP = { width: 1280, height: 800 };
 const PHONE = { width: 390, height: 844 };
 const COMPLETED = 23;
@@ -27,7 +36,7 @@ function returningSave() {
       completed: true,
       bestScore: stars === 3 ? 1180 + (n % 7) * 9 : 940,
       stars,
-      fingerprint: generateLevel(n).fingerprint,
+      fingerprint: shipped(n).fingerprint,
       fewestMisses: n % 4 === 0 ? 1 : 0,
       fastestSeconds: 21 + (n % 9),
     };
@@ -72,7 +81,7 @@ async function seed(page: Page, save: unknown) {
 }
 
 async function shoot(page: Page, name: string, opts: { fullPage?: boolean } = {}) {
-  // Let fonts, theme art and 3D scenes settle.
+  // Let fonts, pictures and 3D scenes settle.
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(2500);
   await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: opts.fullPage ?? false });
@@ -152,7 +161,7 @@ test('a level, with a find and a hint', async ({ page }) => {
   await page.setViewportSize(DESKTOP);
   await seed(page, returningSave());
   await page.goto('./#/play/12');
-  await page.locator('svg[data-panel="altered"]').waitFor();
+  await playable(page);
   const [first] = differenceCentres(12);
   await clickAt(page, 'original', first!.x, first!.y);
   await page.keyboard.press('h');
@@ -160,11 +169,24 @@ test('a level, with a find and a hint', async ({ page }) => {
   await shoot(page, 'level');
 });
 
+test('a Perspective level, from overhead', async ({ page }) => {
+  await page.setViewportSize(DESKTOP);
+  await seed(page, {
+    ...returningSave(),
+    schemaVersion: 2,
+    flags: { howToPlaySeen: true, perspectiveHowToPlaySeen: true },
+    perspective: { highestUnlocked: 144, levels: {} },
+  });
+  await page.goto('./#/perspective/play/144');
+  await playable(page);
+  await shoot(page, 'level-perspective');
+});
+
 test('a level on a phone', async ({ page }) => {
   await page.setViewportSize(PHONE);
   await seed(page, returningSave());
   await page.goto('./#/play/7');
-  await page.locator('svg[data-panel="altered"]').waitFor();
+  await playable(page);
   await shoot(page, 'level-phone');
 });
 
@@ -174,7 +196,7 @@ test('level complete', async ({ page }) => {
   await seed(page, returningSave());
   const level = COMPLETED + 1;
   await page.goto(`./#/play/${level}`);
-  await page.locator('svg[data-panel="altered"]').waitFor();
+  await playable(page);
   for (const d of differenceCentres(level)) await clickAt(page, 'original', d.x, d.y);
   await page.waitForURL(new RegExp(`#/complete/${level}$`));
   await shoot(page, 'level-complete');

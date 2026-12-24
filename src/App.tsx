@@ -22,7 +22,6 @@ const NotFoundScreen = lazy(() => import('./screens/NotFoundScreen'));
 const LandmarkPreview = lazy(() => import('./map/landmarks/LandmarkPreview'));
 const AvatarPreview = lazy(() => import('./three/avatar/AvatarPreview'));
 const ShowcasePreview = lazy(() => import('./showcase/ShowcasePreview'));
-const ViewsPreview = lazy(() => import('./scene/ViewsPreview'));
 
 /** Sends the player on (replacing the history entry), e.g. from a locked Perspective level. */
 function Redirect({ to }: { to: Route }) {
@@ -86,9 +85,6 @@ export function App() {
       case 'dev-showcase':
         screen = <ShowcasePreview demo={route.demo} />;
         break;
-      case 'dev-views':
-        screen = <ViewsPreview mode={route.mode} level={route.level} />;
-        break;
       default:
         screen = <NotFoundScreen />;
     }
@@ -112,9 +108,7 @@ export function App() {
       <Suspense fallback={<Loading />}>{screen}</Suspense>
       <StorageNotice />
       {/* The developer-only landmark preview is screenshot-tested full-screen, without it. */}
-      {route.name !== 'dev-landmark' &&
-        route.name !== 'dev-showcase' &&
-        route.name !== 'dev-views' && <SiteFooter />}
+      {route.name !== 'dev-landmark' && route.name !== 'dev-showcase' && <SiteFooter />}
     </>
   );
 }

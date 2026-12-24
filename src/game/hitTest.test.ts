@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { hitTest, toViewBox } from './hitTest';
-import { effectiveHitArea, hitAreaFor } from '../generator/geometry';
-import { MIN_HIT_CSS_PX, VIEW_WIDTH } from '../generator/constants';
-import type { Difference } from '../generator/types';
-import { generateLevel } from '../generator/level';
+import { effectiveHitArea } from '../levels/geometry';
+import { MIN_HIT_CSS_PX, VIEW_WIDTH } from '../levels/constants';
+import type { Difference, Rect } from '../levels/types';
+import exported from '../../e2e/fixtures/exported/classic-001.json';
+
+/** Bounds plus a margin on every side, as a level's exported hit areas have. */
+const hitAreaFor = ({ x, y, w, h }: Rect): Rect => ({ x: x - 16, y: y - 16, w: w + 32, h: h + 32 });
 
 const diff = (id: number, x: number, y: number, w: number, h: number): Difference => {
   const bounds = { x, y, w, h };
-  return { id, type: 'swapped', objectId: id, bounds, hitArea: hitAreaFor(bounds) };
+  return { id, bounds, hitArea: hitAreaFor(bounds) };
 };
 
 describe('toViewBox (B4)', () => {
@@ -26,15 +29,10 @@ describe('toViewBox (B4)', () => {
 });
 
 describe('hit area (B9)', () => {
-  it('adds a margin of 2% of image width on every side', () => {
-    const area = hitAreaFor({ x: 100, y: 100, w: 50, h: 50 });
-    expect(area).toEqual({ x: 84, y: 84, w: 82, h: 82 });
-  });
-
   it.each([320, 480, 800, 1280, 1920])(
     'is never smaller than 24 CSS px at %ipx rendered width',
     (px) => {
-      const tiny = hitAreaFor({ x: 400, y: 300, w: 2, h: 2 });
+      const tiny = { x: 400, y: 300, w: 2, h: 2 };
       const area = effectiveHitArea(tiny, px);
       const scale = px / VIEW_WIDTH;
       expect(area.w * scale).toBeGreaterThanOrEqual(MIN_HIT_CSS_PX - 1e-9);
@@ -45,7 +43,7 @@ describe('hit area (B9)', () => {
   );
 
   it('does not grow areas that are already large enough', () => {
-    const area = hitAreaFor({ x: 100, y: 100, w: 200, h: 200 });
+    const area = { x: 100, y: 100, w: 200, h: 200 };
     expect(effectiveHitArea(area, 1600)).toEqual(area);
   });
 });
@@ -69,11 +67,11 @@ describe('hitTest (B5, B7, B8)', () => {
     });
   });
 
-  it('finds every difference of a generated level at a phone-sized board', () => {
-    const level = generateLevel(150);
-    for (const d of level.differences) {
+  it('finds every difference of a rendered level at a phone-sized board', () => {
+    const differences = exported.differences as unknown as Difference[];
+    for (const d of differences) {
       const c = { x: d.bounds.x + d.bounds.w / 2, y: d.bounds.y + d.bounds.h / 2 };
-      expect(hitTest(level.differences, new Set(), c, 340)).toEqual({ kind: 'find', id: d.id });
+      expect(hitTest(differences, new Set(), c, 340)).toEqual({ kind: 'find', id: d.id });
     }
   });
 });

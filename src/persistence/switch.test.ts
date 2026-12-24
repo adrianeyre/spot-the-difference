@@ -26,10 +26,12 @@ import {
   totalStars,
 } from '../progress/progression';
 import { scoreLevel } from '../game/scoring';
-import { GENERATOR_VERSION as SVG_GENERATOR_VERSION } from '../generator/constants';
-import { levelFingerprint } from '../generator/level';
-import { crossesSwitch, GENERATOR_VERSION, LAST_SVG_GENERATOR_VERSION } from '../realistic/version';
-import type { Mode } from '../generator/types';
+import {
+  GENERATOR_VERSION,
+  isFromSvgLevels,
+  LAST_SVG_GENERATOR_VERSION,
+} from '../realistic/version';
+import type { Mode } from '../levels/types';
 
 const id = (mode: Mode, level: number) => `${mode}-${String(level).padStart(3, '0')}`;
 
@@ -38,7 +40,7 @@ const sceneFingerprint: Fingerprint = (level, mode) =>
   (sceneSnapshot.levels as Record<string, string>)[id(mode, level)]?.split(':')[1];
 
 /** The fixture as it loads: a schema v2 save from the SVG levels. */
-const before = (): SaveData => migrate(structuredClone(v2Save), SVG_GENERATOR_VERSION);
+const before = (): SaveData => migrate(structuredClone(v2Save), LAST_SVG_GENERATOR_VERSION);
 
 function storageWith(save: unknown): MemoryStorage {
   const storage = new MemoryStorage();
@@ -83,17 +85,14 @@ describe('the fixture is a real save from before the switch', () => {
       const levels = mode === 'classic' ? s.levels : s.perspective.levels;
       for (const [k, r] of Object.entries(levels)) {
         if (r.fingerprint === null) continue;
-        expect(r.fingerprint).toBe(levelFingerprint(Number(k), mode));
         expect(r.fingerprint).not.toBe(sceneFingerprint(Number(k), mode));
       }
     }
   });
 
-  it('crosses the switch only between the SVG levels’ version and a rendered one', () => {
-    expect(crossesSwitch(LAST_SVG_GENERATOR_VERSION, GENERATOR_VERSION)).toBe(true);
-    expect(crossesSwitch(GENERATOR_VERSION, LAST_SVG_GENERATOR_VERSION)).toBe(true);
-    expect(crossesSwitch(LAST_SVG_GENERATOR_VERSION, LAST_SVG_GENERATOR_VERSION)).toBe(false);
-    expect(crossesSwitch(GENERATOR_VERSION, GENERATOR_VERSION + 1)).toBe(false);
+  it('is recognised by its generator version', () => {
+    expect(isFromSvgLevels(v2Save.generatorVersion)).toBe(true);
+    expect(isFromSvgLevels(GENERATOR_VERSION)).toBe(false);
   });
 });
 
@@ -129,22 +128,10 @@ describe('loading a save from before the switch (PRD 0003 RO2)', () => {
       fingerprint: sceneFingerprint,
       generatorVersion: GENERATOR_VERSION,
     }).getSnapshot();
-    const was = migrate(structuredClone(v1Save), SVG_GENERATOR_VERSION);
+    const was = migrate(structuredClone(v1Save), LAST_SVG_GENERATOR_VERSION);
     expect(totalScore(was, 'classic')).toBeGreaterThan(0);
     expect(progress(s)).toEqual(progress(was));
     expect(s.generatorVersion).toBe(GENERATOR_VERSION);
-  });
-
-  it('keeps everything if the switch is rolled back to the SVG levels, and made again', () => {
-    const storage = storageWith(v2Save);
-    const load = (fingerprint: Fingerprint, generatorVersion: number) =>
-      new SaveStore({ storage, fingerprint, generatorVersion }).getSnapshot();
-    load(sceneFingerprint, GENERATOR_VERSION);
-    // Back on the SVG levels: the save is just as it was before the switch.
-    expect(load(levelFingerprint, SVG_GENERATOR_VERSION)).toEqual(before());
-    const again = load(sceneFingerprint, GENERATOR_VERSION);
-    expect(progress(again)).toEqual(progress(before()));
-    expect(again.levels[1]!.fingerprint).toBe(sceneFingerprint(1, 'classic'));
   });
 
   it('rebinds each kept result to its rendered level’s fingerprint', () => {
@@ -167,16 +154,14 @@ describe('loading a save from before the switch (PRD 0003 RO2)', () => {
     expect(checkGeneratorVersion(before(), sceneFingerprint, GENERATOR_VERSION)).toEqual(
       keepThroughSwitch(before(), sceneFingerprint, GENERATOR_VERSION),
     );
-    // A build still on the SVG levels checks fingerprints as before: here nothing changed.
-    const svg = new SaveStore({
-      storage: storageWith(v2Save),
-      fingerprint: levelFingerprint,
-      generatorVersion: SVG_GENERATOR_VERSION,
-    });
-    expect(svg.getSnapshot()).toEqual(before());
+    // The same results in a save from a rendered version are judged by fingerprint.
+    const rendered = { ...before(), generatorVersion: GENERATOR_VERSION };
+    expect(
+      checkGeneratorVersion(rendered, sceneFingerprint, GENERATOR_VERSION + 1).levels[1],
+    ).toMatchObject({ completed: true, bestScore: null });
   });
 
-  it('leaves a level the render store doesn’t hold yet as it was', () => {
+  it('leaves a level the render store doesn’t hold as it was', () => {
     const partial: Fingerprint = (level, mode) =>
       level === 2 ? undefined : sceneFingerprint(level, mode);
     const s = keepThroughSwitch(before(), partial, GENERATOR_VERSION);
@@ -312,19 +297,14 @@ describe('a later change to a level’s scene, after the switch (ADR-0003)', () 
   });
 
   it('never applies the switch twice: a save already switched is checked by fingerprint', () => {
-    expect(crossesSwitch(afterSwitch().generatorVersion, GENERATOR_VERSION + 1)).toBe(false);
+    expect(isFromSvgLevels(afterSwitch().generatorVersion)).toBe(false);
   });
 });
 
-describe('the save store in a build with realistic levels on', () => {
-  afterEach(() => {
-    vi.unstubAllEnvs();
-    vi.unstubAllGlobals();
-  });
+describe('the save store as the app makes it', () => {
+  afterEach(() => vi.unstubAllGlobals());
 
   it('checks saves against the rendered levels, with fingerprints from the render store’s index', async () => {
-    vi.resetModules();
-    vi.stubEnv('VITE_REALISTIC_LEVELS', '1');
     const levels = Object.fromEntries(
       Object.entries(sceneSnapshot.levels).map(([k, v]) => [k, { fingerprint: v.split(':')[1] }]),
     );
@@ -335,20 +315,12 @@ describe('the save store in a build with realistic levels on', () => {
         json: async () => ({ schema: 1, levels }),
       })),
     );
-    const { SaveStore: Store, APP_GENERATOR_VERSION } = await import('./storage');
-    expect(APP_GENERATOR_VERSION).toBe(GENERATOR_VERSION);
     const storage = storageWith(v2Save);
-    const store = new Store({ storage });
+    const store = new SaveStore({ storage });
     await store.ready;
     const s = store.getSnapshot();
     expect(progress(s)).toEqual(progress(before()));
     expect(s.generatorVersion).toBe(GENERATOR_VERSION);
     expect(s.levels[1]!.fingerprint).toBe(sceneFingerprint(1, 'classic'));
-  });
-
-  it('checks saves against the SVG levels with the flag off', async () => {
-    vi.resetModules();
-    const { APP_GENERATOR_VERSION } = await import('./storage');
-    expect(APP_GENERATOR_VERSION).toBe(SVG_GENERATOR_VERSION);
   });
 });

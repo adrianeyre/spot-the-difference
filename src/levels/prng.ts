@@ -1,5 +1,5 @@
 /**
- * Seeded pseudo-random number generator (mulberry32). The generator never uses Math.random,
+ * Seeded pseudo-random number generator (mulberry32). Generated content never uses Math.random,
  * time or the environment (ADR-0003); every random choice flows from one of these.
  */
 export interface Rng {

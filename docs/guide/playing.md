@@ -14,7 +14,7 @@ Each level shows two near-identical pictures: the **original** on the left (on t
 
 ## Levels, tiers and worlds
 
-There are **200 levels**, generated in code from their level number, so every player sees the same level 57. They come in four tiers of 50:
+There are **200 levels**, each a pair of realistic pictures rendered from a 3D scene. Every player sees the same level 57. They come in four tiers of 50:
 
 | Tier | Levels | Par time | Differences |
 | --- | --- | --- | --- |
@@ -23,13 +23,13 @@ There are **200 levels**, generated in code from their level number, so every pl
 | Hard | 101–150 | 2:00 | rising |
 | Extremely Hard | 151–200 | 3:00 | up to 10 |
 
-Scenes rotate through five worlds: **park, city, beach, farm and underwater**. Early levels are calm, close-up and blatant enough for children to play along. Later ones become dense, realistic crowds where only the slightest thing differs.
+Scenes rotate through five worlds: **park, city, beach, farm and underwater**. Early levels show a few large, well-separated objects with blatant differences, simple enough for children to play along. Later ones are busy scenes of over 100 objects, with ever smaller differences: first things added, removed, swapped or recoloured, then size, position and rotation, then materials and patterns, and at the end light, shadow and fine detail.
 
 Completing a level unlocks the next one. You can replay any unlocked level to beat your best score.
 
 ## Perspective mode
 
-Completing Classic level 10 unlocks **Perspective mode**: 200 more levels in which the altered picture shows the same scene from a slightly different camera position. Objects shift, change size and overlap differently, so you have to match objects between the pictures before you can spot what changed. The camera moves further as the tiers rise: a small slide or turn in Easy, more turn plus a change of height in Hard, and zoom too in Extremely Hard. To make up for that, the levels have slightly fewer, larger and more obvious differences than Classic levels of the same number, and par times are 1.5× longer.
+Completing Classic level 10 unlocks **Perspective mode**: 200 more levels in which the altered picture shows the same scene from a different camera. Objects shift, change size and overlap differently, so you have to match objects between the pictures before you can spot what changed. The camera moves further as the tiers rise: a modest turn in Easy, a bigger turn or a higher view in Medium, a side view or a steep high angle in Hard, and mostly directly overhead or from behind in Extremely Hard. To make up for that, the levels get harder a little more slowly than Classic ones, and par times are 1.5× longer.
 
 - A click counts if it's on a difference **in the picture you clicked**. Each picture has the difference at its own position.
 - Rings always appear on the altered picture, at the difference's position in that picture.
@@ -38,6 +38,8 @@ Completing Classic level 10 unlocks **Perspective mode**: 200 more levels in whi
 - The first time you enter a Perspective level, a two-card **Perspective How to play** explains the change of angle, and that only real changes count, not things the camera hides or cuts off. You can reopen it from Settings.
 
 ![The Perspective How to play: a find on the left is ringed where it stands on the right](../images/how-to-play-perspective.png)
+
+![Perspective level 144: the same farm straight on, and from directly overhead](../images/level-perspective.png)
 
 ### Choosing a mode
 

@@ -1,16 +1,14 @@
 # Rendering level images
 
-Realistic levels (PRD 0003) are pre-rendered offline from 3D scenes (ADR-0015). This page covers
+Levels (PRD 0003) are pre-rendered offline from 3D scenes (ADR-0015). This page covers
 the pipeline: scene descriptions, assets, rendering, validation, the render store and the
 workflows. The game itself only ever downloads the finished images and a JSON file per level.
 
-The work is behind a build-time flag. With `VITE_REALISTIC_LEVELS` unset, the game draws
-every level as SVG, and leaves out the illustrations of levels. With `VITE_REALISTIC_LEVELS=1`, every level the render
-store holds is played from its renders; the rest still use SVG.
+The site ships all 400 levels from the pinned render store: `pnpm render:fetch` puts them in
+`public/renders/`, and `pnpm build` copies them into the site.
 
-A level the store holds whose data or images can't be loaded (a dropped connection, say) shows
-"Couldn't load this level" with a Try again button. It never falls back to the SVG level of the
-same number, whose different scene would drop the player's best score.
+A level whose data or images can't be loaded (a dropped connection, say) shows "Couldn't load
+this level" with a Try again button.
 
 ## The pipeline
 
@@ -109,7 +107,7 @@ runs it on its own.
 | `pnpm render:publish <version>` | Pack `public/renders/` as a render store version and pin it |
 | `pnpm render:fetch` | Fetch the pinned render store version into `public/renders/`, checking every file. The repository is private, so it needs a token: `GH_TOKEN` or `GITHUB_TOKEN`, else your `gh` login. A pinned version that can't be fetched, or fails the check, is an error. |
 | `pnpm render:style-frames --theme park` | Render a theme's style frames and copy them, with a page, to `docs/images/style-frames/<theme>/` (`--recompose n`: how many recompositions a level may take, as for `render:levels`) |
-| `pnpm site-check` | After a build: every shipped level passes validation, no model, scene or sky files in `dist/`, and the site under 1 GB: as built, projected to all 400 levels from the rendered ones' average, and at worst (all 800 images in both formats at the 250 KB cap, about 430 MB) |
+| `pnpm site-check` | After a build: all 400 levels are there and pass validation, no model, scene or sky files in `dist/`, and the site is under 1 GB (about 254 MB), and would be with all 800 images in both formats at the 250 KB cap (about 430 MB) |
 
 Rendering needs [Blender](https://www.blender.org/download/) 5.3 (`$BLENDER`, the macOS app or
 `blender` on the `PATH`). On a Mac with Apple silicon it renders on the GPU (Metal); set
@@ -117,12 +115,12 @@ Rendering needs [Blender](https://www.blender.org/download/) 5.3 (`$BLENDER`, th
 killed by a signal, as happens when several renders share one machine) is retried in place, up
 to `BLENDER_TRIES` times in all (default 3), so the level's recompose sequence carries on.
 
-To try rendered levels locally:
+To try a change to a level locally:
 
 ```sh
 pnpm render:assets                      # once
 pnpm render:levels classic-001 perspective-001
-VITE_REALISTIC_LEVELS=1 pnpm dev
+pnpm dev
 ```
 
 ## Assets
@@ -210,12 +208,8 @@ clicks against their hit areas (`src/realistic/rendered.ts`, `src/game/board/Boa
 - **Performance.** On a mid-range phone profile (Pixel 7, 4× CPU slowdown) over Chrome's Fast 4G
   preset, the first image must show within 1.5 s and the board be playable within 2.5 s of
   opening a level (PRD 0003 N4); `e2e/perf.spec.ts` measures it.
-- **SVG levels.** Until the switch (issue #38), a level the store doesn't hold, and every level
-  with the flag off, is generated and drawn as SVG. That path (`src/game/svgLevel.tsx`, the
-  generator and the theme art) is its own chunk, only loaded for such a level;
-  `pnpm bundle-check` fails if the generator reaches the Game screen's bundle.
 - **Illustrations.** The Home showcase, How to play cards and Page not found show the same images
-  and hit areas (LI8): see [Showcase demos](showcase.md). With the flag off they are left out.
+  and hit areas (LI8): see [Showcase demos](showcase.md).
 
 The end-to-end tests play rendered levels from a fixture store (`e2e/fixtures/renders.ts`), so
 they run without Blender or the real store: see [Development](development.md).
@@ -240,19 +234,16 @@ score and stars of any level whose fingerprint changed; the level stays unlocked
 badges are never touched. Opening a level checks it again, and retries the whole check if the
 index couldn't be fetched when the page loaded.
 
-Saves are only checked on load when the version differs, so once realistic levels are live, bump
-the version for a recomposed level too (a new attempt in `scenegen/attempts.json`), although the
+Saves are only checked on load when the version differs, so bump the version for a recomposed level too (a new attempt in `scenegen/attempts.json`), although the
 snapshot test accepts one without a bump.
 
-**The switch from SVG levels** (PRD 0003 RO2) is the one exception. A save checked against the SVG
-levels (generator version 1, `LAST_SVG_GENERATOR_VERSION`) that loads in a build with realistic
-levels keeps every unlock, best score, star and badge by level number: each kept result is
+**The switch from SVG levels** (PRD 0003 RO2) is the one exception. Before the rendered levels, the
+game drew its levels as SVG. A save last checked against those (generator version 1,
+`LAST_SVG_GENERATOR_VERSION`) keeps every unlock, best score, star and badge by level number: each kept result is
 rebound to its rendered level's fingerprint, so from then on later scene changes drop it as above
 (`keepThroughSwitch` in `src/persistence/schema.ts`). Until the index has loaded, the save is
 kept exactly as it was and isn't rewritten, so a page closed early or a failed fetch loses
-nothing; it is checked again when a level is opened, or next time. The same holds the other way
-round: if the switch is rolled back (`REALISTIC_LEVELS` turned off), a save that already crossed
-it keeps its results on the SVG levels, and again when the switch is made for good.
+nothing; it is checked again when a level is opened, or next time.
 
 ## The render store
 
@@ -293,14 +284,11 @@ then commit `render/render-version.json`, `scenegen/attempts.json` and `scenegen
   re-render (and why), re-renders only what changed, validates everything, publishes a new store
   version and pins it on a `renders/<version>` branch, with a pull request into the branch it
   ran from. Inputs: the `themes`, the `quality`, `levels` (only these ids, for a quick run),
-  `runner`, `shards`, `recompose`, `allow-failures`, `private-store` (off renders as a fork
+  `runner`, `shards`, `recompose`, `private-store` (off renders as a fork
   would) and `publish`. Each theme and mode is split into `shards` jobs side by side (10 by default), and
   a level whose composition fails validation is recomposed up to `recompose` times (30 by
   default: an Extremely Hard level can need over a dozen). A level that still isn't valid fails
-  the run, and nothing is published, unless `allow-failures` is on: then the valid levels are
-  published, the run's summary lists the ones left out, and the game plays those as before. A
-  level that fails is always taken out of the store, never published with images of an earlier
-  scene. Publishing refuses a store holding anything but images and JSON, and runs the site
+  the run, and nothing is published: the site only ships with all 400 levels. Publishing refuses a store holding anything but images and JSON, and runs the site
   check first.
   - **Runners.** GitHub's hosted runners render on the CPU: about two minutes a level at low
     quality and about 15 at full quality. At full quality each composition is first rendered
@@ -319,8 +307,7 @@ then commit `render/render-version.json`, `scenegen/attempts.json` and `scenegen
     workflow opens doesn't start CI (GitHub's rule for its token): close and reopen it to run
     the checks.
   - **Merging the shards.** Each job uploads its theme and mode's store folder and records;
-    the publish job takes from each only the levels it rendered or reused, leaves out any that
-    failed, and takes only the records each job changed (`scripts/render/merge-shards.mjs`).
+    the publish job takes from each only the levels it rendered or reused, and takes only the records each job changed (`scripts/render/merge-shards.mjs`).
   - **Recomposed levels.** A level recomposed during the render has its attempt recorded in
     `scenegen/attempts.json` and `scenegen/snapshot.json` on the pin branch. Merge the pin pull
     request before the next render, so that render starts from the same compositions and reuses
@@ -329,11 +316,11 @@ then commit `render/render-version.json`, `scenegen/attempts.json` and `scenegen
   `scenegen/sample.ts` (all five themes, all tiers, both modes) at low quality (half
   resolution, few samples) in five parallel jobs of two levels and validates them. Every sample
   level's valid composition is recorded in `scenegen/attempts.json`, so it renders first time
-  (each job takes about ten minutes). The **Deploy build with the pinned renders** job does what
-  the deploy does with realistic levels on, short of deploying: it fetches the pinned version,
-  checks every file, builds with the flag on and runs the site check.
-- **Deploy** (`deploy.yml`): with the `REALISTIC_LEVELS` repository variable set to `1`, fetches
-  the pinned render store and builds with the flag on. Otherwise nothing changes.
+  (each job takes about ten minutes). The **Build** job does what the deploy
+  does, short of deploying: it fetches the pinned version, checks every file, builds and runs the
+  site check.
+- **Deploy** (`deploy.yml`): fetches the pinned render store, builds the site with it and runs the
+  site check.
 
 ## Style frames
 

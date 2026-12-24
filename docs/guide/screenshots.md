@@ -26,6 +26,10 @@ Level 12: one difference found, ringed in white, and a hint ringed in amber.
 | --- | --- |
 | ![The How to play introduction](../images/how-to-play.png) | ![Level 7 stacked on a phone](../images/level-phone.png) |
 
+![Perspective level 144: the same farm straight on, and from directly overhead](../images/level-perspective.png)
+
+Perspective level 144: the Altered image shows the scene from directly overhead.
+
 ![The Perspective How to play](../images/how-to-play-perspective.png)
 
 ![Level Complete: score breakdown, stars and a new badge](../images/level-complete.png)
@@ -51,10 +55,9 @@ Level 12: one difference found, ringed in white, and a hint ringed in amber.
 ## Retaking them
 
 ```sh
+pnpm render:fetch   # the level images, once
 pnpm build
 pnpm screenshots
 ```
-
-The Home showcase, How to play and Page not found pictures come from the level renders, so retake those from a build with them: `pnpm render:fetch`, then `VITE_REALISTIC_LEVELS=1 pnpm build`, and `pnpm screenshots -g "showcase|perspective tile|how to play|not found"`.
 
 `pnpm screenshots` runs [`scripts/screenshots/screenshots.spec.ts`](../../scripts/screenshots/screenshots.spec.ts) with its own Playwright config ([`playwright.screenshots.config.ts`](../../playwright.screenshots.config.ts)), so `pnpm e2e` never runs it. It serves the build with `pnpm preview` on port 4173, or reuses one that's already running. It seeds a returning player (23 levels done, an Explorer hero with a dog) and writes every image to `docs/images/`, at 1280×800 for desktop and 390×844 for phone. It works the same on Windows, macOS and Linux.

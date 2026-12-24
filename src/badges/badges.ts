@@ -1,5 +1,5 @@
-import { LEVEL_COUNT, TIERS } from '../generator/constants';
-import type { TierId } from '../generator/types';
+import { LEVEL_COUNT, TIERS } from '../levels/constants';
+import type { TierId } from '../levels/types';
 import type { SaveData } from '../persistence/schema';
 import { completedCount, totalScore } from '../progress/progression';
 

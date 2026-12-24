@@ -150,41 +150,25 @@ test.describe('rendered levels (PRD 0003)', () => {
     ]);
   });
 
-  test('a level the render store doesn’t hold is still drawn and played as SVG', async ({
+  test('a level the render store doesn’t hold can’t be played, and nothing else is drawn for it', async ({
     page,
   }) => {
     await seedSave(page, SEEN_HOW_TO);
     await page.route('**/renders/index.json', (route) =>
-      route.fulfill({ contentType: 'application/json', body: '{"schema":1,"levels":{}}' }),
+      route.fulfill({ json: { schema: 1, levels: { 'classic-002': { fingerprint: 'x' } } } }),
     );
     await page.goto('./#/play/1');
-    await expect(page.getByTestId('board')).toBeVisible();
-    await expect(page.locator('picture')).toHaveCount(0);
-    // The SVG scene: its backdrop and objects, under the overlay.
-    expect(await page.locator('svg[data-panel="original"] > *').count()).toBeGreaterThan(5);
-    const [d] = differenceCentres(1);
-    await clickAt(page, 'original', d!.x, d!.y);
-    await expect(page.getByTestId('hud-found')).toHaveText('1 / 3');
+    await expect(page.getByRole('heading', { name: "Couldn't load this level" })).toBeVisible();
+    await expect(page.locator('svg[data-panel], picture')).toHaveCount(0);
   });
 });
 
 test.describe('a rendered level that can’t be loaded (issue #35)', () => {
   /** A best score earned on the rendered level 1, with the fingerprint the store gives it. */
   async function seedBest(page: Page) {
-    const { levels } = JSON.parse(readFileSync('dist-e2e/renders/index.json', 'utf8')) as {
-      levels: Record<string, { fingerprint: string }>;
+    const { fingerprint } = JSON.parse(readFileSync('dist-e2e/renders/classic/1.json', 'utf8')) as {
+      fingerprint: string;
     };
-    // A fingerprint of its own: the fixture store's are the SVG levels', which a fall back to
-    // the SVG level would match.
-    const fingerprint = 'rendered-scene';
-    levels['classic-001'] = { fingerprint };
-    await page.route('**/renders/index.json', (route) =>
-      route.fulfill({ json: { schema: 1, levels } }),
-    );
-    const json = JSON.parse(readFileSync('dist-e2e/renders/classic/1.json', 'utf8')) as object;
-    await page.route('**/renders/classic/1.json', (route) =>
-      route.fulfill({ json: { ...json, fingerprint } }),
-    );
     await seedSave(page, {
       ...SEEN_HOW_TO,
       schemaVersion: 2,
@@ -214,7 +198,6 @@ test.describe('a rendered level that can’t be loaded (issue #35)', () => {
       await page.route(url, (route) => (down ? route.abort() : route.fallback()));
       await page.goto('./#/play/1');
       await expect(page.getByRole('heading', { name: "Couldn't load this level" })).toBeVisible();
-      // Never the SVG level in its place, whose different scene would drop the score.
       await expect(page.getByTestId('board')).toHaveCount(0);
       expect(await best(page)).toBe(1234);
 
@@ -297,9 +280,9 @@ test.describe('a level exported by the render pipeline (PRD 0003 LI3, issue #24)
     await page.goto('./#/play/1');
     await playable(page);
 
-    // Where the SVG level hides a difference is just a miss here: only the renders' areas count.
-    const [svg] = differenceCentres(1);
-    await clickAt(page, 'original', svg!.x, svg!.y);
+    // Where the fixture level has a difference is just a miss here: only these areas count.
+    const [other] = differenceCentres(1);
+    await clickAt(page, 'original', other!.x, other!.y);
     await expect(page.locator('svg[data-panel="original"] [data-miss]')).toHaveCount(1);
     await expect(page.getByTestId('hud-found')).toHaveText('0 / 3');
 

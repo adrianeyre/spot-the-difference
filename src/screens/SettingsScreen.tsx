@@ -5,7 +5,7 @@ import { Dialog } from '../components/Dialog';
 import { HowToPlay } from '../howto/HowToPlay';
 import { saveStore, useSave } from '../state/save';
 import { chooseMode } from '../state/mode';
-import type { Mode } from '../generator/types';
+import type { Mode } from '../levels/types';
 import { AUDIO_CREDITS } from '../audio/sfx';
 import { SCENERY_CREDITS } from '../world/sceneryCredits';
 import { AVATAR_CREDITS, FONT_CREDITS, SOFTWARE_CREDITS } from '../legal/credits';
@@ -79,8 +79,9 @@ export default function SettingsScreen() {
       <section className={styles.card} aria-labelledby="s-about">
         <h2 id="s-about">About &amp; credits</h2>
         <p>
-          Spot the Difference is a free browser game with 200 levels generated in code. It runs
-          entirely in your browser; progress is stored only on this device.
+          Spot the Difference is a free browser game with 200 levels, each a pair of pictures
+          rendered from a 3D scene. It runs entirely in your browser; progress is stored only on
+          this device.
         </p>
         <h3>Sound</h3>
         <ul className={styles.credits}>

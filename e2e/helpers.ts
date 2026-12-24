@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { generateLevel } from '../src/generator/level';
+import { fixtureDifferences } from './fixtures/levels';
 
 export type Panel = 'original' | 'altered';
 
@@ -12,7 +12,7 @@ export async function clickAt(page: Page, panel: Panel, x: number, y: number) {
 }
 
 export function differenceCentres(level: number) {
-  return generateLevel(level).differences.map((d) => ({
+  return fixtureDifferences('classic', level).map((d) => ({
     id: d.id,
     x: d.bounds.x + d.bounds.w / 2,
     y: d.bounds.y + d.bounds.h / 2,
@@ -21,7 +21,7 @@ export function differenceCentres(level: number) {
 
 /** A point no difference's hit area covers. */
 export function missPoint(level: number): { x: number; y: number } {
-  const diffs = generateLevel(level).differences;
+  const diffs = fixtureDifferences('classic', level);
   for (let y = 30; y < 600; y += 20) {
     for (let x = 30; x < 800; x += 20) {
       const clear = diffs.every(
@@ -77,7 +77,7 @@ function centre(b: { x: number; y: number; w: number; h: number }) {
  * and the Altered view's own bounds.
  */
 export function perspectiveCentres(level: number) {
-  return generateLevel('perspective', level).differences.map((d) => ({
+  return fixtureDifferences('perspective', level).map((d) => ({
     id: d.id,
     original: centre(d.bounds),
     altered: centre(d.altered?.bounds ?? d.bounds),
@@ -89,7 +89,7 @@ export function perspectiveCentres(level: number) {
  * or undefined if every difference's two positions overlap.
  */
 export function shiftedPoint(level: number): { x: number; y: number } | undefined {
-  const diffs = generateLevel('perspective', level).differences;
+  const diffs = fixtureDifferences('perspective', level);
   const inside = (p: { x: number; y: number }, a: { x: number; y: number; w: number; h: number }) =>
     p.x >= a.x - 8 && p.x <= a.x + a.w + 8 && p.y >= a.y - 8 && p.y <= a.y + a.h + 8;
   for (const d of diffs) {

@@ -26,8 +26,6 @@ function level(mode: 'classic' | 'perspective', n: number): RenderedLevel {
     images: { original: image('original'), altered: image('altered') },
     differences: [0, 1, 2].map((id) => ({
       id,
-      objectId: id,
-      type: 'swapped' as const,
       kind: 'swap',
       ...area(100 + id * 200, 200),
       altered: area(140 + id * 200, 260),
@@ -43,9 +41,8 @@ const LEVELS = [
   level('perspective', 144),
 ];
 
-function serve(realistic: boolean, up = true) {
+function serve(up = true) {
   vi.resetModules();
-  vi.stubEnv('VITE_REALISTIC_LEVELS', realistic ? '1' : '');
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string) => {
@@ -75,10 +72,7 @@ beforeEach(() => {
     removeEventListener() {},
   }));
 });
-afterEach(() => {
-  vi.unstubAllEnvs();
-  vi.unstubAllGlobals();
-});
+afterEach(() => vi.unstubAllGlobals());
 
 const sources = (root: Element) =>
   [...root.querySelectorAll('.sd-pic img')].map((i) => i.getAttribute('src'));
@@ -88,7 +82,7 @@ const onRings = (root: Element, kind = 'ring') => [
 
 describe('illustrations built from the level renders (PRD 0003 LI8)', () => {
   it('Home’s round shows level 12’s images, finished under reduced motion', async () => {
-    serve(true);
+    serve();
     const { default: Demo } = await import('./GameplayDemo');
     const { container } = render(<Demo />);
     await waitFor(() =>
@@ -102,7 +96,7 @@ describe('illustrations built from the level renders (PRD 0003 LI8)', () => {
   });
 
   it('the Perspective tile holds the straight-on image, then the Altered view over it', async () => {
-    serve(true);
+    serve();
     const { PerspectiveTile } = await import('./tiles');
     const { container } = render(<PerspectiveTile />);
     await waitFor(() =>
@@ -116,7 +110,7 @@ describe('illustrations built from the level renders (PRD 0003 LI8)', () => {
   });
 
   it('rings a Perspective object at each image’s own exported hit area', async () => {
-    serve(true);
+    serve();
     const { HowToDemo } = await import('./HowToDemos');
     const { container } = render(<HowToDemo step={0} mode="perspective" />);
     await waitFor(() => expect(onRings(container)).toHaveLength(2));
@@ -131,7 +125,7 @@ describe('illustrations built from the level renders (PRD 0003 LI8)', () => {
     const [shared] = LEVELS;
     const both = shared!.differences;
     shared!.differences = both.map((d) => ({ ...d, altered: undefined }));
-    serve(true);
+    serve();
     const { HowToDemo } = await import('./HowToDemos');
     const { container } = render(<HowToDemo step={2} />);
     await waitFor(() => expect(onRings(container, 'hint')).toHaveLength(1));
@@ -140,7 +134,7 @@ describe('illustrations built from the level renders (PRD 0003 LI8)', () => {
   });
 
   it('a script waits only for the pictures its stage draws', async () => {
-    serve(true);
+    serve();
     const { picturesShown, pictureSettled } = await import('./demoLevel');
     const done = vi.fn();
     void picturesShown(LEVELS[0]!, ['altered']).then(done);
@@ -152,24 +146,12 @@ describe('illustrations built from the level renders (PRD 0003 LI8)', () => {
   });
 
   it('keeps its stage, empty, when the level can’t be loaded', async () => {
-    serve(true, false);
+    serve(false);
     const { NotFoundArt } = await import('./NotFoundArt');
     const { container } = render(<NotFoundArt />);
     await act(async () => {});
     expect(container.querySelector('.ss-stage')).toBeInTheDocument();
     expect(sources(container)).toEqual([]);
-  });
-
-  it('a build without realistic levels leaves the level pictures out (RO1)', async () => {
-    serve(false);
-    const { default: HomeShowcase } = await import('./HomeShowcase');
-    const { default: NotFound } = await import('../screens/NotFoundScreen');
-    const home = render(<HomeShowcase />).container;
-    expect(home.querySelector('.sd-pic, .sd-play, .sd-angle')).toBeNull();
-    expect(home).toHaveTextContent('Perspective mode.');
-    expect(home).not.toHaveTextContent('Pause demo');
-    expect(render(<NotFound />).container.querySelector('.ss-stage')).toBeNull();
-    expect(fetch).not.toHaveBeenCalled();
   });
 });
 

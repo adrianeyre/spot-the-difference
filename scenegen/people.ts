@@ -3,8 +3,8 @@
  * these parameters: realistic proportions, clothing and materials, with stylised faces so they
  * never look uncanny (PRD 0003 AD2).
  */
-import { round } from '../src/generator/hash.ts';
-import type { Rng } from '../src/generator/prng.ts';
+import { round } from '../src/levels/hash.ts';
+import type { Rng } from '../src/levels/prng.ts';
 import { FINS, HAIR, LEGWEAR, NEOPRENE, SHOES, SKIN, TANKS } from './catalogue/shared.ts';
 import type { PersonParams } from './types.ts';
 

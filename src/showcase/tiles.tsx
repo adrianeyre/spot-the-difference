@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Bar, Stage, type Act } from '../stageshow/kit';
-import { tierOf } from '../generator/difficulty';
+import { tierOf } from '../levels/tiers';
 import { FlatBadge } from '../badges/FlatBadge';
 import { AvatarPortrait } from '../avatar/AvatarPortrait';
 import { heroConfig } from '../avatar/config';

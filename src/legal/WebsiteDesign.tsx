@@ -13,8 +13,9 @@ export default function WebsiteDesign() {
 
       <h3>Design and build</h3>
       <p>
-        Spot the Difference was designed and built by adrianeyre: every level, picture and badge is
-        generated in code, in the browser. The source is open on GitHub.
+        Spot the Difference was designed and built by adrianeyre. Every level is a 3D scene
+        generated in code and rendered as a pair of pictures with Blender; the models and textures
+        they use are credited in Settings. The map and badges are generated in code, in the browser.
       </p>
       <p>
         <ExternalLink href={repositoryUrl}>View the source on GitHub</ExternalLink>

@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import SettingsScreen from './SettingsScreen';
 
 /** The render store's credits.json, as render-levels.mjs writes it from the asset manifest. */
 const CREDITS = {
@@ -24,24 +25,18 @@ const CREDITS = {
   ],
 };
 
-async function renderSettings(realistic: boolean) {
-  vi.resetModules();
-  vi.stubEnv('VITE_REALISTIC_LEVELS', realistic ? '1' : '');
-  const fetchMock = vi.fn(async () => new Response(JSON.stringify(CREDITS)));
+function renderSettings(response: Response) {
+  const fetchMock = vi.fn(async () => response);
   vi.stubGlobal('fetch', fetchMock);
-  const { default: SettingsScreen } = await import('./SettingsScreen');
   render(<SettingsScreen />);
   return fetchMock;
 }
 
-afterEach(() => {
-  vi.unstubAllEnvs();
-  vi.unstubAllGlobals();
-});
+afterEach(() => vi.unstubAllGlobals());
 
 describe('SettingsScreen level image credits', () => {
   it('lists every asset the shipped level images use, with author and licence, from credits.json', async () => {
-    const fetchMock = await renderSettings(true);
+    const fetchMock = renderSettings(new Response(JSON.stringify(CREDITS)));
     const list = await screen.findByTestId('level-credits');
     expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/renders\/credits\.json$/));
     expect(screen.getByRole('heading', { name: 'Level images' })).toBeInTheDocument();
@@ -58,10 +53,9 @@ describe('SettingsScreen level image credits', () => {
     }
   });
 
-  it('shows no level image credits while the levels are not rendered images', async () => {
-    const fetchMock = await renderSettings(false);
+  it('leaves the section out if the credits can’t be loaded', async () => {
+    renderSettings(new Response(null, { status: 404 }));
     expect(await screen.findByRole('heading', { name: 'Avatar' })).toBeInTheDocument();
     expect(screen.queryByTestId('level-credits')).not.toBeInTheDocument();
-    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

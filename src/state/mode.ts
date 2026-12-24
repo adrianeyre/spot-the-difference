@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { Mode } from '../generator/types';
+import type { Mode } from '../levels/types';
 import type { SaveData } from '../persistence/schema';
 import { isModeUnlocked } from '../progress/progression';
 

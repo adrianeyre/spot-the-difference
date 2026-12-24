@@ -4,8 +4,8 @@
  * a scene before it is rendered. Blender builds the same camera from `position`, `yaw`, `pitch`
  * and `fov` (render/blender/scene.py), so a point projects to the same place in both.
  */
-import { round } from '../src/generator/hash.ts';
-import type { Rng } from '../src/generator/prng.ts';
+import { round } from '../src/levels/hash.ts';
+import type { Rng } from '../src/levels/prng.ts';
 import {
   ORIGINAL_CAMERA,
   VIEW_HEIGHT,

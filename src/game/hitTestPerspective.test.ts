@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { areaIn, hitTest } from './hitTest';
-import { hitAreaFor } from '../generator/geometry';
-import type { Difference, Rect } from '../generator/types';
-import { generateLevel } from '../generator/level';
+import type { Difference, Rect } from '../levels/types';
+import classic from '../../e2e/fixtures/exported/classic-001.json';
+import perspective from '../../e2e/fixtures/exported/perspective-001.json';
 
+const hitAreaFor = ({ x, y, w, h }: Rect): Rect => ({ x: x - 16, y: y - 16, w: w + 32, h: h + 32 });
+const differencesOf = (level: { differences: unknown }) => level.differences as Difference[];
 const centre = (r: Rect) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
 
 /** A difference whose place in the Altered view is not where it is in the Original. */
 const diff = (id: number, original: Rect, altered: Rect): Difference => ({
   id,
-  type: 'swapped',
-  objectId: id,
   bounds: original,
   hitArea: hitAreaFor(original),
   altered: { bounds: altered, hitArea: hitAreaFor(altered) },
@@ -62,23 +62,22 @@ describe('per-view hit testing in Perspective mode (PRD 0002 PB1, PB3)', () => {
     expect(areaIn(a, 'altered').bounds).toBe(a.altered!.bounds);
   });
 
-  it('keeps the shared-coordinate rule for Classic levels (B4)', () => {
-    const level = generateLevel(1);
-    const d = level.differences[0]!;
-    expect(d.altered).toBeUndefined();
+  it('shares one hit area between the images where a level has only one (B4)', () => {
+    const diffs = differencesOf(classic).map((d) => ({ ...d, altered: undefined }));
+    const d = diffs[0]!;
     expect(areaIn(d, 'altered')).toBe(d);
     const p = centre(d.bounds);
-    expect(hitTest(level.differences, new Set(), p, 800, 'original')).toEqual(
-      hitTest(level.differences, new Set(), p, 800, 'altered'),
+    expect(hitTest(diffs, new Set(), p, 800, 'original')).toEqual(
+      hitTest(diffs, new Set(), p, 800, 'altered'),
     );
   });
 
   it('finds every difference of a real Perspective level in either image', () => {
-    const level = generateLevel('perspective', 120);
-    for (const d of level.differences) {
+    const diffs = differencesOf(perspective);
+    for (const d of diffs) {
       for (const panel of ['original', 'altered'] as const) {
         const p = centre(areaIn(d, panel).bounds);
-        expect(hitTest(level.differences, new Set(), p, 320, panel)).toEqual({
+        expect(hitTest(diffs, new Set(), p, 320, panel)).toEqual({
           kind: 'find',
           id: d.id,
         });

@@ -10,7 +10,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { createRng, type Rng } from '../../generator/prng';
+import { createRng, type Rng } from '../../levels/prng';
 import type {
   GlowKind,
   LandmarkParams,

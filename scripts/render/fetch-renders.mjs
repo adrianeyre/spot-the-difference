@@ -1,7 +1,7 @@
 /**
  * Fetches the render store version pinned in render/render-version.json into public/renders,
- * checking every file against the version's manifest (issue #26). With no version pinned yet it
- * does nothing, and the site builds with SVG levels only.
+ * checking every file against the version's manifest (issue #26). With no version pinned it does
+ * nothing: a site built then has no levels to play, and fails the site check.
  *
  *   node scripts/render/fetch-renders.mjs [--version <v>]
  *
@@ -26,7 +26,7 @@ const pin = existsSync(PIN) ? JSON.parse(readFileSync(PIN, 'utf8')) : { version:
 const version = at >= 0 ? args[at + 1] : pin.version;
 
 if (!version) {
-  console.log('No render store version pinned: building without rendered levels.');
+  console.log('No render store version pinned: nothing to fetch.');
   process.exit(0);
 }
 

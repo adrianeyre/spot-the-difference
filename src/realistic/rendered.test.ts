@@ -53,7 +53,6 @@ class FakeImage {
 
 async function load() {
   vi.resetModules();
-  vi.stubEnv('VITE_REALISTIC_LEVELS', '1');
   return import('./rendered');
 }
 
@@ -74,15 +73,12 @@ describe('rendered levels (PRD 0003 LI4)', () => {
       }),
     );
   });
-  afterEach(() => {
-    vi.unstubAllEnvs();
-    vi.unstubAllGlobals();
-  });
+  afterEach(() => vi.unstubAllGlobals());
 
-  it('loads a level the store holds, and none it does not', async () => {
+  it('loads a level the store holds, and rejects for one it does not', async () => {
     const r = await load();
-    expect((await r.loadRenderedLevel('classic', 2))?.fingerprint).toBe('fp-2');
-    expect(await r.loadRenderedLevel('classic', 4)).toBeNull();
+    expect((await r.loadRenderedLevel('classic', 2)).fingerprint).toBe('fp-2');
+    await expect(r.loadRenderedLevel('classic', 4)).rejects.toThrow();
     // The index is asked for once, alongside each level's JSON (PRD 0003 N4).
     expect(fetched.filter((u) => u.endsWith('index.json'))).toHaveLength(1);
   });
@@ -92,11 +88,11 @@ describe('rendered levels (PRD 0003 LI4)', () => {
     vi.mocked(fetch).mockImplementation(async (url) => {
       fetched.push(String(url));
       const body = String(url).endsWith('index.json')
-        ? { levels: {} }
+        ? { levels: { 'classic-001': {} } }
         : store()['/renders/classic/2.json'];
       return { ok: true, json: async () => body } as Response;
     });
-    expect(await r.loadRenderedLevel('classic', 2)).toBeNull();
+    await expect(r.loadRenderedLevel('classic', 2)).rejects.toThrow();
   });
 
   describe('when the connection fails (issue #35)', () => {
@@ -122,19 +118,15 @@ describe('rendered levels (PRD 0003 LI4)', () => {
       failing((u) => (url.test(u) ? how : null));
       await expect(r.loadRenderedLevel('classic', 2)).rejects.toThrow();
       failing(() => null);
-      expect((await r.loadRenderedLevel('classic', 2))?.fingerprint).toBe('fp-2');
+      expect((await r.loadRenderedLevel('classic', 2)).fingerprint).toBe('fp-2');
     });
 
-    it('takes a site with no store as holding no levels', async () => {
+    it('rejects on a site with no store, or a dev server’s index.html in its place', async () => {
       const r = await load();
       failing(() => 404);
-      expect(await r.loadRenderedLevel('classic', 2)).toBeNull();
-    });
-
-    it('takes a dev server’s index.html for a missing index as no store', async () => {
-      const r = await load();
+      await expect(r.loadRenderedLevel('classic', 2)).rejects.toThrow();
       vi.mocked(fetch).mockImplementation(async () => new Response('<!doctype html>'));
-      expect(await r.loadRenderedLevel('classic', 2)).toBeNull();
+      await expect(r.loadRenderedLevel('classic', 2)).rejects.toThrow();
     });
 
     it('a prefetch that fails is quiet, and the level still loads when it is opened', async () => {
@@ -143,7 +135,7 @@ describe('rendered levels (PRD 0003 LI4)', () => {
       await r.prefetchRenderedLevel('classic', 2);
       expect(images).toEqual([]);
       failing(() => null);
-      expect((await r.loadRenderedLevel('classic', 2))?.fingerprint).toBe('fp-2');
+      expect((await r.loadRenderedLevel('classic', 2)).fingerprint).toBe('fp-2');
     });
   });
 
@@ -176,16 +168,6 @@ describe('rendered levels (PRD 0003 LI4)', () => {
     await r.prefetchRenderedLevel('classic', 2);
     await r.prefetchRenderedLevel('classic', 2);
     expect(images).toHaveLength(2);
-  });
-
-  it('does nothing with the flag off', async () => {
-    vi.resetModules();
-    vi.stubEnv('VITE_REALISTIC_LEVELS', '');
-    const r = await import('./rendered');
-    await r.prefetchRenderedLevel('classic', 2);
-    expect(await r.loadRenderedLevel('classic', 2)).toBeNull();
-    expect(fetched).toEqual([]);
-    expect(images).toEqual([]);
   });
 
   describe('fingerprints (issue #36, ADR-0003)', () => {
