@@ -1,5 +1,5 @@
-import { LEVEL_COUNT } from '../generator/constants';
-import type { Mode } from '../generator/types';
+import { LEVEL_COUNT } from '../levels/constants';
+import type { Mode } from '../levels/types';
 import type { LevelResult, Stars } from '../game/scoring';
 import type { LevelRecord, ModeProgress, SaveData } from '../persistence/schema';
 

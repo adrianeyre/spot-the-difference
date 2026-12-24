@@ -8,6 +8,8 @@ The pictures the player compares must look photoreal (PRD 0003), and **Perspecti
 
 This supersedes ADR-0001 (procedurally generated SVG levels) and ADR-0014 (2.5D reprojection), and amends ADR-0003.
 
+The switch was made in one release (issue #38): the SVG scene generator, the theme art, their snapshot tests and the build-time flag are gone, and a site can't be deployed unless every one of the 400 levels ships and passes validation.
+
 ## Considered options
 
 - **Real-time 3D in the browser (three.js).** It would need no render farm, but every device would download heavy photoreal models, phones would get poorer quality, the no-WebGL path would be lost, and generating a level would blow the Game screen's load budget (PRD 0003 §5).

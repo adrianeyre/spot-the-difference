@@ -1,8 +1,8 @@
 /**
  * The difficulty ramp of the realistic levels (PRD 0003 DR1–DR3), for both modes.
  */
-import { LEVEL_COUNT, THEME_ORDER, TIERS } from '../src/generator/constants.ts';
-import { round } from '../src/generator/hash.ts';
+import { LEVEL_COUNT, THEME_ORDER, TIERS } from '../src/levels/constants.ts';
+import { round } from '../src/levels/hash.ts';
 import { KIND_WEIGHT, KINDS_BY_TIER, PAR_TIME, PERSPECTIVE_PAR_FACTOR, RAMP } from './constants.ts';
 import type { DifferenceKind, LevelRamp, Mode, ThemeId, TierId } from './types.ts';
 

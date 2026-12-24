@@ -1,5 +1,5 @@
-import { TIERS } from '../generator/constants';
-import type { Mode } from '../generator/types';
+import { TIERS } from '../levels/constants';
+import type { Mode } from '../levels/types';
 import { useSave } from '../state/save';
 import { useShownMode } from '../state/mode';
 import { isModeUnlocked, levelState, modeProgress, totalScore } from '../progress/progression';

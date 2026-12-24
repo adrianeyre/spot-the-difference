@@ -6,8 +6,7 @@ import { seedSave } from './helpers';
 
 /**
  * Keeping progress through the switch from SVG to rendered levels (issue #36, PRD 0003 RO2), in
- * the browser: a real schema v2 save written by the SVG levels opens in a build with realistic
- * levels on.
+ * the browser, with a real schema v2 save written by the SVG levels.
  */
 
 type Index = Record<string, { fingerprint: string }>;
@@ -20,10 +19,7 @@ interface Save {
   badges: Record<string, unknown>;
 }
 
-/**
- * Gives every level in the render store a rendered scene's fingerprint. The fixture store's own
- * are the SVG levels', which the save would match without any switch.
- */
+/** Serves the render store with the `changed` levels' scenes (their fingerprints) changed. */
 async function renderedStore(page: Page, changed: string[] = []) {
   const { levels } = JSON.parse(readFileSync('dist-e2e/renders/index.json', 'utf8')) as {
     levels: Index;

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render } from '@testing-library/react';
-import { Board, Photo, type BoardArt } from './Board';
+import { Board, Photo } from './Board';
 import type { RenderedLevel } from '../../realistic/rendered';
 
 // jsdom has no ResizeObserver.
@@ -31,25 +31,23 @@ const level: RenderedLevel = {
     {
       id: 1,
       kind: 'add',
-      type: 'swapped',
-      objectId: 1,
       bounds: { x: 100, y: 100, w: 80, h: 80 },
       hitArea: { x: 84, y: 84, w: 112, h: 112 },
     },
   ],
 };
 
-const art = (onShown = vi.fn()): BoardArt => ({
-  original: { under: <Photo level={level} view="original" onShown={onShown} /> },
-  altered: { under: <Photo level={level} view="altered" onShown={onShown} /> },
+const photos = (onShown = vi.fn()) => ({
+  original: <Photo level={level} view="original" onShown={onShown} />,
+  altered: <Photo level={level} view="altered" onShown={onShown} />,
 });
 
-describe('Board with a rendered level (PRD 0003 LI1, LI2)', () => {
+describe('Board (PRD 0003 LI1, LI2)', () => {
   it('shows each image as AVIF with a WebP fallback, under the SVG overlay', () => {
     const { container } = render(
       <Board
         level={level}
-        art={art()}
+        photos={photos()}
         found={new Set([1])}
         feedback={[]}
         hidden={false}
@@ -68,7 +66,7 @@ describe('Board with a rendered level (PRD 0003 LI1, LI2)', () => {
     // The overlay still circles finds and takes clicks.
     expect(container.querySelector('[data-panel="altered"] [data-difference="1"]')).not.toBeNull();
     expect(container.querySelectorAll('svg[data-panel]')).toHaveLength(2);
-    // No SVG scene is drawn for a rendered level.
+    // Nothing but the overlay is drawn over them.
     expect(container.querySelectorAll('svg[data-panel] > :not(g, ellipse)')).toHaveLength(0);
   });
 
@@ -77,7 +75,7 @@ describe('Board with a rendered level (PRD 0003 LI1, LI2)', () => {
     const { container } = render(
       <Board
         level={level}
-        art={art(onShown)}
+        photos={photos(onShown)}
         found={new Set()}
         feedback={[]}
         hidden={false}

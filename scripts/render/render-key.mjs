@@ -8,7 +8,7 @@
  * the fingerprint (which used to hash the version too), as the fingerprint does (ADR-0003): a
  * version bump re-renders only the levels whose scene, assets or render settings changed.
  */
-import { hashString, stableStringify } from '../../src/generator/hash.ts';
+import { hashString, stableStringify } from '../../src/levels/hash.ts';
 
 /**
  * @param desc the level's scene description (scenegen/)

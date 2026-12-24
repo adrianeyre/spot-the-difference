@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { LEVEL_COUNT } from '../generator/constants';
-import { tierName } from '../generator/difficulty';
+import { LEVEL_COUNT } from '../levels/constants';
+import { tierName } from '../levels/tiers';
 import { getLastAttempt } from '../state/session';
 import { useSave } from '../state/save';
 import { Screen } from '../components/Screen';
@@ -15,7 +15,7 @@ import type { AvatarConfig } from '../avatar/config';
 import { hasWebGL, prefersReducedMotion } from '../platform';
 import { modeProgress } from '../progress/progression';
 import { levelHash } from '../router/router';
-import type { Mode } from '../generator/types';
+import type { Mode } from '../levels/types';
 import styles from './LevelCompleteScreen.module.css';
 
 const AvatarStage = lazy(() => import('../three/avatar/AvatarStage'));

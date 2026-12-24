@@ -12,11 +12,11 @@ import {
 } from '../progress/progression';
 import { useShownMode } from '../state/mode';
 import { levelHash } from '../router/router';
-import type { Mode } from '../generator/types';
+import type { Mode } from '../levels/types';
 import { ModeSwitch } from '../components/ModeSwitch';
 import { landmarkName } from '../world/landmarks';
-import { tierName, tierOf } from '../generator/difficulty';
-import { LEVEL_COUNT } from '../generator/constants';
+import { tierName, tierOf } from '../levels/tiers';
+import { LEVEL_COUNT } from '../levels/constants';
 import { hasWebGL, prefersReducedMotion } from '../platform';
 import { Button, LinkButton } from '../components/Button';
 import { Dialog } from '../components/Dialog';

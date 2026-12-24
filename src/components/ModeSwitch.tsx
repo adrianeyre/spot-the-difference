@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import type { Mode } from '../generator/types';
+import type { Mode } from '../levels/types';
 import { PERSPECTIVE_UNLOCK_LEVEL } from '../progress/progression';
 import styles from './ModeSwitch.module.css';
 

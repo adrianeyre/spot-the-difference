@@ -1,8 +1,6 @@
-import { GENERATOR_VERSION as SVG_GENERATOR_VERSION } from '../generator/constants';
-import type { Mode } from '../generator/types';
-import { REALISTIC_LEVELS } from '../realistic/flag';
+import type { Mode } from '../levels/types';
 import { renderedFingerprints } from '../realistic/rendered';
-import { GENERATOR_VERSION as RENDERED_GENERATOR_VERSION } from '../realistic/version';
+import { GENERATOR_VERSION } from '../realistic/version';
 import {
   checkGeneratorVersion,
   dropBest,
@@ -32,28 +30,13 @@ export interface StoreOptions {
   fingerprint?: Fingerprint;
   /**
    * Loads the current fingerprints when a save from another generator version needs them.
-   * Defaults to the levels' own, loaded on demand so they stay off the Game screen's path
-   * (PRD 0003, ADR-0015): the render store's index with realistic levels on, the SVG
-   * generator's otherwise. Until it resolves the save is kept as it was.
+   * Defaults to the levels' own, from the render store's index (ADR-0015). Until it resolves
+   * the save is kept as it was.
    */
   loadFingerprint?: () => Promise<Fingerprint>;
-  /** Defaults to the levels' generator version: the rendered levels' or the SVG levels'. */
+  /** Defaults to the levels' generator version (src/realistic/version.ts). */
   generatorVersion?: number;
 }
-
-/** The generator version the app's levels come from (ADR-0003; PRD 0003 RO1, RO2). */
-export const APP_GENERATOR_VERSION = REALISTIC_LEVELS
-  ? RENDERED_GENERATOR_VERSION
-  : SVG_GENERATOR_VERSION;
-
-/**
- * The levels' fingerprints: the rendered levels' (from the render store's index) with realistic
- * levels on, otherwise the SVG generator's, in its own chunk.
- */
-const loadLevelFingerprint = (): Promise<Fingerprint> =>
-  REALISTIC_LEVELS
-    ? renderedFingerprints()
-    : import('../generator/level').then((m) => m.levelFingerprint);
 
 function defaultStorage(): StorageLike | null {
   try {
@@ -84,8 +67,8 @@ export class SaveStore {
   constructor(opts: StoreOptions = {}) {
     this.storage = opts.storage === undefined ? defaultStorage() : opts.storage;
     this.fingerprint = opts.fingerprint ?? null;
-    this.loadFingerprint = opts.loadFingerprint ?? loadLevelFingerprint;
-    this.generatorVersion = opts.generatorVersion ?? APP_GENERATOR_VERSION;
+    this.loadFingerprint = opts.loadFingerprint ?? renderedFingerprints;
+    this.generatorVersion = opts.generatorVersion ?? GENERATOR_VERSION;
     this.data = this.load();
   }
 

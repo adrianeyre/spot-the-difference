@@ -5,10 +5,10 @@
  * World units: x runs across the map, z runs along the journey. Level 1 sits near z = 0 and the
  * path climbs to z = -MAP_LENGTH. y is up.
  */
-import { LEVEL_COUNT, TIERS } from '../generator/constants';
-import { createRng } from '../generator/prng';
-import { round } from '../generator/hash';
-import type { TierId } from '../generator/types';
+import { LEVEL_COUNT, TIERS } from '../levels/constants';
+import { createRng } from '../levels/prng';
+import { round } from '../levels/hash';
+import type { TierId } from '../levels/types';
 
 export const MAP_HALF_WIDTH = 78;
 export const MAP_LENGTH = 720;

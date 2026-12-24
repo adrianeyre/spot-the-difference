@@ -6,9 +6,8 @@ const BASE = `http://localhost:${PORT}/`;
 
 /**
  * End-to-end tests run against a production build served by `vite preview` as deployed, so missing assets (404s) are caught too.
- * The build has realistic levels on (`pnpm build:e2e`, into dist-e2e/), and its render store is a
- * fixture store of every level (e2e/fixtures/renders.ts), so the suite plays rendered levels
- * (PRD 0003, ADR-0015). The global setup fills the store if the build didn't.
+ * The build (`pnpm build:e2e`, into dist-e2e/) has a fixture render store of every level
+ * (e2e/fixtures/renders.ts) in place of the real one (ADR-0015). The global setup fills the store if the build didn't.
  *
  * Visual (screenshot) tests are tagged @visual; their baselines are platform-specific and are
  * generated on Linux in CI's Playwright container (see docs/guide/development.md), so other platforms skip them.

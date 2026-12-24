@@ -1,4 +1,4 @@
-import { LEVEL_COUNT } from '../src/generator/constants.ts';
+import { LEVEL_COUNT } from '../src/levels/constants.ts';
 import type { Mode } from './types.ts';
 
 /** 'classic-007' ⇄ { mode, level }. */

@@ -26,8 +26,6 @@ describe('Perspective routes (PRD 0002 M5)', () => {
     ['#/perspective/play/', { name: 'not-found', path: '/perspective/play' }],
     ['#/perspective/play/abc', { name: 'not-found', path: '/perspective/play/abc' }],
     ['#/perspective', { name: 'not-found', path: '/perspective' }],
-    ['#/dev/views/perspective/12', { name: 'dev-views', mode: 'perspective', level: 12 }],
-    ['#/dev/views/classic/3', { name: 'dev-views', mode: 'classic', level: 3 }],
   ])('parses %s', (hash, route) => {
     expect(parseHash(hash)).toEqual(route);
   });
@@ -48,7 +46,6 @@ describe('Perspective routes (PRD 0002 M5)', () => {
     for (const r of [
       { name: 'play', level: 7, mode: 'perspective' },
       { name: 'complete', level: 200, mode: 'perspective' },
-      { name: 'dev-views', mode: 'classic', level: 1 },
     ] as Route[])
       expect(parseHash(routeToHash(r))).toEqual(r);
   });

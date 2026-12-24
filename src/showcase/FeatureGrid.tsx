@@ -1,5 +1,4 @@
 import { AvatarTile, BadgeTile, LevelsTile, PerspectiveTile } from './tiles';
-import { HAS_LEVEL_PICTURES } from './demoLevel';
 import styles from './FeatureGrid.module.css';
 
 /**
@@ -61,11 +60,9 @@ export function FeatureGrid() {
             the same scene from a different angle.
           </p>
         </div>
-        {HAS_LEVEL_PICTURES && (
-          <div className={styles.picture} aria-hidden="true">
-            <PerspectiveTile />
-          </div>
-        )}
+        <div className={styles.picture} aria-hidden="true">
+          <PerspectiveTile />
+        </div>
       </li>
     </ul>
   );

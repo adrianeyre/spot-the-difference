@@ -2,7 +2,7 @@ import styles from './Hud.module.css';
 import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
 import { formatTime } from './format';
-import type { Mode } from '../generator/types';
+import type { Mode } from '../levels/types';
 
 /**
  * Level number, tier, found/total, elapsed time and running score (B10). In Perspective mode it

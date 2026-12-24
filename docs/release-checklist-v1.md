@@ -6,7 +6,7 @@ Evidence gathered on 6 December 2026 on branch `feat/v1-avatar-badges-release`, 
 
 | # | Criterion | Evidence |
 | --- | --- | --- |
-| 1 | All 200 levels reachable, generate without error, pass invariants | `src/generator/*.test.ts` (generator invariants over all 200 levels) |
+| 1 | All 200 levels reachable, generate without error, pass invariants | Generator invariants over all 200 levels (`src/generator/*.test.ts`, removed with the SVG levels in issue #38) |
 | 2 | A find on either image circles it on the Altered image only | `e2e/game.spec.ts`, "a find on the Original image circles it on the Altered image only" |
 | 3 | Misses deduct points and show feedback on the clicked image | `e2e/game.spec.ts`, "a miss shows ✗ on the clicked image…" |
 | 4 | Faster finish → higher score | `src/game/scoring.test.ts` |

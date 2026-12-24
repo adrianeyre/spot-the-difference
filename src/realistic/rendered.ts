@@ -1,13 +1,10 @@
 import { useEffect, useState } from 'react';
-import type { Difference, Mode, ThemeId, TierId } from '../generator/types';
-import { REALISTIC_LEVELS } from './flag';
-
-export { REALISTIC_LEVELS };
+import type { Difference, Mode, ThemeId, TierId } from '../levels/types';
 
 /**
- * Realistic levels (PRD 0003, ADR-0015): each level is a pair of pre-rendered images and a JSON
- * file of hit areas, made offline by the render pipeline (scripts/render/render-levels.mjs) and
- * served from `renders/` (the render store), behind a build-time flag (./flag.ts).
+ * The levels (PRD 0003, ADR-0015): each is a pair of pre-rendered images and a JSON file of hit
+ * areas, made offline by the render pipeline (scripts/render/render-levels.mjs) and served from
+ * `renders/` (the render store, fetched into the build by `pnpm render:fetch`).
  */
 
 export interface RenderedImage {
@@ -45,26 +42,19 @@ const base = () => `${import.meta.env.BASE_URL}renders/`;
 /** The render store's index (renders/index.json): every level it holds, by id. */
 type RenderIndex = Record<string, { fingerprint: string }>;
 
-let index: Promise<RenderIndex | null> | null = null;
+let index: Promise<RenderIndex> | null = null;
 
-/**
- * The render store's index, or null if the site has none. Rejects if it couldn't be loaded (the
- * connection or the server failed), which says nothing about what the store holds; the next call
- * asks again.
- */
-function renderIndex(): Promise<RenderIndex | null> {
+/** The render store's index. Rejects if it couldn't be loaded; the next call asks again. */
+function renderIndex(): Promise<RenderIndex> {
   index ??= fetch(`${base()}index.json`)
     .then((r) => {
-      if (r.status >= 500) throw new Error(`Render store index: HTTP ${r.status}`);
-      // A site with no store answers 404, or a dev server its index.html.
-      return r.ok
-        ? (r.json() as Promise<{ levels?: RenderIndex }>).catch((e: unknown) => {
-            if (e instanceof SyntaxError) return null;
-            throw e;
-          })
-        : null;
+      if (!r.ok) throw new Error(`Render store index: HTTP ${r.status}`);
+      return r.json() as Promise<{ levels?: RenderIndex }>;
     })
-    .then((j) => j?.levels ?? null)
+    .then(({ levels }) => {
+      if (!levels || !Object.keys(levels).length) throw new Error('Empty render store index');
+      return levels;
+    })
     .catch((e: unknown) => {
       index = null;
       throw e;
@@ -82,13 +72,10 @@ const levelId = (mode: Mode, level: number) => `${mode}-${String(level).padStart
  * against nothing.
  */
 export function renderedFingerprints(): Promise<(level: number, mode: Mode) => string | undefined> {
-  return renderIndex().then((levels) => {
-    if (!levels || !Object.keys(levels).length) throw new Error('No render store index');
-    return (level, mode) => levels[levelId(mode, level)]?.fingerprint;
-  });
+  return renderIndex().then((levels) => (level, mode) => levels[levelId(mode, level)]?.fingerprint);
 }
 
-const cache = new Map<string, Promise<RenderedLevel | null>>();
+const cache = new Map<string, Promise<RenderedLevel>>();
 
 /** Resolves an image file name in the level's folder to a URL. */
 export function imageUrl(level: Pick<RenderedLevel, 'mode'>, file: string): string {
@@ -96,14 +83,10 @@ export function imageUrl(level: Pick<RenderedLevel, 'mode'>, file: string): stri
 }
 
 /**
- * The rendered level, or null when the flag is off or the store doesn't hold it. Rejects when
- * the store holds it (or may) but it couldn't be loaded, so a dropped connection is never taken
- * for a level with no renders; a failure isn't kept, so asking again tries again. The level
- * JSON's differences are adapted to the game's Difference shape (they already carry both
- * images' hit areas and outlines).
+ * A level's data: its images and hit areas. Rejects if it couldn't be loaded; a failure isn't
+ * kept, so asking again tries again.
  */
-export function loadRenderedLevel(mode: Mode, level: number): Promise<RenderedLevel | null> {
-  if (!REALISTIC_LEVELS) return Promise.resolve(null);
+export function loadRenderedLevel(mode: Mode, level: number): Promise<RenderedLevel> {
   const key = levelId(mode, level);
   let p = cache.get(key);
   if (!p) {
@@ -114,18 +97,8 @@ export function loadRenderedLevel(mode: Mode, level: number): Promise<RenderedLe
       .catch(() => null);
     p = Promise.all([renderIndex(), json])
       .then(([levels, json]) => {
-        if (!levels?.[key]) return null;
-        if (!json) throw new Error(`Couldn't load ${key}`);
-        return {
-          ...json,
-          // The game's Difference also names the SVG generator's object and type, which
-          // a rendered difference doesn't have; nothing in play reads them.
-          differences: json.differences.map((d) => ({
-            ...d,
-            objectId: d.id,
-            type: 'swapped' as const,
-          })),
-        };
+        if (!levels[key] || !json) throw new Error(`Couldn't load ${key}`);
+        return json;
       })
       .catch((e: unknown) => {
         cache.delete(key);
@@ -166,7 +139,7 @@ const warming: HTMLImageElement[] = [];
  */
 export function prefetchRenderedLevel(mode: Mode, level: number): Promise<void> {
   const key = levelId(mode, level);
-  if (!REALISTIC_LEVELS || prefetched.has(key)) return Promise.resolve();
+  if (prefetched.has(key)) return Promise.resolve();
   prefetched.add(key);
   const next = loadRenderedLevel(mode, level).catch(() => null);
   return Promise.all([next, supportsAvif()]).then(([l, useAvif]) => {
@@ -184,21 +157,11 @@ export function prefetchRenderedLevel(mode: Mode, level: number): Promise<void> 
   });
 }
 
-/**
- * `undefined` while loading, then the rendered level, null if the store doesn't hold it, or
- * 'error' if it couldn't be loaded.
- */
-export function useRenderedLevel(
-  mode: Mode,
-  level: number,
-): RenderedLevel | 'error' | null | undefined {
-  const [state, setState] = useState<{
-    key: string;
-    level: RenderedLevel | 'error' | null;
-  } | null>(null);
+/** `undefined` while loading, then the level, or 'error' if it couldn't be loaded. */
+export function useRenderedLevel(mode: Mode, level: number): RenderedLevel | 'error' | undefined {
+  const [state, setState] = useState<{ key: string; level: RenderedLevel | 'error' } | null>(null);
   const key = levelId(mode, level);
   useEffect(() => {
-    if (!REALISTIC_LEVELS) return;
     let live = true;
     loadRenderedLevel(mode, level).then(
       (l) => live && setState({ key, level: l }),
@@ -208,7 +171,6 @@ export function useRenderedLevel(
       live = false;
     };
   }, [mode, level, key]);
-  if (!REALISTIC_LEVELS) return null;
   return state?.key === key ? state.level : undefined;
 }
 
@@ -224,12 +186,11 @@ export interface AssetCredit {
 
 /**
  * Credits for every asset the shipped level images use, generated from the asset manifest by
- * the render pipeline. Empty with the flag off or no store.
+ * the render pipeline. Empty until they load, or if they can't be loaded.
  */
 export function useAssetCredits(): AssetCredit[] {
   const [credits, setCredits] = useState<AssetCredit[]>([]);
   useEffect(() => {
-    if (!REALISTIC_LEVELS) return;
     let live = true;
     fetch(`${base()}credits.json`)
       .then((r) => (r.ok ? r.json() : { assets: [] }))

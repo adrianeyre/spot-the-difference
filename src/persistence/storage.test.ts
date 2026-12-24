@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   emptySave,
   invalidateStale,
@@ -102,22 +102,20 @@ describe('fingerprint invalidation (P4, ADR-0003, BG6)', () => {
     expect(store.getSnapshot().levels[2]?.completed).toBe(true);
   });
 
-  it('loads the generator’s fingerprints on demand, only for a save from another version', async () => {
-    const { levelFingerprint } = await import('../generator/level');
-    const stale = {
-      ...save,
-      generatorVersion: 2,
-      levels: { ...save.levels, 1: { ...save.levels[1], fingerprint: levelFingerprint(1) } },
-    };
+  it('loads the levels’ fingerprints on demand, only for a save from another version', async () => {
+    const loadFingerprint = vi.fn(async () => fp);
+    const stale = { ...save, generatorVersion: 2 };
     const storage = new MemoryStorage();
     storage.setItem(STORAGE_KEY, JSON.stringify(stale));
-    const store = new SaveStore({ storage, generatorVersion: 3 });
+    const store = new SaveStore({ storage, loadFingerprint, generatorVersion: 3 });
     // Kept as it was until the fingerprints arrive.
     expect(saved(storage).generatorVersion).toBe(2);
     await store.ready;
     expect(store.getSnapshot().levels[1]?.bestScore).toBe(900);
     expect(store.getSnapshot().levels[2]).toMatchObject({ completed: true, bestScore: null });
     expect(saved(storage).generatorVersion).toBe(3);
+    new SaveStore({ storage, loadFingerprint, generatorVersion: 3 });
+    expect(loadFingerprint).toHaveBeenCalledOnce();
   });
 });
 

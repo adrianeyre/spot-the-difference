@@ -10,11 +10,13 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
-import { LEVEL_COUNT } from '../../src/generator/constants';
-import { generateLevel } from '../../src/generator/level';
-import type { Mode } from '../../src/generator/types';
+import { LEVEL_COUNT } from '../../src/levels/constants';
+import type { Mode } from '../../src/levels/types';
 import { generateScene } from '../../scenegen/generate';
+import { levelRamp } from '../../scenegen/ramp';
+import { GENERATOR_VERSION } from '../../src/realistic/version';
 import { storeCredits } from '../../scripts/render/store.mjs';
+import { fixtureDifferences } from './levels';
 
 /**
  * A render store for the end-to-end tests (PRD 0003, ADR-0015): every level in both modes, so
@@ -25,9 +27,9 @@ import { storeCredits } from '../../scripts/render/store.mjs';
  * so load times are measured at the worst size a level can ship (LI2). Each level gets its own
  * files, hard-linked to those, so every level's images have their own URLs.
  *
- * The hit areas are the level's SVG generator's, so a test can work out where each difference
- * is (e2e/helpers.ts) without reading the store. The pictures don't show those differences:
- * the tests check play, not the art.
+ * The hit areas are made up (levels.ts), so a test can work out where each difference is
+ * (e2e/helpers.ts) without reading the store. The pictures don't show those differences: the
+ * tests check play, not the art.
  *
  * Each level lists the assets of the 3D scene its pictures come from, and credits.json is
  * written from those and the asset manifest by the render pipeline's own code (store.mjs), so
@@ -66,7 +68,8 @@ function assetsOf(mode: Mode, level: number): string[] {
  * src/realistic/rendered.ts).
  */
 export function fixtureLevel(mode: Mode, level: number, placeholders: Record<string, string>) {
-  const l = generateLevel(mode, level);
+  const { tier, theme, parTimeSeconds } = levelRamp(level, mode);
+  const id = `${mode}-${String(level).padStart(3, '0')}`;
   const frame = frameOf(mode, level);
   const image = (view: 'original' | 'altered') => ({
     avif: `${level}-${view}.avif`,
@@ -75,26 +78,19 @@ export function fixtureLevel(mode: Mode, level: number, placeholders: Record<str
   });
   return {
     schema: 1,
-    id: `${mode}-${String(level).padStart(3, '0')}`,
+    id,
     mode,
     level,
-    tier: l.tier,
-    theme: l.theme,
-    parTimeSeconds: l.parTimeSeconds,
-    generatorVersion: l.generatorVersion,
-    fingerprint: l.fingerprint,
+    tier,
+    theme,
+    parTimeSeconds,
+    generatorVersion: GENERATOR_VERSION,
+    fingerprint: `fixture-${id}`,
     assets: assetsOf(mode, level),
     width: 1600,
     height: 1200,
     images: { original: image('original'), altered: image('altered') },
-    differences: l.differences.map((d) => ({
-      id: d.id,
-      kind: d.type,
-      bounds: d.bounds,
-      hitArea: d.hitArea,
-      ...(d.outline ? { outline: d.outline } : {}),
-      ...(d.altered ? { altered: d.altered } : {}),
-    })),
+    differences: fixtureDifferences(mode, level).map((d) => ({ ...d, kind: 'swap' })),
   };
 }
 

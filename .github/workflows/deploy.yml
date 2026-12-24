@@ -43,17 +43,14 @@ jobs:
         with:
           ref: main
       - uses: ./.github/actions/setup
-      # Realistic levels ship behind a build-time flag (PRD 0003 RO1): with the REALISTIC_LEVELS
-      # variable set to 1, the pinned render store version (render/render-version.json) is
-      # fetched and checked file by file, so the same commit always deploys the same images.
+      # The pinned render store version (render/render-version.json) is fetched and checked file
+      # by file, so the same commit always deploys the same images. The repository is private, so
+      # its releases are only reachable with a token.
       - name: Fetch the pinned level renders
-        if: ${{ vars.REALISTIC_LEVELS == '1' }}
         run: pnpm render:fetch
         env:
           GH_TOKEN: ${{ github.token }}
       - run: pnpm build
-        env:
-          VITE_REALISTIC_LEVELS: ${{ vars.REALISTIC_LEVELS }}
       - run: pnpm bundle-check
       - run: pnpm site-check
       - uses: actions/configure-pages@v6

@@ -15,8 +15,8 @@
  * Everything is deterministic: the same level, mode and generator version always give
  * byte-identical output (N5).
  */
-import { hashString, round, stableStringify } from '../src/generator/hash.ts';
-import { createRng, type Rng } from '../src/generator/prng.ts';
+import { hashString, round, stableStringify } from '../src/levels/hash.ts';
+import { createRng, type Rng } from '../src/levels/prng.ts';
 import { alteredCamera, originalCamera, sameCamera, viewMoveOf } from './camera.ts';
 import {
   CATALOGUES,

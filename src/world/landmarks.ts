@@ -6,10 +6,10 @@
  * number and rounded so the output is byte-stable (ADR-0003). `src/map/landmarks/buildLandmark.ts`
  * turns these parameters into a three.js model.
  */
-import { LEVEL_COUNT, TIERS } from '../generator/constants';
-import { round } from '../generator/hash';
-import { createRng, type Rng } from '../generator/prng';
-import type { TierId } from '../generator/types';
+import { LEVEL_COUNT, TIERS } from '../levels/constants';
+import { round } from '../levels/hash';
+import { createRng, type Rng } from '../levels/prng';
+import type { TierId } from '../levels/types';
 
 export type ArchetypeId =
   | 'windmill'

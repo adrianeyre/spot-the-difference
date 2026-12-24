@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { Mode } from '../generator/types';
+import type { Mode } from '../levels/types';
 
 /**
  * Hash-based routing (ADR-0004): GitHub Pages can't rewrite URLs, so every route lives after `#`.
@@ -27,8 +27,6 @@ export type Route =
   | { name: 'dev-avatar'; ids: string; animation: string }
   /** Developer-only: renders one Stageshow demo alone, for filming and screenshot tests. */
   | { name: 'dev-showcase'; demo: string }
-  /** Developer-only: one level's scene in several views side by side (ADR-0014). */
-  | { name: 'dev-views'; mode: Mode; level: number }
   | { name: 'not-found'; path: string };
 
 export function parseHash(hash: string): Route {
@@ -61,13 +59,6 @@ export function parseHash(hash: string): Route {
     case 'settings':
       return { name: 'settings' };
     case 'dev':
-      if (
-        parts[1] === 'views' &&
-        (parts[2] === 'classic' || parts[2] === 'perspective') &&
-        parts[3] !== undefined &&
-        /^\d+$/.test(parts[3])
-      )
-        return { name: 'dev-views', mode: parts[2], level: Number(parts[3]) };
       if (parts[1] === 'showcase' && parts[2] !== undefined)
         return { name: 'dev-showcase', demo: parts[2] };
       if (parts[1] === 'avatar')
@@ -93,8 +84,6 @@ export function routeToHash(route: Route): string {
       return `#/dev/landmark/${route.level}`;
     case 'dev-showcase':
       return `#/dev/showcase/${route.demo}`;
-    case 'dev-views':
-      return `#/dev/views/${route.mode}/${route.level}`;
     case 'dev-avatar':
       return `#/dev/avatar/${route.ids}/${route.animation}`;
     case 'hero':

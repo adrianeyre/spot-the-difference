@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { saveStore, useSave } from '../state/save';
-import { TIERS } from '../generator/constants';
+import { TIERS } from '../levels/constants';
 import { completedCount, isModeUnlocked, totalScore, totalStars } from '../progress/progression';
-import { MODES, type Mode } from '../generator/types';
+import { MODES, type Mode } from '../levels/types';
 import type { SaveData } from '../persistence/schema';
 import { PERSPECTIVE_LOCKED_TEXT } from '../components/ModeSwitch';
 import {

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { LEVEL_COUNT } from '../generator/constants';
-import { stableStringify } from '../generator/hash';
+import { LEVEL_COUNT } from '../levels/constants';
+import { stableStringify } from '../levels/hash';
 import { regionForLevel } from './world';
 import {
   ARCHETYPES,

@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { VIEW_HEIGHT, VIEW_WIDTH } from '../generator/constants';
+import { VIEW_HEIGHT, VIEW_WIDTH } from '../levels/constants';
 import { areaIn, type Panel } from '../game/hitTest';
 import { imageUrl, type RenderedLevel } from '../realistic/rendered';
 import { pictureSettled, type Crop } from './demoLevel';

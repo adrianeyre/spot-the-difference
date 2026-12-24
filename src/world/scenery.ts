@@ -3,10 +3,10 @@
  * scenery models exist, where every instance goes, and the water bodies. No three.js here; the
  * renderer is src/map/scenery/Scenery.tsx and the models are built by scripts/build-scenery.mjs.
  */
-import { TIERS } from '../generator/constants';
-import { round } from '../generator/hash';
-import { createRng, type Rng } from '../generator/prng';
-import type { TierId } from '../generator/types';
+import { TIERS } from '../levels/constants';
+import { round } from '../levels/hash';
+import { createRng, type Rng } from '../levels/prng';
+import type { TierId } from '../levels/types';
 import {
   MAP_BOUNDS,
   MAP_HALF_WIDTH,

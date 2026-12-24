@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { LEVEL_COUNT } from '../generator/constants';
-import { createRng } from '../generator/prng';
+import { LEVEL_COUNT } from '../levels/constants';
+import { createRng } from '../levels/prng';
 import { stopPosition, terrainHeight } from '../world/world';
 import { landmarkParams } from '../world/landmarks';
 import {

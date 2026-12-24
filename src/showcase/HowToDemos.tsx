@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Stage, type Act } from '../stageshow/kit';
-import { tierName } from '../generator/difficulty';
+import { tierName } from '../levels/tiers';
 import { areaIn, type Panel } from '../game/hitTest';
 import type { RenderedLevel } from '../realistic/rendered';
 import { closeUp, cropFromTop, picturesShown, useDemoLevel } from './demoLevel';

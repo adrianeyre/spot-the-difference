@@ -1,5 +1,5 @@
 import type { SaveData } from '../persistence/schema';
-import type { Difference } from '../generator/types';
+import type { Difference } from '../levels/types';
 
 /** Hints available across the whole game (not per level). */
 export const HINTS_TOTAL = 10;

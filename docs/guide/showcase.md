@@ -34,8 +34,7 @@ The scenes in `src/showcase/` show **real levels** from the render store (`publi
 
 - **Re-rendered levels.** A level change moves the rings and targets with it, but which difference each beat uses, and the words describing the scene, are chosen by hand. If a new render store changes one of these levels' scenes, look at its demos again.
 - **Loading.** Each picture is fetched at low priority as it nears the screen, and a demo starts once its pictures are in. If a level can't be loaded, its stage keeps its size and stays empty.
-- **The flag.** The illustrations switch over with the levels (PRD 0003 RO1). Without `VITE_REALISTIC_LEVELS=1`, the Home round, the Perspective tile's picture, the How to play pictures and the Page not found picture are left out.
-- **No SVG scenes.** `pnpm bundle-check` fails if an illustration reaches the SVG scene code, or if the showcase reaches the entry or the Game screen's bundle.
+- **Off the critical paths.** `pnpm bundle-check` fails if the showcase reaches the entry or the Game screen's bundle.
 
 ## Rendering one demo alone
 
@@ -52,7 +51,7 @@ Each demo renders on its own at `#/dev/showcase/<name>`:
 | `howto-perspective-1`, `howto-perspective-2` | The two Perspective How to play cards |
 | `not-found` | The Page not found picture |
 
-That page is the one to film with the skill's `scripts/film.mjs --gate`. For example, with the renders fetched (`pnpm render:fetch`) and `VITE_REALISTIC_LEVELS=1 pnpm dev` running, open http://localhost:5173/#/dev/showcase/gameplay.
+That page is the one to film with the skill's `scripts/film.mjs --gate`. For example, with the renders fetched (`pnpm render:fetch`) and `pnpm dev` running, open http://localhost:5173/#/dev/showcase/gameplay.
 
 ## Motion and accessibility
 

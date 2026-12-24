@@ -34,7 +34,7 @@ import {
   type CameraState,
 } from './camera';
 import type { AvatarConfig } from '../avatar/config';
-import type { Mode } from '../generator/types';
+import type { Mode } from '../levels/types';
 import { MapAvatar } from './MapAvatar';
 import { FrameMonitor, QUALITY_SETTINGS, targetFrameMs, type Quality } from './quality';
 import styles from './JourneyMap.module.css';

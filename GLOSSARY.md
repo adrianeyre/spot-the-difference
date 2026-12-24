@@ -39,11 +39,11 @@ A named band of 50 consecutive levels sharing a difficulty label: Easy (1–50),
 _Avoid_: World, chapter, difficulty level
 
 **Scene**:
-The picture content of a level, drawn from one theme's set of objects.
+The picture content of a level: a 3D world built from one theme's set of objects, seen through each image's view.
 _Avoid_: Image (when meaning the content rather than one of the two panels)
 
 **Scene description**:
-The plain data a realistic level's 3D scene is built from: its objects, differences, both cameras and the assets they use, generated deterministically per level and mode. The renderer turns it into the level's images.
+The plain data a level's 3D scene is built from: its objects, differences, both cameras and the assets they use, generated deterministically per level and mode. The renderer turns it into the level's images.
 _Avoid_: Scene file, level data
 
 **Render store**:
@@ -55,7 +55,7 @@ A full-quality render of one Easy and one Extremely Hard level of a theme, in bo
 _Avoid_: Preview, sample render
 
 **Theme**:
-A family of scenes with a shared setting and object set, e.g. Garden, Kitchen, Underwater, City Street, Space.
+A family of scenes with a shared setting and object set, e.g. Park, City Street, Beach, Farm, Underwater.
 _Avoid_: Skin, style, category
 
 ## The board
@@ -65,7 +65,7 @@ The left-hand panel (top panel when stacked), always shown from the standard vie
 _Avoid_: Left picture, source image
 
 **Altered image**:
-The right-hand panel (bottom panel when stacked); the only panel on which found differences are circled. In Perspective mode it shows the scene from a shifted view.
+The right-hand panel (bottom panel when stacked); the only panel on which found differences are circled. In Perspective mode it shows the scene from a different view.
 _Avoid_: Right picture, modified image, copy
 
 **Difference**:

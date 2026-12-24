@@ -5,7 +5,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { LEVEL_COUNT } from '../../generator/constants';
+import { LEVEL_COUNT } from '../../levels/constants';
 import { landmarkParams } from '../../world/landmarks';
 import { regionForLevel } from '../../world/world';
 import { CAMERA_FOV_DEG, CAMERA_TILT_DEG } from '../camera';

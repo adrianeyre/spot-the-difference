@@ -6,6 +6,7 @@ How to install and run Spot the Difference on **Windows**, **macOS** and **Linux
 - [Windows](#windows)
 - [macOS](#macos)
 - [Linux](#linux)
+- [Fetch the level images](#fetch-the-level-images)
 - [Run the game](#run-the-game)
 - [Run the tests](#run-the-tests)
 - [Troubleshooting](#troubleshooting)
@@ -18,6 +19,7 @@ How to install and run Spot the Difference on **Windows**, **macOS** and **Linux
 | [Node.js](https://nodejs.org/) | **26** (pinned in [`.nvmrc`](../../.nvmrc); `package.json` requires `>=26 <27`) | Runs the toolchain |
 | [Corepack](https://github.com/nodejs/corepack) | latest | Installs the exact pnpm version pinned in `package.json` (`packageManager`) |
 | [pnpm](https://pnpm.io/) | 12 (installed for you by Corepack) | Package manager and script runner |
+| [GitHub CLI](https://cli.github.com/) (`gh`) | any recent | Signs you in to download the level images |
 | Chromium for Playwright | installed by a pnpm command | Only for the end-to-end tests |
 | [Docker](https://www.docker.com/) | optional | Only to update the Linux screenshot baselines |
 
@@ -63,7 +65,7 @@ Use **PowerShell** (Windows Terminal is fine). These steps work on Windows 10 an
    pnpm exec playwright install chromium   # once, for the end-to-end tests
    ```
 
-**Line endings.** [`.gitattributes`](../../.gitattributes) makes every text file check out with LF line endings, even with Git's Windows default `core.autocrlf=true`. That keeps `pnpm lint` (Prettier) and the generator snapshots identical to CI. If you cloned before `.gitattributes` existed, run `git rm --cached -r . && git reset --hard` once to re-checkout.
+**Line endings.** [`.gitattributes`](../../.gitattributes) makes every text file check out with LF line endings, even with Git's Windows default `core.autocrlf=true`. That keeps `pnpm lint` (Prettier) and the scene snapshot identical to CI. If you cloned before `.gitattributes` existed, run `git rm --cached -r . && git reset --hard` once to re-checkout.
 
 ## macOS
 
@@ -127,6 +129,17 @@ Tested on Ubuntu and Debian. Other distributions work the same way.
    pnpm exec playwright install --with-deps chromium   # once; --with-deps adds the system libraries
    ```
 
+## Fetch the level images
+
+The levels are images rendered offline, kept in a GitHub release rather than in Git. Fetch the pinned version (about 250 MB) once, and again whenever `render/render-version.json` changes:
+
+```sh
+gh auth login       # once; or set GH_TOKEN
+pnpm render:fetch   # into public/renders/, checking every file
+```
+
+Without them the site runs, but every level says "Couldn't load this level". You don't need Blender unless you change the levels: see [Rendering level images](rendering.md).
+
 ## Run the game
 
 These commands are the same on every platform:
@@ -149,7 +162,7 @@ pnpm preview    # serve dist/ at http://localhost:4173/
 ```sh
 pnpm lint            # ESLint and Prettier
 pnpm typecheck       # TypeScript (strict)
-pnpm test            # unit tests (Vitest), including snapshots of all 200 levels
+pnpm test            # unit tests (Vitest), including the scene snapshot of all 400 levels
 pnpm build:e2e && pnpm e2e   # end-to-end tests (Playwright) against a production build
 ```
 
@@ -162,6 +175,8 @@ See [Development](development.md) for every script, the project layout and the s
 | `pnpm: command not found`, or the wrong pnpm version | Run `corepack enable` again in the shell you use. On Windows with nvm-windows, use an Administrator PowerShell. Check with `pnpm --version` (it should print 12.x). |
 | `Unsupported engine` / `engines.node` error | You're not on Node 26. Run `node --version`, then `nvm use`, `fnm use 26` or `nvm use 26`. |
 | `corepack: command not found` | Node 25+ doesn't bundle it: `npm install --global --force corepack@latest`. |
+| Every level says "Couldn't load this level" | The level images aren't there. Run `pnpm render:fetch`, then restart `pnpm dev` or rebuild. |
+| `pnpm render:fetch` fails with HTTP 401 or 404 | The repository is private, so it needs a GitHub login that can read it: `gh auth login`, or set `GH_TOKEN`. |
 | `pnpm e2e` says port 4173 is in use | Another `pnpm preview` is running. Stop it, or let the tests reuse it (they do outside CI). |
 | `pnpm lint` reports every file on Windows | The files were checked out with CRLF. See [Line endings](#windows) above. |
 | `pnpm assets:scenery` or `pnpm assets:avatar` fails with `unzip` not found | Those optional scripts call `unzip`. On Windows, run them from Git Bash; on Linux, install it (`sudo apt install unzip`). You only need them when changing the 3D assets. |
