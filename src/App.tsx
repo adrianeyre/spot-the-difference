@@ -34,11 +34,11 @@ export function App() {
   const route = useRoute();
   const save = useSave();
   // A rendered level's data is asked for as soon as it's opened, while the Game screen's code
-  // loads, so its images can start sooner (PRD 0003 N4).
+  // loads, so its images can start sooner (PRD 0003 N4). The Game screen reports a failure.
   const playMode = route.name === 'play' ? routeMode(route) : null;
   const playLevel = route.name === 'play' ? route.level : null;
   useEffect(() => {
-    if (playMode && playLevel !== null) void loadRenderedLevel(playMode, playLevel);
+    if (playMode && playLevel !== null) loadRenderedLevel(playMode, playLevel).catch(() => {});
   }, [playMode, playLevel]);
   const redirect = redirectFor(
     route,

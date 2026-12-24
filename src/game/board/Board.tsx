@@ -225,8 +225,8 @@ export function Board({
  * otherwise (PRD 0003 LI2). Its blurred placeholder shows at once, filling the panel, and the
  * full image fades in over it when it arrives; the panel's size never depends on either, so
  * nothing moves (no layout shift). The overlay keeps clicks, rings, hints and the crosshair
- * exactly as with SVG levels. `onShown` is called once the full image is in, and `onSettled`
- * once it has either arrived or failed. Until `load` is set, only the placeholder shows: the
+ * exactly as with SVG levels. `onShown` is called once the full image is in, and `onFailed` if
+ * it couldn't be loaded. Until `load` is set, only the placeholder shows: the
  * Game screen asks for the Original image first, so it shows sooner than if the two shared the
  * connection (PRD 0003 N4), and the Altered image straight after.
  */
@@ -235,27 +235,26 @@ export function Photo({
   view,
   load = true,
   onShown,
-  onSettled,
+  onFailed,
 }: {
   level: RenderedLevel;
   view: Panel;
   load?: boolean;
   onShown?: (view: Panel) => void;
-  onSettled?: (view: Panel) => void;
+  onFailed?: () => void;
 }) {
   const image = level.images[view];
   const img = useRef<HTMLImageElement>(null);
   const [loaded, setLoaded] = useState(false);
-  const callbacks = useRef({ onShown, onSettled });
+  const callbacks = useRef({ onShown, onFailed });
   useLayoutEffect(() => {
-    callbacks.current = { onShown, onSettled };
+    callbacks.current = { onShown, onFailed };
   });
   const onLoad = useCallback(() => {
     setLoaded(true);
     callbacks.current.onShown?.(view);
-    callbacks.current.onSettled?.(view);
   }, [view]);
-  const onError = useCallback(() => callbacks.current.onSettled?.(view), [view]);
+  const onError = useCallback(() => callbacks.current.onFailed?.(), []);
   // An image already in the cache may finish before React listens for its load event.
   useLayoutEffect(() => {
     const el = img.current;

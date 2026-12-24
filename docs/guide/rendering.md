@@ -8,6 +8,10 @@ The work is behind a build-time flag. With `VITE_REALISTIC_LEVELS` unset, the ga
 as before and draws every level as SVG. With `VITE_REALISTIC_LEVELS=1`, every level the render
 store holds is played from its renders; the rest still use SVG.
 
+A level the store holds whose data or images can't be loaded (a dropped connection, say) shows
+"Couldn't load this level" with a Try again button. It never falls back to the SVG level of the
+same number, whose different scene would drop the player's best score.
+
 ## The pipeline
 
 ```

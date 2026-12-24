@@ -99,6 +99,54 @@ describe('rendered levels (PRD 0003 LI4)', () => {
     expect(await r.loadRenderedLevel('classic', 2)).toBeNull();
   });
 
+  describe('when the connection fails (issue #35)', () => {
+    /** Answers from the store, except for the URLs `fail` names. */
+    const failing = (fail: (url: string) => 'drop' | number | null) =>
+      vi.mocked(fetch).mockImplementation(async (input) => {
+        const url = String(input);
+        fetched.push(url);
+        const how = fail(url);
+        if (how === 'drop') throw new TypeError('Failed to fetch');
+        const body = store()[url];
+        const status = how ?? (body === undefined ? 404 : 200);
+        return { ok: status === 200, status, json: async () => body } as Response;
+      });
+
+    it.each([
+      ['its JSON is dropped', /classic\/2\.json$/, 'drop'],
+      ['its JSON is missing, though the index lists it', /classic\/2\.json$/, 404],
+      ['the index is dropped', /index\.json$/, 'drop'],
+      ['the index’s server fails', /index\.json$/, 503],
+    ] as const)('rejects, and asking again tries again: %s', async (_, url, how) => {
+      const r = await load();
+      failing((u) => (url.test(u) ? how : null));
+      await expect(r.loadRenderedLevel('classic', 2)).rejects.toThrow();
+      failing(() => null);
+      expect((await r.loadRenderedLevel('classic', 2))?.fingerprint).toBe('fp-2');
+    });
+
+    it('takes a site with no store as holding no levels', async () => {
+      const r = await load();
+      failing(() => 404);
+      expect(await r.loadRenderedLevel('classic', 2)).toBeNull();
+    });
+
+    it('takes a dev server’s index.html for a missing index as no store', async () => {
+      const r = await load();
+      vi.mocked(fetch).mockImplementation(async () => new Response('<!doctype html>'));
+      expect(await r.loadRenderedLevel('classic', 2)).toBeNull();
+    });
+
+    it('a prefetch that fails is quiet, and the level still loads when it is opened', async () => {
+      const r = await load();
+      failing((u) => (u.endsWith('/2.json') ? 'drop' : null));
+      await r.prefetchRenderedLevel('classic', 2);
+      expect(images).toEqual([]);
+      failing(() => null);
+      expect((await r.loadRenderedLevel('classic', 2))?.fingerprint).toBe('fp-2');
+    });
+  });
+
   it('prefetches only the level asked for: its JSON and both images, in AVIF', async () => {
     const r = await load();
     await r.prefetchRenderedLevel('classic', 2);

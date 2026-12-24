@@ -102,16 +102,16 @@ describe('Board with a rendered level (PRD 0003 LI1, LI2)', () => {
   });
 
   it('asks for an image only once it may load; until then its placeholder shows (N4)', () => {
-    const onSettled = vi.fn();
-    const props = { level, view: 'altered' as const, onSettled };
+    const onFailed = vi.fn();
+    const props = { level, view: 'altered' as const, onFailed };
     const { container, rerender } = render(<Photo {...props} load={false} />);
     const picture = container.querySelector('picture')!;
     expect(picture.querySelector('img, source')).toBeNull();
     expect(picture.getAttribute('style')).toContain('data:image/webp;base64,AAAA');
     rerender(<Photo {...props} load />);
-    // A failed image settles too, so nothing waits on it for ever.
+    // A failed image is reported, so the Game screen can offer to try again.
     fireEvent.error(picture.querySelector('img')!);
-    expect(onSettled).toHaveBeenCalledWith('altered');
+    expect(onFailed).toHaveBeenCalledOnce();
     expect(picture).toHaveAttribute('data-loaded', 'false');
   });
 });

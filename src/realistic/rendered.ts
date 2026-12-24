@@ -47,18 +47,29 @@ type RenderIndex = Record<string, { fingerprint: string }>;
 
 let index: Promise<RenderIndex | null> | null = null;
 
-/** The render store's index, or null if there is none or it couldn't be loaded. */
+/**
+ * The render store's index, or null if the site has none. Rejects if it couldn't be loaded (the
+ * connection or the server failed), which says nothing about what the store holds; the next call
+ * asks again.
+ */
 function renderIndex(): Promise<RenderIndex | null> {
   index ??= fetch(`${base()}index.json`)
-    .then((r) => (r.ok ? (r.json() as Promise<{ levels?: RenderIndex }>) : null))
+    .then((r) => {
+      if (r.status >= 500) throw new Error(`Render store index: HTTP ${r.status}`);
+      // A site with no store answers 404, or a dev server its index.html.
+      return r.ok
+        ? (r.json() as Promise<{ levels?: RenderIndex }>).catch((e: unknown) => {
+            if (e instanceof SyntaxError) return null;
+            throw e;
+          })
+        : null;
+    })
     .then((j) => j?.levels ?? null)
-    .catch(() => null);
+    .catch((e: unknown) => {
+      index = null;
+      throw e;
+    });
   return index;
-}
-
-/** The levels the render store holds; empty if there is none. */
-function renderedIds(): Promise<Set<string>> {
-  return renderIndex().then((levels) => new Set(Object.keys(levels ?? {})));
 }
 
 const levelId = (mode: Mode, level: number) => `${mode}-${String(level).padStart(3, '0')}`;
@@ -85,7 +96,9 @@ export function imageUrl(level: Pick<RenderedLevel, 'mode'>, file: string): stri
 }
 
 /**
- * The rendered level, or null when the flag is off or the store doesn't hold it. The level
+ * The rendered level, or null when the flag is off or the store doesn't hold it. Rejects when
+ * the store holds it (or may) but it couldn't be loaded, so a dropped connection is never taken
+ * for a level with no renders; a failure isn't kept, so asking again tries again. The level
  * JSON's differences are adapted to the game's Difference shape (they already carry both
  * images' hit areas and outlines).
  */
@@ -99,22 +112,25 @@ export function loadRenderedLevel(mode: Mode, level: number): Promise<RenderedLe
     const json = fetch(`${base()}${mode}/${level}.json`)
       .then((r) => (r.ok ? (r.json() as Promise<RenderedLevel>) : null))
       .catch(() => null);
-    p = Promise.all([renderedIds(), json])
-      .then(([ids, json]) =>
-        json && ids.has(key)
-          ? {
-              ...json,
-              // The game's Difference also names the SVG generator's object and type, which
-              // a rendered difference doesn't have; nothing in play reads them.
-              differences: json.differences.map((d) => ({
-                ...d,
-                objectId: d.id,
-                type: 'swapped' as const,
-              })),
-            }
-          : null,
-      )
-      .catch(() => null);
+    p = Promise.all([renderIndex(), json])
+      .then(([levels, json]) => {
+        if (!levels?.[key]) return null;
+        if (!json) throw new Error(`Couldn't load ${key}`);
+        return {
+          ...json,
+          // The game's Difference also names the SVG generator's object and type, which
+          // a rendered difference doesn't have; nothing in play reads them.
+          differences: json.differences.map((d) => ({
+            ...d,
+            objectId: d.id,
+            type: 'swapped' as const,
+          })),
+        };
+      })
+      .catch((e: unknown) => {
+        cache.delete(key);
+        throw e;
+      });
     cache.set(key, p);
   }
   return p;
@@ -145,13 +161,15 @@ const warming: HTMLImageElement[] = [];
  * Warms the next level in the same mode (LI4): its JSON, then both of its images, in the one
  * format its <picture> will choose (AVIF, or WebP where AVIF doesn't show), at low priority.
  * Only ever called with the next level, once the current one's images are in, so it never
- * competes with them and no other level is fetched. Each level is warmed at most once.
+ * competes with them and no other level is fetched. Each level is warmed at most once; one whose
+ * JSON couldn't be loaded is left for when it is opened.
  */
 export function prefetchRenderedLevel(mode: Mode, level: number): Promise<void> {
   const key = levelId(mode, level);
   if (!REALISTIC_LEVELS || prefetched.has(key)) return Promise.resolve();
   prefetched.add(key);
-  return Promise.all([loadRenderedLevel(mode, level), supportsAvif()]).then(([l, useAvif]) => {
+  const next = loadRenderedLevel(mode, level).catch(() => null);
+  return Promise.all([next, supportsAvif()]).then(([l, useAvif]) => {
     if (!l) return;
     for (const view of ['original', 'altered'] as const) {
       const img = new Image();
@@ -166,14 +184,26 @@ export function prefetchRenderedLevel(mode: Mode, level: number): Promise<void> 
   });
 }
 
-/** `undefined` while loading, then the rendered level or null. */
-export function useRenderedLevel(mode: Mode, level: number): RenderedLevel | null | undefined {
-  const [state, setState] = useState<{ key: string; level: RenderedLevel | null } | null>(null);
+/**
+ * `undefined` while loading, then the rendered level, null if the store doesn't hold it, or
+ * 'error' if it couldn't be loaded.
+ */
+export function useRenderedLevel(
+  mode: Mode,
+  level: number,
+): RenderedLevel | 'error' | null | undefined {
+  const [state, setState] = useState<{
+    key: string;
+    level: RenderedLevel | 'error' | null;
+  } | null>(null);
   const key = levelId(mode, level);
   useEffect(() => {
     if (!REALISTIC_LEVELS) return;
     let live = true;
-    loadRenderedLevel(mode, level).then((l) => live && setState({ key, level: l }));
+    loadRenderedLevel(mode, level).then(
+      (l) => live && setState({ key, level: l }),
+      () => live && setState({ key, level: 'error' }),
+    );
     return () => {
       live = false;
     };
