@@ -132,6 +132,8 @@ export const diver: KindDef = {
   fill: 0.85,
   weight: 2.2,
   colours: WETSUIT,
+  // In Perspective mode a new wetsuit top measures too faint: 7 of 8 fell short (LI7, #34).
+  recolour: 'classic',
   materials: ['leather', 'fabric'],
   patterns: 0.55,
   parts: { bag: [0.26, 0, 0.98], torch: [0.2, -0.1, 0.85] },

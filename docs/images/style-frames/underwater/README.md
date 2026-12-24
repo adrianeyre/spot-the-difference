@@ -4,7 +4,7 @@ Rendered at full quality by `pnpm render:style-frames --theme underwater` for th
 
 ## classic-005: Easy, Classic
 
-Altered view: front (yaw 0°, pitch 16.33°). 3 differences: swap, remove, remove. 10 objects.
+Altered view: front (yaw 0°, pitch 16.33°). 3 differences: remove, add, add. 10 objects.
 
 | Original | Altered |
 | --- | --- |
@@ -12,7 +12,7 @@ Altered view: front (yaw 0°, pitch 16.33°). 3 differences: swap, remove, remov
 
 ## perspective-005: Easy, Perspective
 
-Altered view: turned (yaw 15.36°, pitch 16.14°). 3 differences: swap, remove, add. 8 objects.
+Altered view: turned (yaw 15.2°, pitch 16.14°). 3 differences: swap, remove, add. 8 objects.
 
 | Original | Altered |
 | --- | --- |
@@ -20,7 +20,7 @@ Altered view: turned (yaw 15.36°, pitch 16.14°). 3 differences: swap, remove, 
 
 ## classic-155: Extremely Hard, Classic
 
-Altered view: front (yaw 0°, pitch 34.1°). 8 differences: shadow, shadow, swap, move, colour-small, texture, swap, swap. 92 objects.
+Altered view: front (yaw 0°, pitch 34.1°). 8 differences: rotate, move, move, remove, scale, swap, move, scale. 92 objects.
 
 | Original | Altered |
 | --- | --- |
@@ -28,7 +28,7 @@ Altered view: front (yaw 0°, pitch 34.1°). 8 differences: shadow, shadow, swap
 
 ## perspective-155: Extremely Hard, Perspective
 
-Altered view: overhead (yaw -90°, pitch 90°). 8 differences: scale, rotate, rotate, swap, remove, rotate, remove, scale. 83 objects.
+Altered view: overhead (yaw 90°, pitch 90°). 8 differences: rotate, move, rotate, remove, swap, swap, swap, add. 83 objects.
 
 | Original | Altered |
 | --- | --- |
@@ -36,7 +36,7 @@ Altered view: overhead (yaw -90°, pitch 90°). 8 differences: scale, rotate, ro
 
 ## classic-200: Extremely Hard, Classic
 
-Altered view: front (yaw 0°, pitch 40°). 10 differences: scale, swap, remove, shadow, shadow, scale, rotate, rotate, colour-large, swap. 120 objects.
+Altered view: front (yaw 0°, pitch 40°). 10 differences: rotate, rotate, rotate, swap, rotate, add, remove, rotate, remove, move. 120 objects.
 
 | Original | Altered |
 | --- | --- |
@@ -44,7 +44,7 @@ Altered view: front (yaw 0°, pitch 40°). 10 differences: scale, swap, remove, 
 
 ## perspective-200: Extremely Hard, Perspective
 
-Altered view: overhead (yaw -90°, pitch 90°). 10 differences: scale, remove, light, swap, scale, light, move, move, remove, move. 120 objects.
+Altered view: behind (yaw 179.23°, pitch 55°). 10 differences: rotate, remove, move, remove, add, remove, rotate, remove, swap, move. 120 objects.
 
 | Original | Altered |
 | --- | --- |

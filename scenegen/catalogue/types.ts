@@ -42,8 +42,10 @@ export interface KindDef {
    * False when a colour difference on it can't be seen reliably (default true): a tree's
    * foliage is thin leaf cards over sky and shadow, so a recolour planned well above the
    * minimum measures about a fifth of it on screen (LI7). Its colour still varies by scene.
+   * 'classic' when it only shows reliably in Classic mode: Perspective measures it across two
+   * renders of different sizes, which dilutes a change on a small part of the object.
    */
-  recolour?: false;
+  recolour?: false | 'classic';
   /** Finishes it can have; the first is its usual one (material differences). */
   materials?: readonly MaterialPreset[];
   /** It carries a pattern (texture differences) over about this many metres. */
@@ -133,7 +135,7 @@ export interface ThemeCatalogue {
   classicMinArea?: Partial<Record<DifferenceKind, number>>;
   /**
    * Difference kinds the theme can't show (DR4): underwater there is no still water to reflect
-   * in, so no reflection differences.
+   * in, so no reflection differences, and a beacon's light carries too far to put one out.
    */
   excludedKinds?: readonly DifferenceKind[];
 }
