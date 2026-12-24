@@ -1,8 +1,9 @@
+import { useMemo } from 'react';
 import { Button, Count, Phone, Stage, Window, type Act } from '../stageshow/kit';
-import { SceneDefs } from '../scene/SceneDefs';
-import { generateLevel } from '../generator/level';
 import { tierName } from '../generator/difficulty';
 import { scoreLevel, SCORING } from '../game/scoring';
+import type { RenderedLevel } from '../realistic/rendered';
+import { picturesShown, useDemoLevel } from './demoLevel';
 import { FauxHud } from './FauxHud';
 import { Picture } from './Picture';
 import { StarRow } from './StarRow';
@@ -17,21 +18,17 @@ import './gameplay.css';
  *   4. The hinted difference is found: 3 / 3.
  *   5. Payoff: Level complete, three stars, the total with its time bonus. Replay is the cause
  *      of the reset.
- * Level 4 (farm) is drawn by the real generator; every difference it rings is real. Its three
- * differences sit in the top 62% of the picture, so the window can run off the stage's foot.
+ * Level 12 (a city square) is the real level, from its renders; every difference it rings is
+ * real. Its three differences sit in the top two thirds of the picture, so the window can run
+ * off the stage's foot.
  */
 
-const LEVEL = generateLevel(4);
-const TIER = tierName(LEVEL.tier);
-const TOTAL = LEVEL.differences.length;
+export const GAMEPLAY_LEVEL = 12;
+// The order the differences are found in: a street lamp added on the right; the lamp on the left
+// that is a tree on the right, so the click on the left picture lands on something; and the
+// other added lamp, for the hint.
+const [FIRST, SECOND, HINTED] = [0, 2, 1] as const;
 const SECONDS_AT_END = 9;
-const RESULT = scoreLevel({
-  finds: TOTAL,
-  misses: 0,
-  elapsedSeconds: SECONDS_AT_END,
-  parTimeSeconds: LEVEL.parTimeSeconds,
-  differences: TOTAL,
-});
 
 type S = {
   found: number[];
@@ -43,7 +40,7 @@ type S = {
 
 const initial: S = { found: [], hint: null, hints: 10, seconds: 0, complete: false };
 const POSTER: S = {
-  found: LEVEL.differences.map((_, i) => i),
+  found: [FIRST, SECOND, HINTED],
   hint: null,
   hints: 9,
   seconds: SECONDS_AT_END,
@@ -52,7 +49,9 @@ const POSTER: S = {
 
 const REST = { wide: { x: 760, y: 420 }, compact: { x: 300, y: 500 } };
 
-async function script(a: Act<S>) {
+async function script(a: Act<S>, level: RenderedLevel) {
+  // On a slow connection the round starts once its pictures are in.
+  await picturesShown(level);
   // The clock runs for the whole round, alongside the other beats.
   let running = true;
   const tick = async () => {
@@ -66,26 +65,26 @@ async function script(a: Act<S>) {
   await a.wait(700);
   // 1. Found on the altered picture
   a.mark('find-1');
-  await a.click('pic-b-d0');
-  await a.set((s) => ({ found: [...s.found, 0] }));
+  await a.click(`pic-b-d${FIRST}`);
+  await a.set((s) => ({ found: [...s.found, FIRST] }));
   await a.wait(900);
 
   // 2. Found by clicking the original: the ring still goes on the right
   a.mark('find-2');
-  await a.click('pic-a-d1');
-  await a.set((s) => ({ found: [...s.found, 1] }));
+  await a.click(`pic-a-d${SECOND}`);
+  await a.set((s) => ({ found: [...s.found, SECOND] }));
   await a.wait(800);
 
   // 3. A hint
   a.mark('hint');
   await a.click({ at: 'hint', x: 0.3, y: 0.55 });
-  await a.set({ hints: 9, hint: 2 });
+  await a.set({ hints: 9, hint: HINTED });
   await a.wait(1300);
 
   // 4. The hinted difference
   a.mark('find-3');
-  await a.click('pic-b-d2');
-  await a.set((s) => ({ found: [...s.found, 2], hint: null }));
+  await a.click(`pic-b-d${HINTED}`);
+  await a.set((s) => ({ found: [...s.found, HINTED], hint: null }));
   running = false;
   await a.wait(600);
 
@@ -100,7 +99,7 @@ async function script(a: Act<S>) {
   await a.click({ at: 'replay', x: 0.8, y: 0.6 });
   await a.set({ complete: false });
   await a.wait(320);
-  for (const keep of [[0, 1], [0], []]) {
+  for (const keep of [[FIRST, SECOND], [FIRST], []]) {
     a.put({ found: keep });
     await a.wait(70);
   }
@@ -110,30 +109,41 @@ async function script(a: Act<S>) {
 }
 
 export default function GameplayDemo({ live = true }: { live?: boolean }) {
+  const level = useDemoLevel('classic', GAMEPLAY_LEVEL);
+  const play = useMemo(() => level && ((a: Act<S>) => script(a, level)), [level]);
   return (
     <Stage
       width={1040}
-      height={460}
+      height={492}
       compact={{ below: 720, width: 358, height: 540 }}
       initial={initial}
       poster={POSTER}
-      script={live ? script : undefined}
+      script={live && play ? play : undefined}
       cursor={{ at: REST, ripple: false }}
       className="sd-look sd-play"
     >
       {(s, _rect, layout) => {
+        if (!level) return null;
         const compact = layout === 'compact';
+        const tier = tierName(level.tier);
+        const total = level.differences.length;
+        const result = scoreLevel({
+          finds: total,
+          misses: 0,
+          elapsedSeconds: SECONDS_AT_END,
+          parTimeSeconds: level.parTimeSeconds,
+          differences: total,
+        });
         return (
           <>
-            <SceneDefs />
             {compact ? (
               <Phone width={326} time="9:41" className="sd-play__phone">
                 <div className="sd-play__page">
                   <FauxHud
-                    level={LEVEL.level}
-                    tier={TIER}
+                    level={level.level}
+                    tier={tier}
                     found={s.found.length}
-                    total={TOTAL}
+                    total={total}
                     seconds={s.seconds}
                     score={s.found.length * SCORING.findPoints}
                     hints={s.hints}
@@ -141,14 +151,14 @@ export default function GameplayDemo({ live = true }: { live?: boolean }) {
                   />
                   <div className="sd-play__board">
                     <Picture
-                      level={LEVEL}
+                      level={level}
                       which="original"
                       name="pic-a"
                       hint={s.hint}
                       className="sd-play__pic"
                     />
                     <Picture
-                      level={LEVEL}
+                      level={level}
                       which="altered"
                       name="pic-b"
                       found={s.found}
@@ -161,16 +171,16 @@ export default function GameplayDemo({ live = true }: { live?: boolean }) {
               </Phone>
             ) : (
               <Window
-                url="spot-the-difference.adrianeyre.co.uk/#/play/4"
+                url={`spot-the-difference.adrianeyre.co.uk/#/play/${GAMEPLAY_LEVEL}`}
                 urlShape="pill"
                 className="sd-play__window"
               >
                 <div className="sd-play__page">
                   <FauxHud
-                    level={LEVEL.level}
-                    tier={TIER}
+                    level={level.level}
+                    tier={tier}
                     found={s.found.length}
-                    total={TOTAL}
+                    total={total}
                     seconds={s.seconds}
                     score={s.found.length * SCORING.findPoints}
                     hints={s.hints}
@@ -178,14 +188,14 @@ export default function GameplayDemo({ live = true }: { live?: boolean }) {
                   />
                   <div className="sd-play__board">
                     <Picture
-                      level={LEVEL}
+                      level={level}
                       which="original"
                       name="pic-a"
                       hint={s.hint}
                       className="sd-play__pic"
                     />
                     <Picture
-                      level={LEVEL}
+                      level={level}
                       which="altered"
                       name="pic-b"
                       found={s.found}
@@ -201,13 +211,13 @@ export default function GameplayDemo({ live = true }: { live?: boolean }) {
             <div className="sd-play__done" data-on={s.complete}>
               <div className="sd-play__title">Level complete!</div>
               <div className="sd-play__sub">
-                Level {LEVEL.level} · {TIER}
+                Level {level.level} · {tier}
               </div>
-              <StarRow count={s.complete ? RESULT.stars : 0} />
+              <StarRow count={s.complete ? result.stars : 0} />
               <div className="sd-play__total">
                 <span className="sd-play__total-label">Total</span>
                 <span className="sd-play__total-value">
-                  <Count value={s.complete ? RESULT.score : TOTAL * SCORING.findPoints} />
+                  <Count value={s.complete ? result.score : total * SCORING.findPoints} />
                 </span>
               </div>
               <div className="sd-play__actions">

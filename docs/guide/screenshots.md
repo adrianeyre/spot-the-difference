@@ -55,4 +55,6 @@ pnpm build
 pnpm screenshots
 ```
 
+The Home showcase, How to play and Page not found pictures come from the level renders, so retake those from a build with them: `pnpm render:fetch`, then `VITE_REALISTIC_LEVELS=1 pnpm build`, and `pnpm screenshots -g "showcase|perspective tile|how to play|not found"`.
+
 `pnpm screenshots` runs [`scripts/screenshots/screenshots.spec.ts`](../../scripts/screenshots/screenshots.spec.ts) with its own Playwright config ([`playwright.screenshots.config.ts`](../../playwright.screenshots.config.ts)), so `pnpm e2e` never runs it. It serves the build with `pnpm preview` on port 4173, or reuses one that's already running. It seeds a returning player (23 levels done, an Explorer hero with a dog) and writes every image to `docs/images/`, at 1280×800 for desktop and 390×844 for phone. It works the same on Windows, macOS and Linux.

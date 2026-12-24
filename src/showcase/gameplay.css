@@ -58,10 +58,11 @@
   opacity: 1;
 }
 
-/* Level complete: arrives whole from just above, centred on the board. */
+/* Level complete: arrives whole from just above, over the Original image, as on the phone, so all
+   three found rings stay in view on the Altered one. */
 .sd-play .sd-play__done {
   position: absolute;
-  left: 395px;
+  left: 159px;
   top: 150px;
   width: 250px;
   display: flex;

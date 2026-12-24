@@ -4,8 +4,8 @@ Realistic levels (PRD 0003) are pre-rendered offline from 3D scenes (ADR-0015). 
 the pipeline: scene descriptions, assets, rendering, validation, the render store and the
 workflows. The game itself only ever downloads the finished images and a JSON file per level.
 
-The work is behind a build-time flag. With `VITE_REALISTIC_LEVELS` unset, the game is exactly
-as before and draws every level as SVG. With `VITE_REALISTIC_LEVELS=1`, every level the render
+The work is behind a build-time flag. With `VITE_REALISTIC_LEVELS` unset, the game draws
+every level as SVG, and leaves out the illustrations of levels. With `VITE_REALISTIC_LEVELS=1`, every level the render
 store holds is played from its renders; the rest still use SVG.
 
 A level the store holds whose data or images can't be loaded (a dropped connection, say) shows
@@ -214,6 +214,8 @@ clicks against their hit areas (`src/realistic/rendered.ts`, `src/game/board/Boa
   with the flag off, is generated and drawn as SVG. That path (`src/game/svgLevel.tsx`, the
   generator and the theme art) is its own chunk, only loaded for such a level;
   `pnpm bundle-check` fails if the generator reaches the Game screen's bundle.
+- **Illustrations.** The Home showcase, How to play cards and Page not found show the same images
+  and hit areas (LI8): see [Showcase demos](showcase.md). With the flag off they are left out.
 
 The end-to-end tests play rendered levels from a fixture store (`e2e/fixtures/renders.ts`), so
 they run without Blender or the real store: see [Development](development.md).

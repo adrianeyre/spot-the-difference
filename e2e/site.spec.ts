@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { differenceCentres, seedSave, SEEN_HOW_TO } from './helpers';
 
 /** Axe's WCAG 2.2 A/AA rules, as in a11y.spec.ts. */
@@ -14,6 +14,19 @@ async function violations(page: Page, exclude: string[] = []) {
   for (const e of exclude) builder = builder.exclude(e);
   const { violations: found } = await builder.analyze();
   return found.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')}`));
+}
+
+/** `root` shows `count` pictures, each a full-size level render that has loaded (PRD 0003 LI8). */
+async function expectRenders(root: Locator, count: number) {
+  const images = root.locator('.sd-pic img');
+  await expect(images).toHaveCount(count);
+  await expect(root.locator('.sd-pic__photo[data-loaded="true"]')).toHaveCount(count);
+  for (const img of await images.all()) {
+    expect(await img.evaluate((el: HTMLImageElement) => [el.currentSrc, el.naturalWidth])).toEqual([
+      expect.stringMatching(/\/renders\/(classic|perspective)\/\d+-(original|altered)\.avif$/),
+      1600,
+    ]);
+  }
 }
 
 test.describe('SEO, metadata and icons', () => {
@@ -168,6 +181,7 @@ test.describe('motion', () => {
     await showcase.scrollIntoViewIfNeeded();
     // The demo is decorative: hidden from assistive technology, described in text.
     await expect(showcase.locator('[aria-hidden="true"] .ss-stage').first()).toBeVisible();
+    await expectRenders(showcase.locator('figure').first(), 2);
     const toggle = showcase.getByRole('button', { name: 'Pause demo' });
     await expect(toggle).toHaveAttribute('aria-pressed', 'false');
     await toggle.click();
@@ -180,11 +194,16 @@ test.describe('motion', () => {
   test('How to play and Page not found show their illustrations', async ({ page }) => {
     await page.goto('./#/no-such-page');
     await expect(page.locator('main .ss-stage')).toBeVisible();
+    await expectRenders(page.locator('main'), 2);
     await page.goto('./#/settings');
     await page.getByRole('button', { name: 'Show How to play' }).click();
     const dialog = page.getByRole('dialog', { name: 'How to play' });
     for (let step = 0; step < 3; step++) {
       await expect(dialog.locator(`[data-step="${step}"] .ss-stage`)).toBeVisible();
+      await expectRenders(dialog, step === 2 ? 1 : 2);
+      // Each card's demo plays to its payoff: a ring on the find, then a ring for the hint.
+      if (step === 1) await expect(dialog.locator('.sd-ring[data-on="true"]')).toHaveCount(1);
+      if (step === 2) await expect(dialog.locator('.sd-hint[data-on="true"]')).toHaveCount(1);
       if (step < 2) await dialog.getByRole('button', { name: 'Next' }).click();
     }
   });

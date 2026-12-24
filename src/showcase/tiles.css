@@ -194,9 +194,9 @@
 }
 .sd-angle .sd-angle__pair {
   position: absolute;
-  left: 12px;
-  right: 12px;
-  top: 12px;
+  left: 13px;
+  right: 13px;
+  top: 13px;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 16px;

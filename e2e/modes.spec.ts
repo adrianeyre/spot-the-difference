@@ -292,5 +292,11 @@ test.describe('Perspective showcase tile (PX8)', () => {
     await expect(picture.locator('.ss-stage')).toBeVisible();
     await expect(picture.locator('.sd-pic')).toHaveCount(3);
     await expect(tile.getByRole('img')).toHaveCount(0);
+    // The straight-on view, then the level's own overhead one, crossfaded in over it.
+    await expect(picture.locator('.sd-pic img').last()).toHaveAttribute(
+      'src',
+      /perspective\/144-altered/,
+    );
+    await expect(picture.locator('[data-shifted="true"]')).toBeAttached();
   });
 });
