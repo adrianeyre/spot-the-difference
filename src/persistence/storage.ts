@@ -139,8 +139,11 @@ export class SaveStore {
 
   /** Resolves once a save from another generator version has been checked (or couldn't be). */
   ready: Promise<void> = Promise.resolve();
+  /** Whether that check is still waiting for the fingerprints. */
+  private checking = false;
 
   private invalidateWhenLoaded(): void {
+    this.checking = true;
     this.ready = this.loadFingerprint()
       .then((fingerprint) =>
         this.update((d) =>
@@ -149,7 +152,10 @@ export class SaveStore {
             : checkGeneratorVersion(d, fingerprint, this.generatorVersion),
         ),
       )
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        this.checking = false;
+      });
   }
 
   private persist(save: SaveData): void {
@@ -183,11 +189,16 @@ export class SaveStore {
   /**
    * Validates one level's best score against its current fingerprint (ADR-0003), which the
    * caller has: the level it is about to play. A save not yet checked against this generator
-   * version is left alone: across the switch to rendered levels its results are kept by level
-   * number (PRD 0003 RO2), not dropped because the fingerprints differ.
+   * version isn't judged by this one level: across the switch to rendered levels its results are
+   * kept by level number (PRD 0003 RO2), not dropped because the fingerprints differ. Instead
+   * the whole save's check is tried again if it failed when the page loaded (offline, say), so a
+   * replay can't keep a best score earned on a scene that has since changed.
    */
   revalidateLevel(level: number, mode: Mode, current: string): void {
-    if (this.data.generatorVersion !== this.generatorVersion) return;
+    if (this.data.generatorVersion !== this.generatorVersion) {
+      if (!this.checking) this.invalidateWhenLoaded();
+      return;
+    }
     const records = mode === 'classic' ? this.data.levels : this.data.perspective.levels;
     const r = records[level];
     if (!r || r.fingerprint === null || r.fingerprint === current) return;

@@ -235,8 +235,9 @@ export type CurrentFingerprint = (level: number, mode: Mode) => string | undefin
  * Checks a save from another generator version against the current levels (ADR-0003), and marks
  * it checked against `generatorVersion`:
  *
- * - across the one-off switch from SVG to rendered levels, every result is kept by level number
- *   and rebound to the rendered level's fingerprint (PRD 0003 RO2, `keepThroughSwitch`);
+ * - across the one-off switch from SVG to rendered levels (or back, if it is rolled back), every
+ *   result is kept by level number and rebound to the current level's fingerprint (PRD 0003 RO2,
+ *   `keepThroughSwitch`);
  * - otherwise, best scores and stars on levels whose content changed are dropped
  *   (`invalidateStale`).
  */

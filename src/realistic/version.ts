@@ -25,8 +25,10 @@ export const GENERATOR_VERSION = 18;
 export const LAST_SVG_GENERATOR_VERSION = 1;
 
 /**
- * Whether a save checked against `saveVersion` loads across the switch from SVG to rendered
- * levels in a build whose generator version is `appVersion`.
+ * Whether a save checked against `saveVersion` loads across the switch between SVG and rendered
+ * levels in a build whose generator version is `appVersion`. Either way round: if the switch is
+ * rolled back (the flag turned off again), a save that has already crossed it keeps its results
+ * too, rather than losing every one to the SVG levels' different fingerprints.
  */
 export const crossesSwitch = (saveVersion: number, appVersion: number): boolean =>
-  saveVersion <= LAST_SVG_GENERATOR_VERSION && appVersion > LAST_SVG_GENERATOR_VERSION;
+  saveVersion <= LAST_SVG_GENERATOR_VERSION !== appVersion <= LAST_SVG_GENERATOR_VERSION;
