@@ -64,12 +64,61 @@ function ChooseHeroFirst({ level }: { level: number }) {
  * played from its renders; any other level (and every level with the flag off) is drawn as SVG.
  * The SVG path, with the scene generator and theme art, is its own chunk, loaded only for an
  * SVG level, so a rendered level fetches nothing but its JSON and two images (ADR-0015).
+ *
+ * A rendered level that can't be loaded, or is missing an image, says so and offers to try again.
+ * It never falls back to the SVG level of the same number: that is a different scene, and opening
+ * it would drop the best score earned on this one (ADR-0003).
  */
 function ThemedGame({ level, mode }: { level: number; mode: Mode }) {
+  const [attempt, setAttempt] = useState(0);
+  return (
+    <LevelAttempt
+      key={attempt}
+      level={level}
+      mode={mode}
+      onRetry={() => setAttempt((n) => n + 1)}
+    />
+  );
+}
+
+function LevelAttempt({
+  level,
+  mode,
+  onRetry,
+}: {
+  level: number;
+  mode: Mode;
+  onRetry: () => void;
+}) {
   const rendered = useRenderedLevel(mode, level);
+  const [imageFailed, setImageFailed] = useState(false);
+  const onImageFailed = useCallback(() => setImageFailed(true), []);
+  if (rendered === 'error' || imageFailed) return <LoadFailed onRetry={onRetry} />;
   if (rendered === undefined) return <Loading label={`Loading level ${level}`} />;
-  if (rendered) return <Game level={level} mode={mode} data={rendered} rendered={rendered} />;
+  if (rendered)
+    return (
+      <Game
+        level={level}
+        mode={mode}
+        data={rendered}
+        rendered={rendered}
+        onImageFailed={onImageFailed}
+      />
+    );
   return <SvgGame level={level} mode={mode} />;
+}
+
+function LoadFailed({ onRetry }: { onRetry: () => void }) {
+  return (
+    <Screen title="Couldn't load this level" back={{ href: '#/map', label: 'Map' }}>
+      <p className={styles.locked}>Check your connection, then try again.</p>
+      <p className={styles.locked}>
+        <Button variant="primary" onClick={onRetry}>
+          Try again
+        </Button>
+      </p>
+    </Screen>
+  );
 }
 
 const loadSvg = () => import('../game/svgLevel');
@@ -94,18 +143,8 @@ function SvgGame({ level, mode }: { level: number; mode: Mode }) {
       live = false;
     };
   }, [level, mode]);
-  if (state === 'error') {
-    return (
-      <Screen title="Couldn't load this level" back={{ href: '#/map', label: 'Map' }}>
-        <p className={styles.locked}>Check your connection, then try again.</p>
-        <p className={styles.locked}>
-          <Button variant="primary" onClick={() => window.location.reload()}>
-            Try again
-          </Button>
-        </p>
-      </Screen>
-    );
-  }
+  // A failed code chunk is only fetched again by a fresh page.
+  if (state === 'error') return <LoadFailed onRetry={() => window.location.reload()} />;
   if (!state) return <Loading label={`Loading level ${level}`} />;
   return <Game level={level} mode={mode} data={state.data} art={state.art} />;
 }
@@ -135,6 +174,7 @@ function Game({
   data,
   art: svgArt,
   rendered = null,
+  onImageFailed,
 }: {
   level: number;
   mode: Mode;
@@ -143,6 +183,8 @@ function Game({
   art?: BoardArt;
   /** A rendered level, whose pictures are its two images. */
   rendered?: RenderedLevel | null;
+  /** Called if one of a rendered level's images couldn't be loaded. */
+  onImageFailed?: () => void;
 }) {
   // Measure first render (N4) from here, or from generation for an SVG level.
   useState(() => {
@@ -206,11 +248,9 @@ function Game({
     else t.resume('menu');
   }, [menuOpen]);
   // A rendered level's images are visible once both full images are in (its blurred
-  // placeholders show before that); an SVG level's on its first frame. The timer starts then,
-  // or once both have settled if one fails to arrive.
+  // placeholders show before that); an SVG level's on its first frame. The timer starts then.
   const [shown, setShown] = useState<ReadonlySet<Panel>>(() => new Set());
-  const [settled, setSettled] = useState<ReadonlySet<Panel>>(() => new Set());
-  const playable = !rendered || settled.size === 2;
+  const playable = !rendered || shown.size === 2;
   useEffect(() => {
     if (!playable) return;
     const t = timer.current;
@@ -220,12 +260,9 @@ function Game({
   const onShown = useCallback((view: Panel) => {
     setShown((s) => (s.has(view) ? s : new Set([...s, view])));
   }, []);
-  const onSettled = useCallback((view: Panel) => {
-    setSettled((s) => (s.has(view) ? s : new Set([...s, view])));
-  }, []);
-  // The Altered image is asked for once the Original has arrived (or failed), so the first
-  // image shows sooner (PRD 0003 N4).
-  const alteredLoads = settled.has('original');
+  // The Altered image is asked for once the Original has arrived, so the first image shows
+  // sooner (PRD 0003 N4).
+  const alteredLoads = shown.has('original');
   useEffect(() => {
     if (!rendered || shown.size === 0) return;
     // Painted on the next frame.
@@ -250,7 +287,12 @@ function Game({
         ? {
             original: {
               under: (
-                <Photo level={rendered} view="original" onShown={onShown} onSettled={onSettled} />
+                <Photo
+                  level={rendered}
+                  view="original"
+                  onShown={onShown}
+                  onFailed={onImageFailed}
+                />
               ),
             },
             altered: {
@@ -260,13 +302,13 @@ function Game({
                   view="altered"
                   load={alteredLoads}
                   onShown={onShown}
-                  onSettled={onSettled}
+                  onFailed={onImageFailed}
                 />
               ),
             },
           }
         : (svgArt ?? { original: {}, altered: {} }),
-    [rendered, svgArt, onShown, onSettled, alteredLoads],
+    [rendered, svgArt, onShown, onImageFailed, alteredLoads],
   );
   useEffect(() => {
     const t = timer.current;
@@ -430,7 +472,8 @@ function Game({
     const t = timer.current;
     saveStore.update((d) => recordAbandoned(d, found.size, misses, t.elapsedMs()));
     t.reset();
-    t.resume('not-started');
+    // Restarted before its images are in, the clock still waits for them (T1).
+    if (playable) t.resume('not-started');
     t.pause('menu');
     setFound(new Set());
     setMisses(0);

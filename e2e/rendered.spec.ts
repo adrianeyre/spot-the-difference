@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
+import { GENERATOR_VERSION } from '../src/realistic/version';
 import {
   clickAt,
   completeLevel,
@@ -167,6 +168,83 @@ test.describe('rendered levels (PRD 0003)', () => {
   });
 });
 
+test.describe('a rendered level that can’t be loaded (issue #35)', () => {
+  /** A best score earned on the rendered level 1, with the fingerprint the store gives it. */
+  async function seedBest(page: Page) {
+    const { levels } = JSON.parse(readFileSync('dist-e2e/renders/index.json', 'utf8')) as {
+      levels: Record<string, { fingerprint: string }>;
+    };
+    // A fingerprint of its own: the fixture store's are the SVG levels', which a fall back to
+    // the SVG level would match.
+    const fingerprint = 'rendered-scene';
+    levels['classic-001'] = { fingerprint };
+    await page.route('**/renders/index.json', (route) =>
+      route.fulfill({ json: { schema: 1, levels } }),
+    );
+    const json = JSON.parse(readFileSync('dist-e2e/renders/classic/1.json', 'utf8')) as object;
+    await page.route('**/renders/classic/1.json', (route) =>
+      route.fulfill({ json: { ...json, fingerprint } }),
+    );
+    await seedSave(page, {
+      ...SEEN_HOW_TO,
+      schemaVersion: 2,
+      generatorVersion: GENERATOR_VERSION,
+      highestUnlocked: 2,
+      levels: { 1: { completed: true, bestScore: 1234, stars: 3, fingerprint } },
+    });
+  }
+  const best = (page: Page) =>
+    page.evaluate(
+      () =>
+        (
+          JSON.parse(localStorage.getItem('spot-the-difference/save')!) as {
+            levels: Record<string, { bestScore: number | null }>;
+          }
+        ).levels['1']!.bestScore,
+    );
+
+  for (const [what, url] of [
+    ['its data', '**/renders/classic/1.json'],
+    ['its Original image', '**/renders/classic/1-original.*'],
+    ['its Altered image', '**/renders/classic/1-altered.*'],
+  ] as const)
+    test(`${what}: says so, keeps the best score, and Try again plays it`, async ({ page }) => {
+      await seedBest(page);
+      let down = true;
+      await page.route(url, (route) => (down ? route.abort() : route.fallback()));
+      await page.goto('./#/play/1');
+      await expect(page.getByRole('heading', { name: "Couldn't load this level" })).toBeVisible();
+      // Never the SVG level in its place, whose different scene would drop the score.
+      await expect(page.getByTestId('board')).toHaveCount(0);
+      expect(await best(page)).toBe(1234);
+
+      down = false;
+      await page.getByRole('button', { name: 'Try again' }).click();
+      await playable(page);
+      expect(await best(page)).toBe(1234);
+      await completeLevel(page, 1);
+    });
+});
+
+test('restarting before the images are in doesn’t start the clock (T1)', async ({ page }) => {
+  await seedSave(page, SEEN_HOW_TO);
+  let release!: () => void;
+  const held = new Promise<void>((r) => (release = r));
+  await page.route(/\/renders\/classic\/1-altered\./, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('./#/play/1');
+  await expect(page.locator('picture[data-loaded="true"]')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Restart level' }).click();
+  await page.waitForTimeout(1500);
+  await expect(page.getByTestId('hud-time')).toHaveText('0:00');
+  release();
+  await playable(page);
+  await expect(page.getByTestId('hud-time')).not.toHaveText('0:00');
+});
+
 interface Box {
   x: number;
   y: number;
@@ -298,6 +376,39 @@ test.describe('a level exported by the render pipeline (PRD 0003 LI3, issue #24)
     }
     await page.waitForURL(/#\/perspective\/complete\/1$/);
   });
+});
+
+test.describe('from the keyboard, on exported hit areas (WCAG 2.1.1, issue #35)', () => {
+  for (const mode of ['classic', 'perspective'] as const)
+    test(`${mode}: the crosshair and Enter complete the level`, async ({ page }) => {
+      await seedSave(page, mode === 'classic' ? SEEN_HOW_TO : perspectiveSave(1));
+      const level = await serveExported(page, mode);
+      await page.goto(mode === 'classic' ? './#/play/1' : './#/perspective/play/1');
+      await playable(page);
+      const at = { x: 400, y: 300 };
+      for (const [i, d] of level.differences.entries()) {
+        // One on each image in turn, at that image's own position for it.
+        const panel = i % 2 ? 'altered' : 'original';
+        const c = centreOf(panel === 'altered' ? (d.altered ?? d).bounds : d.bounds);
+        await page.locator(`svg[data-panel="${panel}"]`).focus();
+        // The crosshair moves in steps of 20 and keeps its place across both images.
+        for (const [axis, less, more] of [
+          ['x', 'ArrowLeft', 'ArrowRight'],
+          ['y', 'ArrowUp', 'ArrowDown'],
+        ] as const) {
+          const steps = Math.round((c[axis] - at[axis]) / 20);
+          for (let n = 0; n < Math.abs(steps); n++)
+            await page.keyboard.press(steps < 0 ? less : more);
+          at[axis] += steps * 20;
+        }
+        await page.keyboard.press('Enter');
+        if (i < level.differences.length - 1)
+          await expect(page.getByTestId('hud-found')).toHaveText(
+            `${i + 1} / ${level.differences.length}`,
+          );
+      }
+      await page.waitForURL(/complete\/1$/);
+    });
 });
 
 test.describe('without WebGL (PRD 0003 goal 4, ADR-0015)', () => {
