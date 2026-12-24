@@ -1,10 +1,11 @@
+import { useMemo } from 'react';
 import { Bar, Stage, type Act } from '../stageshow/kit';
-import { SceneDefs } from '../scene/SceneDefs';
-import { generateLevel } from '../generator/level';
-import { tierName } from '../generator/difficulty';
+import { tierOf } from '../generator/difficulty';
 import { FlatBadge } from '../badges/FlatBadge';
 import { AvatarPortrait } from '../avatar/AvatarPortrait';
 import { heroConfig } from '../avatar/config';
+import { picturesShown, useDemoLevel } from './demoLevel';
+import type { RenderedLevel } from '../realistic/rendered';
 import { Picture } from './Picture';
 import { StarRow } from './StarRow';
 import './look.css';
@@ -22,10 +23,11 @@ import './tiles.css';
 const COLS = 5;
 const ROWS = 3;
 const FOCUS = { col: 2, row: 1 };
-const FOCUS_LEVEL = generateLevel(3);
+const FOCUS_LEVEL = 3;
 const W = [52, 40, 60, 46, 56];
 
 export function LevelsTile() {
+  const level = useDemoLevel('classic', FOCUS_LEVEL);
   return (
     <Stage
       width={680}
@@ -35,7 +37,6 @@ export function LevelsTile() {
     >
       {() => (
         <>
-          <SceneDefs />
           <div className="sd-levels__grid">
             {Array.from({ length: ROWS * COLS }, (_, i) => {
               const col = i % COLS;
@@ -43,15 +44,20 @@ export function LevelsTile() {
               if (col === FOCUS.col && row === FOCUS.row) {
                 return (
                   <div key={i} className="sd-levels__tile" data-focus>
-                    <Picture
-                      level={FOCUS_LEVEL}
-                      which="original"
-                      name="focus"
-                      className="sd-levels__thumb"
-                    />
+                    {level ? (
+                      <Picture
+                        level={level}
+                        which="original"
+                        name="focus"
+                        marks={false}
+                        className="sd-levels__thumb"
+                      />
+                    ) : (
+                      <div className="sd-levels__thumb sd-levels__thumb--quiet" />
+                    )}
                     <div className="sd-levels__meta">
-                      <span className="sd-levels__name">Level 3</span>
-                      <span className="sd-levels__tier">{tierName(FOCUS_LEVEL.tier)}</span>
+                      <span className="sd-levels__name">Level {FOCUS_LEVEL}</span>
+                      <span className="sd-levels__tier">{tierOf(FOCUS_LEVEL).name}</span>
                     </div>
                     <StarRow count={3} size={16} />
                   </div>
@@ -157,19 +163,24 @@ export function AvatarTile() {
 
 /* ---------- Perspective: one scene, two angles ---------- */
 
-// Perspective level 51, a park: the right-hand picture first shows the standard view, then
-// settles into the level's own view, about 16° round, so the camera's move is the subject.
-const PERSPECTIVE_LEVEL = generateLevel('perspective', 51);
+// Perspective level 144, a farm seen straight on and from directly overhead: the right-hand
+// picture first shows the straight-on view, then crossfades into the level's own Altered view,
+// so the camera's move is the subject. The tractors and bales are easy to place in both.
+export const TILE_LEVEL = 144;
 
 type AngleS = { shifted: boolean };
 
-async function angleScript(a: Act<AngleS>) {
+async function angleScript(a: Act<AngleS>, level: RenderedLevel) {
+  // It plays once, so it waits for the pictures it fades between.
+  await picturesShown(level);
   await a.wait(900);
   await a.set({ shifted: true });
   await a.wait(3200);
 }
 
 export function PerspectiveTile() {
+  const level = useDemoLevel('perspective', TILE_LEVEL);
+  const play = useMemo(() => level && ((a: Act<AngleS>) => angleScript(a, level)), [level]);
   return (
     <Stage
       width={680}
@@ -177,17 +188,16 @@ export function PerspectiveTile() {
       compact={{ below: 560, width: 358, height: 176 }}
       initial={{ shifted: false }}
       poster={{ shifted: true }}
-      script={angleScript}
+      script={play ?? undefined}
       play="once"
       className="sd-look sd-angle"
     >
-      {(s) => (
-        <>
-          <SceneDefs />
+      {(s) =>
+        level && (
           <div className="sd-angle__pair">
             <figure className="sd-angle__shot">
               <Picture
-                level={PERSPECTIVE_LEVEL}
+                level={level}
                 which="original"
                 name="original"
                 marks={false}
@@ -198,15 +208,14 @@ export function PerspectiveTile() {
             <figure className="sd-angle__shot">
               <div className="sd-angle__stack" data-shifted={s.shifted}>
                 <Picture
-                  level={PERSPECTIVE_LEVEL}
-                  which="altered"
+                  level={level}
+                  which="original"
                   name="standard"
                   marks={false}
-                  standardView
                   className="sd-angle__pic sd-angle__pic--standard"
                 />
                 <Picture
-                  level={PERSPECTIVE_LEVEL}
+                  level={level}
                   which="altered"
                   name="shifted"
                   marks={false}
@@ -220,8 +229,8 @@ export function PerspectiveTile() {
               </figcaption>
             </figure>
           </div>
-        </>
-      )}
+        )
+      }
     </Stage>
   );
 }

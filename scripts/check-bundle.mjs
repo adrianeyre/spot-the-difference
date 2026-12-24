@@ -16,6 +16,8 @@ const FORBIDDEN = [
   /^src\/three\//,
   // The avatar never appears on the Game screen (AV9).
   /^src\/avatar\//,
+  // The showcase's demos load on demand, so they never add to opening a level (ADR-0013).
+  /^src\/(showcase|stageshow)\//,
   // The scene generator and the SVG scene art (ADR-0015, PRD 0003). Until the switch to rendered
   // levels (issue #38), a level the render store doesn't hold loads them on demand, through
   // src/game/svgLevel.tsx, in chunks of their own.
@@ -38,6 +40,22 @@ function staticClosure(start) {
     for (const i of c.imports) stack.push(byName.get(i));
   }
   return [...seen].map((n) => byName.get(n));
+}
+
+/**
+ * Every chunk `start` can load, straight away or on demand. It stops at the app's own entry, which
+ * shared code can live in and from which every screen is reachable.
+ */
+function fullClosure(start) {
+  const seen = new Set();
+  const stack = [...start];
+  while (stack.length) {
+    const c = stack.pop();
+    if (!c || c.isEntry || seen.has(c)) continue;
+    seen.add(c);
+    for (const i of [...c.imports, ...c.dynamicImports]) stack.push(byName.get(i));
+  }
+  return [...seen];
 }
 
 const entry = chunks.filter((c) => c.isEntry);
@@ -65,4 +83,26 @@ if (bytes > BUDGET_BYTES) {
   console.error(`Game path exceeds budget of ${BUDGET_BYTES / 1024} KiB`);
   process.exit(1);
 }
-console.log('Bundle check passed: no 3D code or scene generator on the Game path.');
+// The illustrations are built from the level renders (PRD 0003 LI8, ADR-0013): nothing they load,
+// even on demand, may draw a level with the SVG scene art or generate one.
+const ILLUSTRATIONS = [
+  'src/showcase/HomeShowcase.tsx',
+  'src/showcase/HowToDemos.tsx',
+  'src/showcase/NotFoundArt.tsx',
+];
+const SVG_SCENES = [/^src\/scene\//, /^src\/generator\/(level|scene|differences|view)\.ts$/];
+for (const id of ILLUSTRATIONS) {
+  const chunk = chunks.find((c) => c.modules.includes(id));
+  // A build with realistic levels off leaves the How to play and Page not found pictures out.
+  if (!chunk) continue;
+  const svg = fullClosure([chunk])
+    .flatMap((c) => c.modules)
+    .filter((m) => SVG_SCENES.some((re) => re.test(m)));
+  if (svg.length) {
+    console.error(`${id} reaches the SVG scene code:\n${svg.slice(0, 20).join('\n')}`);
+    process.exit(1);
+  }
+}
+console.log(
+  'Bundle check passed: no 3D code or scene generator on the Game path, no SVG scenes in the illustrations.',
+);

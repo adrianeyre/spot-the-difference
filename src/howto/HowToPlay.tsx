@@ -1,10 +1,12 @@
 import { lazy, Suspense, useState } from 'react';
 import type { Mode } from '../generator/types';
 import { Dialog } from '../components/Dialog';
+import { REALISTIC_LEVELS } from '../realistic/flag';
 import { Button } from '../components/Button';
 import styles from './HowToPlay.module.css';
 
-// The illustrations are Stageshow demos of the real game. They load on demand, so they stay off
+// The illustrations are Stageshow demos of the real game, from its rendered levels, so a build
+// without realistic levels leaves them out (PRD 0003 RO1). They load on demand, so they stay off
 // the Game screen's own bundle (ADR-0006 budget), and the card keeps its size while they do.
 const HowToDemo = lazy(() => import('../showcase/HowToDemos'));
 
@@ -58,11 +60,13 @@ export function HowToPlay({ onDone, mode = 'classic' }: { onDone: () => void; mo
     >
       <div className={styles.card} aria-live="polite">
         {/* Decorative: the title and text say what the picture shows. */}
-        <div className={styles.art} aria-hidden="true" data-step={i} data-mode={mode}>
-          <Suspense fallback={null}>
-            <HowToDemo key={i} step={i} mode={mode} />
-          </Suspense>
-        </div>
+        {REALISTIC_LEVELS && (
+          <div className={styles.art} aria-hidden="true" data-step={i} data-mode={mode}>
+            <Suspense fallback={null}>
+              <HowToDemo key={i} step={i} mode={mode} />
+            </Suspense>
+          </div>
+        )}
         <h3 className={styles.cardTitle}>
           <span className="visually-hidden">
             Step {i + 1} of {cards.length}:{' '}

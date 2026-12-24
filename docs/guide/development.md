@@ -38,7 +38,7 @@ src/
   avatar/       Avatar catalogue, options and earned unlocks
   badges/       Badge definitions, art and the reveal and detail views
   persistence/  The versioned save schema in localStorage (ADR-0002)
-  showcase/     Stageshow demos built from real levels (ADR-0013)
+  showcase/     Stageshow demos built from the level renders (ADR-0013)
   stageshow/    The vendored Stageshow kit
   howto/        The How to play overlay
   legal/        Footer dialogs: privacy, terms, cookies, accessibility, changelog (ADR-0010)

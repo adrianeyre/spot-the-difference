@@ -91,6 +91,8 @@ jobs:
       - run: pnpm build
         env:
           VITE_REALISTIC_LEVELS: '1'
+      # The illustrations are only in this build, so this is where they're checked for SVG scenes.
+      - run: pnpm bundle-check
       - run: pnpm site-check
 
   # The render pipeline on a fixed sample of about ten levels across every theme, tier and both
