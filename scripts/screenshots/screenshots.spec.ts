@@ -18,6 +18,16 @@ const differenceCentres = (level: number) =>
 /** Resolves once both of a level's full images are showing. */
 const playable = (page: Page) =>
   expect(page.locator('main picture[data-loaded="true"]')).toHaveCount(2);
+/** 3D pictures render one at a time, slowly on software WebGL. */
+const RENDER_MS = 60_000;
+/** Resolves once all 12 themes' 3D thumbnails have replaced their placeholders. */
+const themesDrawn = (page: Page) =>
+  expect(page.locator('main [data-thumb="ready"]')).toHaveCount(12, { timeout: RENDER_MS });
+/** Resolves once at least one badge shows and none is still a placeholder. */
+async function badgesDrawn(page: Page) {
+  await page.locator('[data-badge-image]').first().waitFor({ timeout: RENDER_MS });
+  await expect(page.locator('[data-badge-skeleton]')).toHaveCount(0, { timeout: RENDER_MS });
+}
 const DESKTOP = { width: 1280, height: 800 };
 const PHONE = { width: 390, height: 844 };
 const COMPLETED = 23;
@@ -199,6 +209,12 @@ test('level complete', async ({ page }) => {
   await playable(page);
   for (const d of differenceCentres(level)) await clickAt(page, 'original', d.x, d.y);
   await page.waitForURL(new RegExp(`#/complete/${level}$`));
+  // The live 3D avatar replaces its flat portrait.
+  await expect(page.getByTestId('complete-avatar').locator('[data-avatar-portrait]')).toHaveCount(
+    0,
+    { timeout: RENDER_MS },
+  );
+  await badgesDrawn(page);
   await shoot(page, 'level-complete');
 });
 
@@ -215,7 +231,7 @@ test('progress and badges', async ({ page }) => {
   await page.setViewportSize(DESKTOP);
   await seed(page, returningSave());
   await page.goto('./#/progress');
-  await page.waitForTimeout(3000);
+  await badgesDrawn(page);
   await shoot(page, 'progress');
 });
 
@@ -230,7 +246,7 @@ test('avatar editor', async ({ page }) => {
   await page.setViewportSize(DESKTOP);
   await seed(page, returningSave());
   await page.goto('./#/avatar');
-  await page.waitForTimeout(5000);
+  await themesDrawn(page);
   await shoot(page, 'avatar-editor');
 });
 
