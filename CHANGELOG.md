@@ -1,3 +1,31 @@
+## [1.15.0](https://github.com/adrianeyre/spot-the-difference/compare/v1.14.0...v1.15.0) (2026-12-27)
+
+### Features
+
+* build the showcase, How to play and Page not found pictures from the level renders ([#37](https://github.com/adrianeyre/spot-the-difference/issues/37)) ([aa16527](https://github.com/adrianeyre/spot-the-difference/commit/aa16527990648e11e865c81516e710853cfdbcb2))
+* **render:** catch undeclared changes and re-check stored levels ([#27](https://github.com/adrianeyre/spot-the-difference/issues/27)) ([0e6c3a2](https://github.com/adrianeyre/spot-the-difference/commit/0e6c3a22a1a02da7f9267e7f12527f754a0f9ed2))
+* **render:** check published releases, credit only declared assets ([cb63af6](https://github.com/adrianeyre/spot-the-difference/commit/cb63af6fb2d6c06f91bade16f470bdca152bd6d4))
+* **scenegen:** keep each Perspective level's view move through recomposition ([#29](https://github.com/adrianeyre/spot-the-difference/issues/29)) ([b24444e](https://github.com/adrianeyre/spot-the-difference/commit/b24444e38ad19444ef99c1f1b20e7c6f3a25ca6f))
+* **scenegen:** list the difficulty ramp and test DR1–DR4 end to end ([#28](https://github.com/adrianeyre/spot-the-difference/issues/28)) ([69cdb75](https://github.com/adrianeyre/spot-the-difference/commit/69cdb7595fae61057f913950e617b4527a9721ff))
+* **scenegen:** plan 40 units round City shadows, reflections and lamp light ([#31](https://github.com/adrianeyre/spot-the-difference/issues/31)) ([1866e86](https://github.com/adrianeyre/spot-the-difference/commit/1866e860e392236c3a8653d6ae5090714f9733fe))
+* **scenegen:** plan Beach differences that survive a full-quality render ([#32](https://github.com/adrianeyre/spot-the-difference/issues/32)) ([49eed05](https://github.com/adrianeyre/spot-the-difference/commit/49eed05ed82f1aabced9af617652b21e498622f7))
+* **scenegen:** plan Farm differences that survive a full-quality render ([#33](https://github.com/adrianeyre/spot-the-difference/issues/33)) ([be94f79](https://github.com/adrianeyre/spot-the-difference/commit/be94f79c31ec2d369e8d965f99132f88680b0adf))
+* **scenegen:** plan Park colour and material changes that show at full quality ([#30](https://github.com/adrianeyre/spot-the-difference/issues/30)) ([a332e74](https://github.com/adrianeyre/spot-the-difference/commit/a332e7476ef275c954df8283302fc98184df846b))
+* **scenegen:** plan the renderer's whole neighbourhood round City shadows ([#31](https://github.com/adrianeyre/spot-the-difference/issues/31)) ([7443a2d](https://github.com/adrianeyre/spot-the-difference/commit/7443a2dad6cec5d948f12e7a44ce2e13c96b6f91))
+* **scenegen:** plan Underwater differences that survive a full-quality render ([#34](https://github.com/adrianeyre/spot-the-difference/issues/34)) ([b948f9b](https://github.com/adrianeyre/spot-the-difference/commit/b948f9bab9b3984d668aa7b2da575aa605d82a22))
+* **scenegen:** shrink the smallest difference steadily, by the same ratio each level ([#28](https://github.com/adrianeyre/spot-the-difference/issues/28)) ([4238e92](https://github.com/adrianeyre/spot-the-difference/commit/4238e92519eaa25c31462cb39363df6cdb77170f))
+* switch all 400 levels to realistic renders and remove the SVG levels ([#38](https://github.com/adrianeyre/spot-the-difference/issues/38)) ([1371f31](https://github.com/adrianeyre/spot-the-difference/commit/1371f313531ac8b8620db65b3171943a67f51838))
+
+### Bug Fixes
+
+* **e2e:** build the fixture renders from Park's first and last style frames ([aff8306](https://github.com/adrianeyre/spot-the-difference/commit/aff8306531b60aa3b5b9266fbac1d9a0c1227f21)), references [#67](https://github.com/adrianeyre/spot-the-difference/issues/67)
+* **game:** a rendered level that can't load offers to try again, never its SVG level ([#35](https://github.com/adrianeyre/spot-the-difference/issues/35)) ([27ff09e](https://github.com/adrianeyre/spot-the-difference/commit/27ff09e08d8b274b66f954ec188005d1c24b1f7e))
+* keep progress if the switch is rolled back, and retry a failed save check ([#36](https://github.com/adrianeyre/spot-the-difference/issues/36)) ([adcd208](https://github.com/adrianeyre/spot-the-difference/commit/adcd208bee138d8603668b60424f20bfd7eaf3b3))
+* **render:** a pattern difference's hit area is its object, not its neighbourhood ([#30](https://github.com/adrianeyre/spot-the-difference/issues/30)) ([2239895](https://github.com/adrianeyre/spot-the-difference/commit/2239895f375f5a9c37d03180717292f74bdc4edd))
+* **render:** fetch renders from the private repo; e2e plays exported levels ([90cf1f1](https://github.com/adrianeyre/spot-the-difference/commit/90cf1f170335d67b0fb62c63cbbb2870c274424d)), references [#24](https://github.com/adrianeyre/spot-the-difference/issues/24)
+* **render:** never render or publish without the pinned store; plan what re-renders ([d60b7c6](https://github.com/adrianeyre/spot-the-difference/commit/d60b7c6d7a5b00c419eb746b0256df422ab0f3aa)), closes [#26](https://github.com/adrianeyre/spot-the-difference/issues/26)
+* **render:** run the release check after the pin is kept ([1ece953](https://github.com/adrianeyre/spot-the-difference/commit/1ece9533716405765720256c7b92e26b9cf92896))
+
 ## [1.14.0](https://github.com/adrianeyre/spot-the-difference/compare/v1.13.0...v1.14.0) (2026-12-17)
 
 ### Features

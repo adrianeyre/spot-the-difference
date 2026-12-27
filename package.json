@@ -1,7 +1,7 @@
 {
   "name": "spot-the-difference",
   "private": true,
-  "version": "1.14.0",
+  "version": "1.15.0",
   "type": "module",
   "description": "A browser Spot the Difference game with 200 procedurally generated levels.",
   "packageManager": "pnpm@12.31.0",
